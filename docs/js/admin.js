@@ -117,7 +117,7 @@ export default async function panel(app, me, { refresh, route, head }) {
   // Pasa la portada propuesta a la colección
   async function adopt(k, col) {
     const { data, error } = await sb.storage.from("fotos").download(k.cover_path); if (error) return toast("Esa portada ya no está disponible", true);
-    const path = `sobres/${crypto.randomUUID()}`, old = cols.find((c) => c.id === col)?.cover_path; await upload(path, data); await table(sb.from("collections").update({ cover_path: path }).eq("id", col));
+    const path = `sobres/${crypto.randomUUID()}`, old = cols.find((c) => c.id === col)?.cover_path; await upload(path, await (await import("./cover.js")).clean(data)); await table(sb.from("collections").update({ cover_path: path }).eq("id", col));
     const p = await rpc("resolve_cover", { p_idea: k.id, p_accept: true }); await removeFiles([p, old]).catch(() => {});
   }
   // Fotos propuestas agrupadas: las colecciones nuevas y las que van a una que ya existe

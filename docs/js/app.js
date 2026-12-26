@@ -77,7 +77,7 @@ const head = (title, back) => {
   return `<header class="root"><h1>${name}</h1>${pills()}</header>${TABS[name] ? `<nav class="seg" aria-label="${name}">${TABS[name].map(([r, l]) => `<a href="#/${r}" ${r === tab ? 'aria-current="page"' : ""}>${l}${badge(r) && r !== tab ? `<em>${Math.min(99, badge(r))}</em>` : ""}</a>`).join("")}</nav>` : ""}`;
 };
 
-const PLACE = { taller: "coleccion", grupo: "muro", intercambiar: "muro", proponer: "muro", panel: "perfil", logros: "perfil", juegos: "", novedades: "" };
+const PLACE = { taller: "coleccion", grupo: "muro", intercambiar: "muro", proponer: "muro", panel: "perfil", logros: "perfil", sugerencias: "perfil", juegos: "", novedades: "" };
 function drawNav(route) {
   const here = PLACE[route] ?? route, news = me.trades_in + me.trades_news + me.feed_new, prize = prizes() || me.news_new;
   const items = [["", "home", "Inicio"], ["coleccion", "cards", "Álbum"], ["sobre", "pack", "Abrir sobre"], [me.trades_in + me.trades_news ? "intercambiar" : "muro", "people", "Grupo"], ["perfil", "user", "Perfil"]];
@@ -114,6 +114,7 @@ function home(top = prizes()) {
     me.news_new ? note("#/novedades", "news", me.news_new === 1 ? "Hay una novedad" : `Hay ${me.news_new} novedades`) : "",
     me.ach_ready ? note("#/logros", "target", me.ach_ready === 1 ? "Tienes un logro por recoger" : `Tienes ${me.ach_ready} logros por recoger`) : "",
     me.trades_in ? note("#/intercambiar", "swap", me.trades_in === 1 ? "Te proponen un cambio" : `Te proponen ${me.trades_in} cambios`) : me.trades_news ? note("#/intercambiar", "swap", "Han respondido a tu cambio") : "",
+    me.wishes_in ? note("#/sugerencias", "bulb", me.wishes_in === 1 ? "Una sugerencia nueva en el buzón" : `${me.wishes_in} sugerencias nuevas en el buzón`) : "",
     me.role === "admin" && me.suggestions_in ? note("#/panel", "camera", me.suggestions_in === 1 ? "Una foto propuesta por revisar" : `${me.suggestions_in} fotos propuestas por revisar`) : "",
   ].join("");
   app.innerHTML = `<header class="who"><a href="#/perfil" aria-label="Tu perfil">${ava(me.display_name, "md")}</a><div class="nm"><b>${esc(me.display_name)}</b><span>Nivel ${lv}</span><div class="bar" role="progressbar" aria-label="Progreso de nivel" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div>${pills()}</header>
@@ -276,6 +277,7 @@ async function profile() {
     <h2 class="cap">Tú y el grupo</h2><div class="menu">
       <a href="#/logros">${icon("target")}Logros${me.ach_ready ? `<em class="cnt">${me.ach_ready}</em>` : ""}${icon("next")}</a>
       <a href="#/proponer">${icon("camera")}Proponer fotos o una colección${icon("next")}</a>
+      <a href="#/sugerencias">${icon("bulb")}Sugerencias${me.wishes_in ? `<em class="cnt">${me.wishes_in}</em>` : ""}${icon("next")}</a>
       <a href="#/novedades">${icon("news")}Novedades${icon("next")}</a>
       ${me.role === "admin" ? `<a href="#/panel">${icon("shield")}Panel de administrador${icon("next")}</a>` : ""}
       </div><h2 class="cap">Ajustes</h2><div class="menu">
@@ -317,7 +319,7 @@ async function install() {
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = e; });
 
 // ── Rutas ──
-const screens = { "": () => home(), sobre: packScreen, coleccion: albumScreen, taller: forge, perfil: profile, juegos: async () => (await import("./arcade.js")).arcade(app, me, { refresh, route, head }), logros: async () => (await import("./logros.js")).logros(app, me, { refresh, route, head, drawNav }), ...Object.fromEntries([["muro", "wall"], ["grupo", "group"], ["proponer", "suggest"], ["novedades", "news"]].map(([r, f]) => [r, async () => (await import("./social.js"))[f](app, me, { refresh, route, head, drawNav })])), intercambiar: async (arg) => (await import("./trade.js")).default(app, me, { refresh, route, head, arg, drawNav }), panel: async () => (await import("./admin.js")).default(app, me, { refresh, route, head }) };
+const screens = { "": () => home(), sobre: packScreen, coleccion: albumScreen, taller: forge, perfil: profile, juegos: async () => (await import("./arcade.js")).arcade(app, me, { refresh, route, head }), logros: async () => (await import("./logros.js")).logros(app, me, { refresh, route, head, drawNav }), sugerencias: async () => (await import("./buzon.js")).buzon(app, me, { refresh, head, drawNav }), ...Object.fromEntries([["muro", "wall"], ["grupo", "group"], ["proponer", "suggest"], ["novedades", "news"]].map(([r, f]) => [r, async () => (await import("./social.js"))[f](app, me, { refresh, route, head, drawNav })])), intercambiar: async (arg) => (await import("./trade.js")).default(app, me, { refresh, route, head, arg, drawNav }), panel: async () => (await import("./admin.js")).default(app, me, { refresh, route, head }) };
 let turn = 0;
 // Entrada de cada pantalla: desliza desde el lado de su pestaña, con las piezas algo escalonadas
 const ORDER = ["", "coleccion", "sobre", "muro", "perfil"];

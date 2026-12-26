@@ -28,11 +28,28 @@ function wrapped(c, q, name) {
   const y0 = 1270 - (lines.length - 1) * size * 1.050; m = g.createLinearGradient(0, y0 - size, 0, 1290); m.addColorStop(0, "#fff"); m.addColorStop(1, "#dccbf5"); g.fillStyle = m; lines.forEach((l, i) => g.fillText(l, 512, y0 + i * size * 1.050));
   g.shadowBlur = 0; g.fillStyle = "#e0b95c"; g.fillRect(332, 1322, 360, 3); g.font = "40px Marcellus, serif"; g.fillText("TCG", 512, 1378); g.restore();
 }
+// Si el sobre viene sobre un fondo liso negro o blanco, se le quita. No toca nada si no lo ve claro
+function cutout(c) {
+  const g = c.getContext("2d", { willReadFrequently: true }), { width: w, height: h } = c, im = g.getImageData(0, 0, w, h), d = im.data, at = (x, y) => (y * w + x) * 4;
+  const cs = [at(2, 2), at(w - 3, 2), at(2, h - 3), at(w - 3, h - 3)]; if (cs.some((i) => d[i + 3] < 200)) return false;
+  const lum = cs.map((i) => (d[i] + d[i + 1] + d[i + 2]) / 3), dark = lum.every((v) => v < 14), light = lum.every((v) => v > 244); if (!dark && !light) return false;
+  const near = (i) => (dark ? Math.max(d[i], d[i + 1], d[i + 2]) < 20 : Math.min(d[i], d[i + 1], d[i + 2]) > 238), seen = new Uint8Array(w * h), st = []; let n = 0;
+  const push = (p) => { if (!seen[p] && near(p * 4)) { seen[p] = 1; n++; st.push(p); } };
+  for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); } for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
+  while (st.length) { const p = st.pop(), x = p % w; if (x) push(p - 1); if (x < w - 1) push(p + 1); if (p >= w) push(p - w); if (p < w * (h - 1)) push(p + w); }
+  if (n < w * h * 0.02 || n > w * h * 0.4 || seen[(h >> 1) * w + (w >> 1)]) return false;
+  for (let p = 0; p < seen.length; p++) if (seen[p]) d[p * 4 + 3] = 0; else if (p % w && p % w < w - 1 && p >= w && p < w * (h - 1) && seen[p - 1] + seen[p + 1] + seen[p - w] + seen[p + w] >= 1) d[p * 4 + 3] = 130;
+  g.putImageData(im, 0, 0); return true;
+}
+// Portada ya enviada: la devuelve sin fondo si lo tenía, o tal cual
+export async function clean(blob) {
+  try { const b = await createImageBitmap(blob), c = document.createElement("canvas"); c.width = b.width; c.height = b.height; c.getContext("2d", { willReadFrequently: true }).drawImage(b, 0, 0); return cutout(c) ? await new Promise((r) => c.toBlob((x) => r(x || blob), "image/webp", 0.9)) : blob; } catch { return blob; }
+}
 // Devuelve la portada lista para subir, o null si se cierra sin elegir
 export async function makeCover(file, name) {
   let bmp; try { bmp = await createImageBitmap(file); } catch { toast("Esa imagen no se ha podido leer. Prueba en JPG o PNG.", true); return null; }
   const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), src = document.createElement("canvas"); src.width = Math.round(bmp.width * k); src.height = Math.round(bmp.height * k);
-  const g = src.getContext("2d", { willReadFrequently: true }); g.drawImage(bmp, 0, 0, src.width, src.height); bmp.close();
+  const g = src.getContext("2d", { willReadFrequently: true }); g.drawImage(bmp, 0, 0, src.width, src.height); bmp.close(); cutout(src);
   const px = g.getImageData(0, 0, src.width, src.height).data, clear = [0, src.width - 1, src.width * (src.height - 1), src.width * src.height - 1].filter((i) => px[i * 4 + 3] < 40).length >= 3;   // esquinas transparentes: ya es un sobre
   await Promise.all([document.fonts.load("60px Marcellus"), document.fonts.ready]).catch(() => {});
   const q = { src, zoom: 1, x: 0.5, y: 0.35 }; let wrap = !clear;
