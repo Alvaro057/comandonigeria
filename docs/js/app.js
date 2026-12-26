@@ -365,7 +365,7 @@ function welcome() {
   try { if (sessionStorage.getItem("dentro")) return tellNews(); } catch {}
   const all = packs(), fan = [all[1], all[0], all[2]], n = packsLeft(), el = document.createElement("div");
   el.id = "welcome"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Bienvenida");
-  el.innerHTML = `${logo("h1")}<div class="wfan">${fan.map((p, i) => (p ? `<div class="w${i}">${packArt(p.cover, p.name, p.hue)}</div>` : "")).join("")}</div>
+  el.innerHTML = `${logo("h1")}<div class="wfan ${fan[2] ? "" : "duo"}">${fan.map((p, i) => (p ? `<div class="w${i}">${packArt(p.cover, p.name, p.hue)}</div>` : "")).join("")}</div>
     <div class="wtxt"><p>Bienvenido al Comando</p><h2>${esc(me.display_name)}</h2><p>${me.free_ready ? "Tu sobre gratis está listo" : n ? `Te ${n === 1 ? "espera 1 sobre" : `esperan ${n} sobres`}` : `Próximo sobre gratis en ${timeLeft()}`}</p></div><button class="btn big">Entrar</button>`;
   document.body.append(el); loadPhotos(el);
   const b = $(".btn", el); el.tabIndex = -1; el.focus({ preventScroll: true });
