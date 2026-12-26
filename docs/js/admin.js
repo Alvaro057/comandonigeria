@@ -28,8 +28,9 @@ export default async function panel(app, me, { refresh, route, head }) {
   const colOpts = (id, all) => cols.filter((c) => all || !c.secret).map((c) => `<option value="${c.id}" ${c.id === id ? "selected" : ""}>${esc(c.name)}</option>`).join("");
   const fxOpts = (f) => `<option value="">Ninguno</option>` + Object.entries(FX).filter(([k]) => k !== "negro").map(([k, n]) => `<option value="${k}" ${k === f ? "selected" : ""}>${n}</option>`).join("");
   const eventos = async (el) => (await import("./eventos.js")).eventos(el, { cards, me2, again, photos: (id, files) => { view = id; state = "all"; tab = "fotos"; paint(); scrollTo(0, 0); if (files) addFiles(files); }, edit });
-  const tabs = { fotos, colecciones, eventos, precios, gente, codigos };
-  const names = { fotos: "Fotos", colecciones: "Colecciones", eventos: "Eventos", precios: "Precios", gente: "Gente", codigos: "Códigos" };
+  const avisos = async (el) => (await import("./avisos.js")).avisos(el);
+  const tabs = { fotos, colecciones, eventos, avisos, precios, gente, codigos };
+  const names = { fotos: "Fotos", colecciones: "Colecciones", eventos: "Eventos", avisos: "Avisos", precios: "Precios", gente: "Gente", codigos: "Códigos" };
 
   function paint() {
     if (!/panel/.test(location.hash)) return;

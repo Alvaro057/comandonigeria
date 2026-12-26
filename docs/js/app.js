@@ -4,6 +4,7 @@ import { $, $$, esc, fmt, icon, logo, crown, cardHTML, colNames, colHue, avatars
 import { mountPack, reveal } from "./pack.js";
 import { binder } from "./binder.js";
 import { eventCard } from "./evento.js";
+import { alerta, KINDS, waiting } from "./alerta.js";
 import { tilt, needsMotionPermission, askMotion } from "./tilt.js";
 import { canPush, pushOn, enablePush, disablePush, isApp, isIOS } from "./push.js";
 
@@ -78,7 +79,7 @@ const head = (title, back) => {
   return `<header class="root"><h1>${name}</h1>${pills()}</header>${TABS[name] ? `<nav class="seg" aria-label="${name}">${TABS[name].map(([r, l]) => `<a href="#/${r}" ${r === tab ? 'aria-current="page"' : ""}>${l}${badge(r) && r !== tab ? `<em>${Math.min(99, badge(r))}</em>` : ""}</a>`).join("")}</nav>` : ""}`;
 };
 
-const PLACE = { taller: "coleccion", grupo: "muro", intercambiar: "muro", proponer: "muro", panel: "perfil", logros: "perfil", sugerencias: "perfil", evento: "", juegos: "", novedades: "" };
+const PLACE = { taller: "coleccion", grupo: "muro", intercambiar: "muro", proponer: "muro", panel: "perfil", logros: "perfil", sugerencias: "perfil", aviso: "", evento: "", juegos: "", novedades: "" };
 function drawNav(route) {
   const here = PLACE[route] ?? route, news = me.trades_in + me.trades_news + me.feed_new, prize = prizes() || me.news_new || me.events?.some((e) => e.ready);
   const items = [["", "home", "Inicio"], ["coleccion", "cards", "Álbum"], ["sobre", "pack", "Abrir sobre"], [me.trades_in + me.trades_news ? "intercambiar" : "muro", "people", "Grupo"], ["perfil", "user", "Perfil"]];
@@ -112,6 +113,7 @@ function auth(token) {
 function home(top = prizes()) {
   const { lv, pct } = level(), k = packs()[0], n = packsLeft(), note = (href, i, txt, x = "") => `<a href="${href}" ${x}>${icon(i)}<span>${txt}</span>${icon("next")}</a>`;
   const notes = [
+    ...(me.alerts || []).map((a) => note(`#/aviso/${a.id}`, KINDS[a.kind].icon, esc(a.title))),
     me.news_new ? note("#/novedades", "news", me.news_new === 1 ? "Hay una novedad" : `Hay ${me.news_new} novedades`) : "",
     me.ach_ready ? note("#/logros", "target", me.ach_ready === 1 ? "Tienes un logro por recoger" : `Tienes ${me.ach_ready} logros por recoger`) : "",
     me.trades_in ? note("#/intercambiar", "swap", me.trades_in === 1 ? "Te proponen un cambio" : `Te proponen ${me.trades_in} cambios`) : me.trades_news ? note("#/intercambiar", "swap", "Han respondido a tu cambio") : "",
@@ -323,7 +325,7 @@ async function install() {
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = e; });
 
 // ── Rutas ──
-const screens = { "": () => home(), sobre: packScreen, coleccion: albumScreen, taller: forge, perfil: profile, juegos: async () => (await import("./arcade.js")).arcade(app, me, { refresh, route, head }), logros: async () => (await import("./logros.js")).logros(app, me, { refresh, route, head, drawNav }), evento: async (arg) => (await import("./evento.js")).evento(app, me, { refresh, head, arg, drawNav }), sugerencias: async () => (await import("./buzon.js")).buzon(app, me, { refresh, head, drawNav }), ...Object.fromEntries([["muro", "wall"], ["grupo", "group"], ["proponer", "suggest"], ["novedades", "news"]].map(([r, f]) => [r, async () => (await import("./social.js"))[f](app, me, { refresh, route, head, drawNav })])), intercambiar: async (arg) => (await import("./trade.js")).default(app, me, { refresh, route, head, arg, drawNav }), panel: async () => (await import("./admin.js")).default(app, me, { refresh, route, head }) };
+const screens = { "": () => home(), aviso: (id) => { history.replaceState(null, "", "#/"); home(); if (!(me.alerts || []).some((a) => a.id === id)) return toast("Ese aviso ya no está disponible"); if (!$("#welcome")) setTimeout(() => tellAlerts(id), 250); }, sobre: packScreen, coleccion: albumScreen, taller: forge, perfil: profile, juegos: async () => (await import("./arcade.js")).arcade(app, me, { refresh, route, head }), logros: async () => (await import("./logros.js")).logros(app, me, { refresh, route, head, drawNav }), evento: async (arg) => (await import("./evento.js")).evento(app, me, { refresh, head, arg, drawNav }), sugerencias: async () => (await import("./buzon.js")).buzon(app, me, { refresh, head, drawNav }), ...Object.fromEntries([["muro", "wall"], ["grupo", "group"], ["proponer", "suggest"], ["novedades", "news"]].map(([r, f]) => [r, async () => (await import("./social.js"))[f](app, me, { refresh, route, head, drawNav })])), intercambiar: async (arg) => (await import("./trade.js")).default(app, me, { refresh, route, head, arg, drawNav }), panel: async () => (await import("./admin.js")).default(app, me, { refresh, route, head }) };
 let turn = 0;
 // Entrada de cada pantalla: desliza desde el lado de su pestaña, con las piezas algo escalonadas
 const ORDER = ["", "coleccion", "sobre", "muro", "perfil"];
@@ -396,15 +398,21 @@ async function tellNews() {
     const { unveil } = await import("./bond.js");
     return unveil(me, async () => { await refresh(); albumCol = me.collections.find((k) => k.secret)?.id ?? albumCol; page[albumCol] = 1; if (location.hash === "#/coleccion") route(); else location.hash = "#/coleccion"; }).catch(console.error);
   }
-  if (!me?.news_new || $("#story") || $("#overlay").children.length) return;
+  if (!me || $("#story") || $("#overlay").children.length) return;
+  if (!me.news_new) return tellAlerts();
   const { story } = await import("./story.js");
-  await story(async () => { await refresh(); if (!$("#overlay").children.length && !/panel|novedades/.test(location.hash)) route(); }, me.general_cover).catch(console.error);
+  await story(async () => { await refresh(); if (!$("#overlay").children.length && !/panel|novedades/.test(location.hash)) route(); setTimeout(tellAlerts, 420); }, me.general_cover).catch(console.error);
+}
+// Avisos del admin que aún no ha abierto. Con id, ese en concreto (viene de tocarlo o de la notificación)
+function tellAlerts(id) {
+  if (!me || $("#alerta") || $("#story") || $("#welcome") || $("#overlay").children.length || /panel/.test(location.hash)) return;
+  alerta(id ? me.alerts.filter((a) => a.id === id) : waiting(me), { done: async (used) => { if (!used) return; await run(null, refresh); if (!$("#overlay").children.length) route(); } });
 }
 decorate();
 autoplay(() => !!me);
 document.addEventListener("touchstart", () => {}, { passive: true });   // sin esto iOS no aplica :active
 addEventListener("hashchange", () => { music.hush(0.3); music.fade(1); $$("#overlay .sheet").forEach((s) => s.close()); $$("#overlay .reveal, #overlay .play").forEach((s) => s.remove()); route(); });
-document.addEventListener("visibilitychange", () => { if (!document.hidden && me && !$("#overlay").children.length && !/panel/.test(location.hash)) refresh().then(() => { /^#?\/?$/.test(location.hash) && route(); me.bond_new && !$("#welcome") && tellNews(); }).catch(() => {}); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && me && !$("#overlay").children.length && !/panel/.test(location.hash)) refresh().then(() => { /^#?\/?$/.test(location.hash) && route(); !$("#welcome") && (me.bond_new || me.alerts?.length) && !me.news_new && tellNews(); }).catch(() => {}); });
 app.innerHTML = `<div class="load full"></div>`;
 boot();
 if ("serviceWorker" in navigator) {
