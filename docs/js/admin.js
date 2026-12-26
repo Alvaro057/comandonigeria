@@ -63,9 +63,28 @@ export default async function panel(app, me, { refresh, route, head }) {
       } catch { bad++; }
     }
     if (bad) toast(`${bad === 1 ? "Una foto no se ha podido leer" : `${bad} fotos no se han podido leer`}. Prueba en JPG o PNG.`, true);
+    if (queue.length > 1) deal();
     if (files.length > 40) toast("De 40 en 40, por favor. He cogido las primeras 40.");
     paintQueue();
   }
+  // Reparto automático: sortea las rarezas buscando que cada colección tenga
+  // más o menos estas proporciones, contando las cartas que ya hay.
+  const SHARE = { 1: 0.4, 2: 0.25, 3: 0.175, 4: 0.1, 5: 0.05, 6: 0.0125, 7: 0.0125 };
+  function deal() {
+    for (const col of new Set(queue.map((q) => q.col))) {
+      const count = {}, mine = queue.filter((q) => q.col === col), free = mine.filter((q) => !q.fixed);
+      for (const c of [...cards.filter((c) => c.collection_id === col && c.status !== "withdrawn"), ...mine.filter((q) => q.fixed)]) count[c.tier] = (count[c.tier] || 0) + 1;
+      const total = Object.values(count).reduce((a, b) => a + b, 0) + free.length;
+      const tiers = free.map(() => {
+        const lack = (t) => SHARE[t] * total - (count[t] || 0);
+        const t = [7, 6, 5, 4, 3, 2, 1].reduce((a, b) => (lack(b) > lack(a) + 1e-9 ? b : a));
+        count[t] = (count[t] || 0) + 1; return t;
+      });
+      for (let i = tiers.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [tiers[i], tiers[j]] = [tiers[j], tiers[i]]; }
+      free.forEach((q, i) => (q.tier = tiers[i]));
+    }
+  }
+  const tally = () => me.rarities.map((r) => [r, queue.filter((q) => q.tier === r.tier).length]).filter(([, n]) => n).map(([r, n]) => `<span class="rar t${r.tier}">${esc(r.name)}: ${n}</span>`).join("");
   function drawCrop(q, canvas, w, h) {
     canvas.width = w; canvas.height = h;
     const s = Math.max(w / q.src.width, h / q.src.height) * q.zoom, sw = w / s, sh = h / s;
@@ -75,7 +94,7 @@ export default async function panel(app, me, { refresh, route, head }) {
   function paintQueue() {
     const el = $("#queue"); if (!el) return;
     if (!queue.length) { el.innerHTML = ""; return; }
-    el.innerHTML = `<h2>${queue.length === 1 ? "1 foto por publicar" : `${queue.length} fotos por publicar`}</h2><p class="hint">Arrastra la foto para encuadrarla.</p>
+    el.innerHTML = `<h2>${queue.length === 1 ? "1 foto por publicar" : `${queue.length} fotos por publicar`}</h2>${queue.length > 1 ? `<div class="deal-auto"><h3>Rarezas repartidas al azar</h3><p class="tally">${tally()}</p><p class="hint">Cambia las que quieras: esas se quedan fijas si repartes otra vez.</p><button class="btn line" data-deal>Repartir otra vez</button></div>` : ""}<p class="hint">Arrastra la foto para encuadrarla.</p>
       ${queue.map((q, i) => `<div class="draft" data-i="${i}"><div class="card t${q.tier}"><div class="ph"><canvas></canvas></div><i class="fr"></i></div><div class="f">
         <label>Nombre<input data-n maxlength="40" value="${esc(q.name)}" autocomplete="off"></label>
         <label>Rareza<select data-r>${rarOpts(q.tier)}</select></label>
@@ -84,6 +103,7 @@ export default async function panel(app, me, { refresh, route, head }) {
         <label>Zoom<input data-z type="range" min="1" max="3" step="0.02" value="${q.zoom}"></label>
         <button class="link" data-x>Quitar</button></div></div>`).join("")}
       <div class="row"><button class="btn line" data-save="draft">Guardar borrador</button><button class="btn" data-save="published">Publicar</button></div>`;
+    $("[data-deal]", el)?.addEventListener("click", () => { deal(); paintQueue(); });
     $$(".draft", el).forEach((d) => {
       const q = queue[+d.dataset.i], cv = $("canvas", d), draw = () => drawCrop(q, cv, 360, 480);
       const fx = () => {
@@ -94,7 +114,7 @@ export default async function panel(app, me, { refresh, route, head }) {
       draw(); fx();
       $("[data-e]", d).onchange = (e) => { q.fx = e.target.value; fx(); };
       $("[data-n]", d).oninput = (e) => (q.name = e.target.value);
-      $("[data-r]", d).onchange = (e) => { last.tier = q.tier = +e.target.value; fx(); };
+      $("[data-r]", d).onchange = (e) => { last.tier = q.tier = +e.target.value; q.fixed = true; fx(); if ($(".tally", el)) $(".tally", el).innerHTML = tally(); };
       $("[data-c]", d).onchange = (e) => (last.col = q.col = e.target.value);
       $("[data-z]", d).oninput = (e) => { q.zoom = +e.target.value; draw(); };
       $("[data-x]", d).onclick = () => { queue.splice(queue.indexOf(q), 1); paintQueue(); };
