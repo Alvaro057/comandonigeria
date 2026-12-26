@@ -128,11 +128,39 @@ export function sheet(html, { cls = "", onclose } = {}) {
   const from = document.activeElement;
   el.className = `sheet ${cls}`;
   el.innerHTML = `<div class="scrim"></div><div class="panel" role="dialog" aria-modal="true" tabindex="-1"><button class="x" aria-label="Cerrar">${icon("close")}</button>${html}</div>`;
-  const close = () => { document.removeEventListener("keydown", key); el.remove(); from?.focus?.(); onclose?.(); };
-  const key = (e) => e.key === "Escape" && el === $("#overlay").lastElementChild && close();
+  const panel = $(".panel", el), scrim = $(".scrim", el);
+  let closed = false, pull = 0;
+  const close = () => {
+    if (closed) return; closed = true;
+    document.removeEventListener("keydown", key); from?.focus?.(); onclose?.();
+    if (calm()) return el.remove();
+    el.classList.add("closing");
+    scrim.animate([{ opacity: getComputedStyle(scrim).opacity }, { opacity: 0 }], { duration: 200, fill: "forwards" });
+    panel.animate([{ transform: `translateY(${pull}px)` }, { transform: "translateY(105%)" }], { duration: 220, easing: "cubic-bezier(.4,0,1,.8)", fill: "forwards" });
+    setTimeout(() => el.remove(), 220);
+  };
+  const key = (e) => e.key === "Escape" && el === $$("#overlay > .sheet:not(.closing)").at(-1) && close();
   document.addEventListener("keydown", key);
-  $(".scrim", el).onclick = close; $(".x", el).onclick = close;
-  $("#overlay").append(el); $(".panel", el).focus(); loadPhotos(el);
+  scrim.onclick = close; $(".x", el).onclick = close;
+  // Se cierra arrastrándola hacia abajo
+  let t0 = null;
+  panel.addEventListener("touchstart", (e) => { t0 = e.touches.length === 1 && panel.scrollTop <= 0 && !e.target.closest("input, select, textarea") ? { x: e.touches[0].clientX, y: e.touches[0].clientY, at: e.timeStamp, on: false } : null; }, { passive: true });
+  panel.addEventListener("touchmove", (e) => {
+    if (!t0) return;
+    const dx = e.touches[0].clientX - t0.x, dy = e.touches[0].clientY - t0.y;
+    if (!t0.on) { if (Math.hypot(dx, dy) < 8) return; if (dy < Math.abs(dx) * 1.2) return (t0 = null); t0.on = true; }
+    if (e.cancelable) e.preventDefault();
+    pull = Math.max(0, dy); panel.style.animation = "none"; panel.style.transform = `translateY(${pull}px)`; scrim.style.opacity = Math.max(0.15, 1 - pull / 420);
+  }, { passive: false });
+  const let_go = (e) => {
+    if (!t0?.on) return (t0 = null);
+    const fast = pull / Math.max(1, e.timeStamp - t0.at) > 0.55; t0 = null;
+    if (pull > 120 || (fast && pull > 30)) return close();
+    panel.animate([{ transform: `translateY(${pull}px)` }, { transform: "none" }], { duration: 260, easing: "cubic-bezier(.2,1.3,.4,1)" });
+    pull = 0; panel.style.transform = ""; scrim.style.opacity = "";
+  };
+  panel.addEventListener("touchend", let_go); panel.addEventListener("touchcancel", let_go);
+  $("#overlay").append(el); panel.focus({ preventScroll: true }); loadPhotos(el);
   el.close = close;
   return el;
 }

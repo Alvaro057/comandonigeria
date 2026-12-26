@@ -12,7 +12,7 @@ const R = Math.random;
 
 // ── Partículas a pantalla completa ──
 function sparks(canvas) {
-  const dpr = Math.min(2, devicePixelRatio), g = canvas.getContext("2d");
+  const dpr = Math.min(matchMedia("(pointer: coarse)").matches ? 1.5 : 2, devicePixelRatio), g = canvas.getContext("2d");
   let W, H, parts = [], rings = [], rain = null, on = false, last = 0, owed = 0;
   const size = () => { W = canvas.width = innerWidth * dpr; H = canvas.height = innerHeight * dpr; };
   size();

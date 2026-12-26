@@ -286,6 +286,16 @@ addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEven
 // ── Rutas ──
 const screens = { "": home, sobre: packScreen, coleccion: albumScreen, taller: forge, perfil: profile, juegos: async () => (await import("./arcade.js")).arcade(app, me, { refresh, route, head }), ...Object.fromEntries([["muro", "wall"], ["grupo", "group"], ["proponer", "suggest"]].map(([r, f]) => [r, async () => (await import("./social.js"))[f](app, me, { refresh, route, head, drawNav })])), intercambiar: async (arg) => (await import("./trade.js")).default(app, me, { refresh, route, head, arg, drawNav }), panel: async () => (await import("./admin.js")).default(app, me, { refresh, route, head }) };
 let turn = 0;
+// Entrada de cada pantalla: desliza desde el lado de su pestaña, con las piezas algo escalonadas
+const ORDER = ["", "coleccion", "sobre", "muro", "perfil"];
+let shown = null, shownName = "";
+function enter(dir) {
+  nav.querySelector("[aria-current] .i")?.animate([{ transform: "scale(.7)" }, { transform: "scale(1.18)", offset: 0.55 }, { transform: "none" }], { duration: 320, easing: "ease-out" });
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const from = dir ? `translate3d(${dir * 26}px, 0, 0)` : "translate3d(0, 14px, 0)";
+  [...app.children].slice(0, 8).forEach((x, i) => x.animate([{ opacity: 0, transform: from }, { opacity: 1, transform: "none" }], { duration: 300, delay: i * 28, easing: "cubic-bezier(.2,.8,.3,1)", fill: "backwards" }));
+  $$(".grid > *", app).slice(0, 12).forEach((x, i) => x.animate([{ opacity: 0, transform: "scale(.86)" }, { opacity: 1, transform: "none" }], { duration: 280, delay: 60 + i * 24, easing: "cubic-bezier(.2,1.2,.4,1)", fill: "backwards" }));
+}
 export async function route() {
   const [, r = "", arg] = location.hash.split("/"), mine = ++turn;
   clearInterval(ticking);
@@ -293,7 +303,8 @@ export async function route() {
   if (!me) return auth();
   if (r === "invitacion") return (location.hash = "#/");
   if (r === "panel" && me.role !== "admin") return (location.hash = "#/");
-  const name = r in screens ? r : "";
+  const name = r in screens ? r : "", key = name + (arg || ""), moved = shown !== null && shown !== key, dir = Math.sign(ORDER.indexOf(PLACE[name] ?? name) - ORDER.indexOf(PLACE[shownName] ?? shownName));
+  shown = key; shownName = name;
   app.className = `s-${name || "inicio"}`; nav.hidden = false; drawNav(name); scrollTo(0, 0);
   try { await screens[name](arg); }
   catch (e) {
@@ -303,6 +314,7 @@ export async function route() {
     $(".empty .btn").onclick = route; console.error(e);
   }
   loadPhotos(app);
+  if (mine === turn && moved) enter(dir);
   ticking = setInterval(() => {
     $$("[data-time]").forEach((x) => (x.textContent = timeLeft())); $$("[data-left]").forEach((x) => (x.textContent = timeLeft(x.dataset.left)));
     if (me && !me.free_ready && new Date(me.reset_at) < Date.now() && !$("#overlay").children.length) boot();
@@ -323,6 +335,7 @@ async function boot() {
   route();
 }
 autoplay(() => !!me);
+document.addEventListener("touchstart", () => {}, { passive: true });   // sin esto iOS no aplica :active
 addEventListener("hashchange", () => { music.hush(0.3); music.fade(1); $$("#overlay .sheet").forEach((s) => s.close()); $$("#overlay .reveal, #overlay .play").forEach((s) => s.remove()); route(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && me && !$("#overlay").children.length && !/panel/.test(location.hash)) refresh().then(() => /^#?\/?$/.test(location.hash) && route()).catch(() => {}); });
 app.innerHTML = `<div class="load full"></div>`;
