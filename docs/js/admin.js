@@ -17,6 +17,7 @@ export default async function panel(app, me, { refresh, route, head }) {
       table(sb.from("suggestions").select("*, who:profiles!suggestions_user_id_fkey(display_name)").eq("status", "pending").order("created_at")),
       table(sb.from("settings").select("*").single()),
       table(sb.from("ideas").select("*, who:profiles!ideas_user_id_fkey(display_name)").eq("status", "pending").order("created_at"))]);
+    cols.sort((a, b) => !!b.base - !!a.base);
     cols.forEach((k) => colNames.set(k.id, k.name));
     if (!cols.some((c) => c.id === view)) view = null;
     if (!cols.some((c) => c.id === last.col)) last.col = cols[0]?.id;
@@ -267,17 +268,17 @@ export default async function panel(app, me, { refresh, route, head }) {
   }
   const when = (d) => new Date(d).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   function colecciones(el) {
-    const live = (k) => k.active && !k.ends_at && cards.some((c) => c.collection_id === k.id && c.status === "published");
+    const live = (k) => k.active && !k.base && !k.ends_at && cards.some((c) => c.collection_id === k.id && c.status === "published");
     const turns = cols.filter(live).length, now = new Set(me2.collections.filter((k) => k.open && !k.event).map((k) => k.id));
     const setConf = async (v) => { await table(sb.from("settings").update(v).eq("id", true)); await again(); };
-    el.innerHTML = `<div class="colrow" data-g><div class="pk">${packArt(me2.general_cover, "Sobre del Comando")}</div><div><h3>Sobre del Comando</h3><p>Gratis cada 5 horas. Lleva cartas de todas las colecciones.</p><div class="acts"><label class="link">Diseño del sobre<input type="file" accept="image/*"></label></div></div></div>
+    el.innerHTML = `<div class="colrow" data-g><div class="pk">${packArt(me2.general_cover, "Sobre del Comando")}</div><div><h3>Sobre del Comando</h3><p>Gratis cada 5 horas. Lleva cartas de todas las colecciones y las suyas propias.</p><div class="acts"><label class="link">Diseño del sobre<input type="file" accept="image/*"></label></div></div></div>
       <div class="deal-auto"><h3>Rotación</h3><p class="hint">Cada vez hay un sobre de colección y al acabar el plazo pasa al siguiente. Con 4 colecciones de 10 cartas o más, salen dos a la vez.</p><label>Cada sobre dura<select data-days>${[1, 2, 3, 5, 7, 14, 30].concat([1, 2, 3, 5, 7, 14, 30].includes(conf.rotation_days) ? [] : conf.rotation_days).map((d) => `<option value="${d}" ${d === conf.rotation_days ? "selected" : ""}>${d === 1 ? "1 día" : `${d} días`}</option>`).join("")}</select></label></div>
       <form class="inline"><label>Colección nueva<input name="nm" maxlength="40" required autocomplete="off"></label><button class="btn">Crear</button></form>
-      ${cols.map((k) => `<div class="colrow" data-k="${k.id}"><div class="pk">${packArt(k.cover_path, k.name, colHue.get(k.id) ?? null)}</div><div><h3>${esc(k.name)}</h3><p>${cards.filter((c) => c.collection_id === k.id && c.status === "published").length} publicadas${k.active ? "" : ", oculta"}</p>${!k.ends_at && now.has(k.id) ? `<p class="ev">Disponible ahora${conf.rotates_at && now.has(k.id) && turns > 1 ? `, hasta el ${when(conf.rotates_at)}` : ""}</p>` : ""}${k.ends_at ? `<p class="ev">Evento: ${when(k.starts_at)} a ${when(k.ends_at)}</p>` : ""}
-        <div class="acts"><label class="link">Añadir fotos<input type="file" accept="image/*" multiple data-add></label><button class="link" data-a="see">Ver fotos</button><button class="link" data-a="name">Cambiar nombre</button><label class="link">Diseño del sobre<input type="file" accept="image/*"></label>${!k.ends_at && turns > 1 && !now.has(k.id) && live(k) ? `<button class="link" data-a="now">Poner ahora</button>` : ""}<button class="link" data-a="event">Evento</button><button class="link" data-a="hide">${k.active ? "Ocultar" : "Mostrar"}</button>${cards.some((c) => c.collection_id === k.id) ? "" : `<button class="link" data-a="del">Eliminar</button>`}</div></div></div>`).join("")}
+      ${cols.map((k) => `<div class="colrow" data-k="${k.id}"><div class="pk">${packArt(k.base ? me2.general_cover : k.cover_path, k.name, colHue.get(k.id) ?? null)}</div><div><h3>${esc(k.name)}</h3><p>${cards.filter((c) => c.collection_id === k.id && c.status === "published").length} publicadas${k.active ? "" : ", oculta"}</p>${k.base ? `<p class="ev">Solo salen en el sobre Comando. Para las fotos que no sepas dónde meter.</p>` : ""}${!k.ends_at && now.has(k.id) ? `<p class="ev">Disponible ahora${conf.rotates_at && now.has(k.id) && turns > 1 ? `, hasta el ${when(conf.rotates_at)}` : ""}</p>` : ""}${k.ends_at ? `<p class="ev">Evento: ${when(k.starts_at)} a ${when(k.ends_at)}</p>` : ""}
+        <div class="acts"><label class="link">Añadir fotos<input type="file" accept="image/*" multiple data-add></label><button class="link" data-a="see">Ver fotos</button><button class="link" data-a="name">Cambiar nombre</button>${k.base ? "" : `<label class="link">Diseño del sobre<input type="file" accept="image/*"></label>`}${!k.ends_at && turns > 1 && !now.has(k.id) && live(k) ? `<button class="link" data-a="now">Poner ahora</button>` : ""}${k.base ? "" : `<button class="link" data-a="event">Evento</button><button class="link" data-a="hide">${k.active ? "Ocultar" : "Mostrar"}</button>`}${k.base || cards.some((c) => c.collection_id === k.id) ? "" : `<button class="link" data-a="del">Eliminar</button>`}</div></div></div>`).join("")}
       <p class="hint">El diseño del sobre queda mejor en vertical (2:3) y con fondo transparente. Una colección entra en la rotación en cuanto tiene cartas publicadas. Al ocultar una colección, sus cartas dejan de verse en sobres y álbumes.</p>
       <button class="btn line" data-zip>Descargar copia de todo</button><p class="hint">Un ZIP con todas las fotos, los diseños de sobre y los datos. Guárdalo en un sitio privado.</p>`;
-    $("[data-days]", el).onchange = (e) => run(null, async () => { const d = +e.target.value; await setConf({ rotation_days: d, ...(now && { current_collection: now, rotates_at: new Date(Date.now() + d * 864e5).toISOString() }) }); toast("Rotación cambiada"); });
+    $("[data-days]", el).onchange = (e) => run(null, async () => { const d = +e.target.value; await setConf({ rotation_days: d, rotates_at: new Date(Date.now() + d * 864e5).toISOString() }); toast("Rotación cambiada"); });
     $("[data-zip]", el).onclick = (e) => { const b = e.currentTarget; run(b, async () => { try { const { backup } = await import("./backup.js"); const r = await backup((n, t) => (b.textContent = `Descargando ${n} de ${t}`)); toast(r.lost ? `Copia lista, pero faltan ${r.lost} fotos` : `Copia lista: ${r.photos} imágenes`, !!r.lost); } finally { b.textContent = "Descargar copia de todo"; } }); };
     loadPhotos(el);
     $("[data-g] input", el).onchange = (e) => e.target.files[0] && run(null, () => changeCover(e.target.files[0], me2.general_cover, async (p) => { await table(sb.from("settings").update({ general_cover: p }).eq("id", true)); await again(); }));
@@ -289,18 +290,18 @@ export default async function panel(app, me, { refresh, route, head }) {
         $("form", s).onsubmit = (e) => { e.preventDefault(); run($("form button", s), async () => { await upd({ name: e.target.nm.value.trim() }); s.close(); }); };
       };
       $('[data-a="now"]', d)?.addEventListener("click", (e) => run(e.target, async () => { await setConf({ current_collection: k.id, rotates_at: new Date(Date.now() + conf.rotation_days * 864e5).toISOString() }); toast(`${k.name} ya está disponible`); }));
-      $('[data-a="event"]', d).onclick = () => {
+      if (!k.base) $('[data-a="event"]', d).onclick = () => {
         const local = (x) => { const t = new Date(x); return new Date(t - t.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
-        const s = sheet(`<h2>Sobre por evento</h2><p class="hint">Su sobre solo existirá entre estas fechas y sus cartas no saldrán en el general. Durante el evento, el sobre gratis del día también vale para él. Lo que os toque se queda para siempre.</p><form><label>Empieza<input name="a" type="datetime-local" value="${local(k.starts_at || Date.now())}" required></label><label>Termina<input name="b" type="datetime-local" value="${local(k.ends_at || Date.now() + 864e5)}" required></label><button class="btn big">Guardar evento</button></form>${k.ends_at ? `<button class="btn line" data-off>Que deje de ser evento</button>` : ""}`);
+        const s = sheet(`<h2>Sobre por evento</h2><p class="hint">Su sobre solo existirá entre estas fechas y sus cartas no saldrán en el general. Lo que os toque se queda para siempre.</p><form><label>Empieza<input name="a" type="datetime-local" value="${local(k.starts_at || Date.now())}" required></label><label>Termina<input name="b" type="datetime-local" value="${local(k.ends_at || Date.now() + 864e5)}" required></label><button class="btn big">Guardar evento</button></form>${k.ends_at ? `<button class="btn line" data-off>Que deje de ser evento</button>` : ""}`);
         $("form", s).onsubmit = (e) => { e.preventDefault(); const a = new Date(e.target.a.value), b = new Date(e.target.b.value); if (!(a < b)) return toast("Tiene que terminar después de empezar", true); run($("form button", s), async () => { await upd({ starts_at: a.toISOString(), ends_at: b.toISOString(), announced: false }); s.close(); toast("Evento guardado"); }); };
         $("[data-off]", s)?.addEventListener("click", (e) => run(e.target, async () => { await upd({ starts_at: null, ends_at: null }); s.close(); }));
       };
-      $('[data-a="hide"]', d).onclick = (e) => run(e.target, () => upd({ active: !k.active }));
+      if (!k.base) $('[data-a="hide"]', d).onclick = (e) => run(e.target, () => upd({ active: !k.active }));
       $('[data-a="del"]', d)?.addEventListener("click", (e) => run(e.target, async () => { await table(sb.from("collections").delete().eq("id", k.id)); if (k.cover_path) await removeFiles([k.cover_path]); await again(); }));
       const open = () => { view = k.id; state = "all"; tab = "fotos"; paint(); scrollTo(0, 0); };
       $('[data-a="see"]', d).onclick = open;
       $("[data-add]", d).onchange = (e) => { const f = [...e.target.files]; if (f.length) { open(); addFiles(f); } };
-      $("input[type=file]:not([data-add])", d).onchange = (e) => e.target.files[0] && run(null, () => changeCover(e.target.files[0], k.cover_path, (p) => upd({ cover_path: p })));
+      if (!k.base) $("input[type=file]:not([data-add])", d).onchange = (e) => e.target.files[0] && run(null, () => changeCover(e.target.files[0], k.cover_path, (p) => upd({ cover_path: p })));
     });
   }
 

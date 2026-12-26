@@ -12,7 +12,9 @@ let ticking;
 
 export const rar = (t) => me.rarities.find((r) => r.tier === t);
 const faces = async () => { const a = await rpc("avatars").catch(() => null); if (a) { Object.keys(avatars).forEach((k) => delete avatars[k]); Object.assign(avatars, a); } };
-export const refresh = async () => { [me] = await Promise.all([rpc("my_state"), faces()]); me.collections.forEach((k, i, a) => { colNames.set(k.id, k.name); colHue.set(k.id, HUES[(a.length - 1 - i) % HUES.length]); }); return me; };
+export const refresh = async () => { [me] = await Promise.all([rpc("my_state"), faces()]); me.collections.sort((a, b) => !!b.base - !!a.base);   // la del propio sobre Comando, siempre primero
+  const own = me.collections.filter((k) => !k.base); own.forEach((k, i) => colHue.set(k.id, HUES[(own.length - 1 - i) % HUES.length]));
+  me.collections.forEach((k) => colNames.set(k.id, k.name)); return me; };
 const level = () => { const n = me.packs_opened; return { lv: 1 + Math.floor(n / 5), pct: (n % 5) * 20 }; };
 const generalLeft = () => (me.free_ready ? 1 : 0) + me.bonus_packs, packsLeft = () => generalLeft() + me.special_packs;
 const timeLeft = (to = me.reset_at) => {

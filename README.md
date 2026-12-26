@@ -18,6 +18,7 @@ Settings → Pages → *Deploy from a branch* → `main` y carpeta `/docs`. Desp
 ## Reglas del juego
 
 - 1 sobre general gratis cada 5 horas, con 3 cartas de cualquier colección. No se acumula.
+- «El Comando» es la colección propia del sobre general: sus cartas solo salen ahí y no rota.
 - Los sobres de colección llevan 5 cartas, todas de la suya. Hay uno disponible cada vez y va rotando (3 días por defecto). Se consiguen con coronas, por la racha de 7 días, por fotos aceptadas, por completar una colección, con códigos o regalos.
 - Un evento es una colección con fechas: su sobre solo existe entre ellas y sus cartas no salen en el general.
 - Juego del día: rota entre seis, da hasta 40 de polvo diarios y tiene ranking. Quien acaba primero gana 50 si jugaron al menos dos. Las partidas empiezan y acaban en el servidor, que descarta puntuaciones imposibles.
