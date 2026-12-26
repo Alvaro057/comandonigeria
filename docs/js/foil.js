@@ -1,5 +1,5 @@
 // Marcos y texturas de las cartas. Todo se dibuja aquí una vez y se guarda
-// como variable CSS: --frame-1…7 y --tx-*.
+// como variable CSS: --frame-1…8 y --tx-*.
 const root = document.documentElement.style;
 const CROWN = "M12 62L2 18l27 17L50 2l21 33 27-17-10 44c-25-7-51-7-76 0z";
 
@@ -42,6 +42,20 @@ function frame(t) {
     ${t >= 3 ? stud(11, 200, 5) + stud(289, 200, 5) : ""}${t >= 5 ? stud(11, 172, 3) + stud(11, 228, 3) + stud(289, 172, 3) + stud(289, 228, 3) : ""}${top}
     ${glint(214, 3, 50, 4.500)}${glint(3, 268, 4.500, 62)}${glint(297, 122, 4.500, 54)}${glint(92, 397, 48, 4.500)}${t >= 5 ? glint(27, 27, 13, 13) + glint(273, 373, 13, 13) : ""}</svg>`;
 }
+
+// Lealtad (8): dos cordones, rojo y dorado, trenzados por todo el borde
+export function bondFrame() {
+  const strand = (len, s, from = 0, to = len, p = 26) => { let d = ""; for (let x = from; x <= to + 0.01; x += 1.3) d += `${d ? "L" : "M"}${x.toFixed(1)} ${(s * 5 * Math.sin((x / p) * 6.2832)).toFixed(2)}`; return d; };
+  const cord = (d, c) => `<path d="${d}" stroke="#12040a" stroke-width="7.600"/><path d="${d}" stroke="${c[0]}" stroke-width="5.200"/><path d="${d}" stroke="${c[1]}" stroke-width="1.500" transform="translate(-.5 -1)"/><path d="${d}" stroke="${c[2]}" stroke-width="5" stroke-dasharray=".9 3.200" stroke-opacity=".55"/>`;
+  const RED = ["#c4163a", "#ff8a9d", "#5a0418"], GOLD = ["#d9a441", "#fff3c0", "#7a4a08"];
+  const side = (n) => { const len = n * 26, o = []; for (let k = 0; k < n; k++) o.push(cord(strand(len, 1, k * 26 + 9, k * 26 + 17), RED)); return cord(strand(len, 1), RED) + cord(strand(len, -1), GOLD) + o.join(""); };
+  const knot = `<g fill="none"><circle r="10.500" fill="#12040a"/><circle r="8" stroke="#d9a441" stroke-width="3"/><circle r="8" stroke="#fff3c0" stroke-width=".8"/></g><path d="M0 -6C3 -2 4.400 0 4.400 2.200A4.400 4.400 0 0 1 -4.400 2.200C-4.400 0 -3 -2 0 -6Z" fill="#e11d48"/><path d="M-2 1.800A2.200 2.200 0 0 0 -.6 4" stroke="#ffc2cc" stroke-width=".9" fill="none"/>`;
+  const at = (x, y, r = 0, k = 1) => `<g transform="translate(${x} ${y})rotate(${r})scale(${k})">`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><g fill="none"><rect x="21" y="21" width="258" height="358" rx="8" stroke="#000" stroke-opacity=".5" stroke-width="7"/><rect x="10.500" y="10.500" width="279" height="379" rx="17" stroke="#1a060d" stroke-width="21"/><rect x="1" y="1" width="298" height="398" rx="25" stroke="#d9a441" stroke-width="1.600"/><rect x="20.500" y="20.500" width="259" height="359" rx="8" stroke="#d9a441" stroke-width="1.400"/>
+    ${at(20, 10.700)}${side(10)}</g>${at(20, 389.300)}${side(10)}</g>${at(10.700, 18, 90)}${side(14)}</g>${at(289.300, 18, 90)}${side(14)}</g></g>
+    ${[[13, 13], [287, 13], [13, 387], [287, 387]].map(([x, y]) => `${at(x, y)}${knot}</g>`).join("")}${at(150, 15, 0, 1.900)}${knot}</g></svg>`;
+}
+root.setProperty("--frame-8", `url("data:image/svg+xml,${encodeURIComponent(bondFrame())}")`);
 for (const t in METAL) root.setProperty(`--frame-${t}`, `url("data:image/svg+xml,${encodeURIComponent(frame(t))}")`);
 
 // ── Texturas de los acabados ──

@@ -1,5 +1,5 @@
 // El álbum como archivador: tapa, páginas de nueve fundas y vuelta de hoja con el dedo.
-import { $, $$, esc, crown, icon, cardHTML, packArt, loadPhotos, calm, sound } from "./ui.js";
+import { $, $$, esc, crown, bondCover, icon, cardHTML, packArt, loadPhotos, calm, sound } from "./ui.js";
 
 const PER = 9;
 export function binder(host, { col, hue, cards, market, start = 0, onOpen, onPage }) {
@@ -9,10 +9,11 @@ export function binder(host, { col, hue, cards, market, start = 0, onOpen, onPag
   let at = Math.min(start, pages.length - 1), busy = false;
   const got = (l) => l.filter((c) => c.owned).length;
 
+  const art = () => (col.secret && !col.cover_path ? bondCover(col.name) : packArt(col.cover_path, col.name, col.secret ? null : hue));
   const pocket = (c, i) => (c ? `<button class="pocket" data-id="${c.id}" aria-label="${c.owned ? esc(c.name) : `Te falta la número ${c.number}`}">${cardHTML(c)}${c.copies > 1 ? `<em class="x2">×${c.copies}</em>` : ""}${c.owned ? "" : `<span>${c.number}</span>`}</button>` : `<div class="pocket none"></div>`);
   const face = (p, i) => {
     if (!p) return "";
-    if (p.cover) return `<div class="bcover art-cover" role="img" aria-label="Tapa de ${esc(col.name)}"><div class="cback">${packArt(col.cover_path, col.name, hue)}</div><div class="cart">${packArt(col.cover_path, col.name, hue)}</div><i class="vinyl"></i></div>`;
+    if (p.cover) return `<div class="bcover art-cover" role="img" aria-label="Tapa de ${esc(col.name)}"><div class="cback">${art()}</div><div class="cart">${art()}</div><i class="vinyl"></i></div>`;
     if (p.divider) return `<div class="bcover black"><div class="bframe">${crown()}<h2>Mercado Negro</h2><p>Las mismas cartas, en negativo. Salen muy de vez en cuando en cualquier sobre.</p><p>${got(market)} de ${market.length}</p></div></div>`;
     return `<div class="bpage ${p.dark ? "black" : ""}">${Array.from({ length: PER }, (_, k) => pocket(p.cards[k], k)).join("")}</div>`;
   };

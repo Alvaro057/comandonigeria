@@ -5,7 +5,8 @@ import { tilt } from "./tilt.js";
 import { $, $$, esc, fmt, icon, cardHTML, backHTML, label, packArt, loadPhotos, toast, wait, calm, sound, music } from "./ui.js";
 
 const SEAM = 8.4; // % de altura donde acaba el cierre del sobre
-const COLORS = { 1: "#dfe4ea", 2: "#3ddc7f", 3: "#4a9bff", 4: "#b56bff", 5: "#ffcf57", 6: "#ff3b3b", 7: "#ff7ae0" };
+const COLORS = { 1: "#dfe4ea", 2: "#3ddc7f", 3: "#4a9bff", 4: "#b56bff", 5: "#ffcf57", 6: "#ff3b3b", 7: "#ff7ae0", 8: "#ff2f55" };
+const BLOOD = ["#ff2f55", "#d9a441", "#fff3c0", "#b3122f"];
 const RAINBOW = ["#ff5fd0", "#7a5cff", "#35c8ff", "#4dffb0", "#ffe45c"];
 const buzz = (p) => navigator.vibrate?.(p);
 const R = Math.random;
@@ -191,7 +192,7 @@ async function cinema(pack, request, rarities, done, back) {
 }
 
 // ── Girar las cartas una a una ──
-export function reveal(result, rarities, done, { single = false, title = "Tu sobre", host, fx, fly } = {}) {
+export function reveal(result, rarities, done, { single = false, title = "Tu sobre", host, fx, fly, anthem = false } = {}) {
   const rank = (c) => (c.market ? Math.max(c.tier, 5) + 0.5 : c.tier), cards = single ? result.cards : [...result.cards].sort((a, b) => rank(a) - rank(b) || !!a.effect - !!b.effect);   // de menos a más
   const name = (t) => rarities.find((r) => r.tier === t).name;
   const el = host || document.createElement("div");
@@ -225,7 +226,7 @@ export function reveal(result, rarities, done, { single = false, title = "Tu sob
 
   async function flip() {
     const c = cards[i], T = c.market ? Math.max(5, c.tier) : c.tier, s = slots[i], f = $(".flip", s), hot = Math.max(T, c.effect ? 4 : 0), color = c.effect ? FX_COLOR[c.effect] : COLORS[c.tier];
-    const many = c.tier === 7 || ["holo", "negro", "cosmos", "prisma", "arcoiris", "diamante"].includes(c.effect) ? RAINBOW : color;
+    const many = c.tier === 8 ? BLOOD : c.tier === 7 || ["holo", "negro", "cosmos", "prisma", "arcoiris", "diamante"].includes(c.effect) ? RAINBOW : color;
     busy = true; el.style.setProperty("--c", color); el.dataset.tier = c.tier; info.innerHTML = "";
     if (hot >= 4 && !quick) {
       s.classList.add("charge"); el.classList.add("dark");
@@ -246,7 +247,7 @@ export function reveal(result, rarities, done, { single = false, title = "Tu sob
     } else { s.classList.add("up"); await wait(quick ? 0 : 210); }
 
     const [x, y] = mid();
-    if (T >= 5 && !single && music.anthem()) sound.boom(0.8); else { sound.reveal(T); if (T >= 5) sound.boom(T / 4); }   // legendaria o mejor: entra el estribillo
+    if (T >= 5 && (!single || anthem) && music.anthem()) sound.boom(0.8); else { sound.reveal(T); if (T >= 5) sound.boom(T / 4); }   // legendaria o mejor: entra el estribillo
     if (T >= 5) {
       el.classList.add("big"); buzz([120, 40, 220]); quake(world, 15, 620);
       fx.ring(x, y, "#ffffff", 16); setTimeout(() => fx.ring(x, y, color, 12), 130); setTimeout(() => fx.ring(x, y, color, 8), 280);
@@ -254,7 +255,7 @@ export function reveal(result, rarities, done, { single = false, title = "Tu sob
     } else if (hot === 4) { el.classList.add("mid"); quake(world, 7, 320); buzz(60); fx.ring(x, y, color, 11); fx.burst(x, y, many, 130, 1.150); sound.boom(0.2); }
     else { fx.ring(x, y, color, 2 + c.tier * 2); fx.burst(x, y, color, 8 + c.tier * 16, 0.55 + c.tier * 0.1); buzz(14); if (c.tier === 3) quake(world, 3, 180); }
     if (c.effect) sound.effect(c.effect);
-    info.innerHTML = `${label(c, name(c.tier))}<h2>${esc(c.name)}</h2><p class="${c.is_new ? "new" : "dup"}">${c.is_new ? "Nueva en tu álbum" : `Repetida, ya tienes ${c.copies}`}</p>`;
+    info.innerHTML = `${label(c, name(c.tier))}<h2>${esc(c.name)}</h2><p class="${c.is_new ? "new" : "dup"}">${c.tier === 8 ? "Solo la tenéis los que estuvisteis" : c.is_new ? "Nueva en tu álbum" : `Repetida, ya tienes ${c.copies}`}</p>`;
     $$(".count i", el)[i]?.style.setProperty("background", COLORS[c.tier]);
     stage.setAttribute("aria-label", i < cards.length - 1 ? "Siguiente carta" : "Continuar");
     await wait(quick ? 0 : T >= 5 ? 1100 : 240);

@@ -67,7 +67,7 @@ export async function wall(app, me, { head, refresh, drawNav }) {
 export async function group(app, me, { head, refresh, route }) {
   app.innerHTML = `${head("Grupo")}<div class="load"></div>`;
   const all = (await rpc("group_members")).sort((a, b) => b.me - a.me), rar = (t) => me.rarities.find((r) => r.tier === t).name;
-  app.innerHTML = `${head("Grupo")}${all.map((p) => `<article class="member"><div class="who2">${ava(p.display_name)}<div><b>${esc(p.display_name)}${p.me ? " (tú)" : ""}</b><span>${fmt(p.cards)} ${p.cards === 1 ? "carta" : "cartas"}${p.streak > 1 ? `, racha de ${p.streak} días` : ""}</span></div></div>
+  app.innerHTML = `${head("Grupo")}${all.map((p) => `<article class="member"><div class="who2">${ava(p.display_name)}<div><b>${esc(p.display_name)}${p.me ? " (tú)" : ""}</b><span>${fmt(p.cards)} ${p.cards === 1 ? "carta" : "cartas"}${p.streak > 1 ? `, racha de ${p.streak} días` : ""}${p.medals ? `, ${p.medals} ${p.medals === 1 ? "logro" : "logros"}` : ""}</span></div></div>
     ${p.showcase.length || p.me ? `<div class="show">${[0, 1, 2].map((i) => p.showcase[i] ? `<button data-c="${p.id}/${i}" aria-label="${esc(p.showcase[i].name)}">${cardHTML(p.showcase[i])}</button>` : `<div class="hole"></div>`).join("")}</div>` : `<p class="hint">Aún no ha elegido su vitrina.</p>`}
     ${p.me ? `<button class="btn line" data-pick>${p.showcase.length ? "Cambiar mi vitrina" : "Elegir mi vitrina"}</button>` : ""}</article>`).join("")}`;
   loadPhotos(app);
@@ -77,7 +77,7 @@ export async function group(app, me, { head, refresh, route }) {
     tilt($(".tilt", s));
   }));
   $("[data-pick]")?.addEventListener("click", (e) => run(e.target, async () => {
-    const mine = (await rpc("album")).filter((c) => c.owned).sort((a, b) => b.tier - a.tier || a.number - b.number), pick = me.showcase.filter((id) => mine.some((c) => c.id === id));
+    const mine = (await rpc("album")).filter((c) => c.owned && c.tier < 8).sort((a, b) => b.tier - a.tier || a.number - b.number), pick = me.showcase.filter((id) => mine.some((c) => c.id === id));
     if (!mine.length) return toast("Abre tu primer sobre para tener algo que enseñar", true);
     const s = sheet(`<h2>Tu vitrina</h2><p class="hint">Elige hasta 3. Todo el grupo podrá ver sus fotos, aunque no tenga esas cartas.</p><div class="grid four">${mine.map((c) => `<button class="cell" data-id="${c.id}" aria-pressed="${pick.includes(c.id)}">${cardHTML(c)}<span>${esc(c.name)}</span></button>`).join("")}</div><button class="btn big stick">Guardar vitrina</button>`);
     $$("[data-id]", s).forEach((b) => (b.onclick = () => {
@@ -101,7 +101,7 @@ export async function suggest(app, me, { head, route }) {
       <p class="lead">${mode === "fotos" ? "Cada foto que se apruebe será una carta, y tú ganas un sobre de colección por cada una." : "Propón una colección entera. Si se aprueba, ganas 3 sobres de colección, y otro más por cada foto que acabe en carta."}</p>
       <form class="stack">${mode === "col" ? `<label>Nombre de la colección<input name="idea" minlength="2" maxlength="40" autocomplete="off" required placeholder="Por ejemplo: Viaje a Lisboa"></label>` : ""}
         <div class="picks">${pics.map((p, i) => `<div><img alt="Foto ${i + 1}" src="${p.url}"><button type="button" data-x="${i}" aria-label="Quitar foto ${i + 1}">${icon("close")}</button></div>`).join("")}<label class="drop mini"><span>${icon("plus")}${pics.length ? "Más" : mode === "col" ? "Añadir fotos" : "Elegir fotos"}</span><input type="file" accept="image/*" multiple></label></div>
-        ${mode === "fotos" ? `<label>¿Para qué colección?<select name="col"><option value="">La que tú veas</option>${me.collections.map((c) => `<option value="${c.id}" ${c.id === col ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>${pics.length === 1 ? `<label>Nombre para la carta<input name="nm" maxlength="40" autocomplete="off" placeholder="Opcional"></label>` : ""}` : ""}
+        ${mode === "fotos" ? `<label>¿Para qué colección?<select name="col"><option value="">La que tú veas</option>${me.collections.filter((c) => !c.secret).map((c) => `<option value="${c.id}" ${c.id === col ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>${pics.length === 1 ? `<label>Nombre para la carta<input name="nm" maxlength="40" autocomplete="off" placeholder="Opcional"></label>` : ""}` : ""}
         <label>${mode === "col" ? "¿De qué va?" : "¿Qué está pasando?"}<input name="note" maxlength="300" autocomplete="off" placeholder="Opcional"></label>
         <button class="btn big">${mode === "col" ? "Proponer colección" : pics.length > 1 ? `Enviar ${pics.length} fotos` : "Enviar propuesta"}</button></form>
       ${ideas.length ? `<h2>Tus colecciones</h2>${ideas.map((k) => { const pics = mine.filter((s) => s.idea_id === k.id); return `<article class="idea"><h3>${esc(k.name)}</h3><p>${st[k.status]}${k.note ? `. ${esc(k.note)}` : ""}</p>${pics.length ? `<div class="ipics">${pics.map(thumb).join("")}</div>` : ""}</article>`; }).join("")}` : ""}

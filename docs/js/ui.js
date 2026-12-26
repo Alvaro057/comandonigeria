@@ -50,6 +50,12 @@ export const colHue = new Map();   // color de cada sobre de colección
 // Fotos de perfil del grupo, por nombre
 export const avatars = {};
 export const ava = (name, cls = "sm") => `<div class="ava ${cls}">${esc((name || "?")[0].toUpperCase())}${avatars[name] ? `<img alt="" data-photo="${esc(avatars[name])}">` : ""}</div>`;
+// Marco propio de Lealtad: si el admin ha subido uno, sustituye al dibujado
+let framed = null;
+export async function useFrame(path) {
+  if (!path || path === framed) return;
+  const u = await photo(path); if (u) { framed = path; document.documentElement.style.setProperty("--frame-8", `url("${u}")`); }
+}
 const plate = (c) => { const n = colNames.get(c.collection_id); return n ? `<span class="plate ${n.length > 17 ? "long" : ""}"><b>${esc(n)}</b></span>` : ""; };
 export function cardHTML(c, { full = false } = {}) {
   const has = c.owned !== false;
@@ -101,6 +107,11 @@ async function setPhoto(img) {
   else img.closest(".ava") ? img.remove() : img.closest(".card,.pack,.banner")?.classList.add("nophoto");
 }
 export const loadPhotos = (el) => $$("img[data-photo]:not([src]), canvas[data-fx]:not([width])", el).forEach((i) => io.observe(i));
+
+// ── Lazos de Sangre ──
+// Dos anillos enlazados y una gota
+export const bondMark = (cls = "bmark") => `<svg class="${cls}" viewBox="0 0 200 140" aria-hidden="true"><g fill="none" stroke-width="11"><circle cx="72" cy="62" r="44" stroke="#c4163a"/><circle cx="128" cy="62" r="44" stroke="#d9a441"/><path d="M89.600 21.700A44 44 0 0 1 115.900 60" stroke="#c4163a"/></g><path d="M100 82c10 15 16 23 16 33a16 16 0 0 1-32 0c0-10 6-18 16-33z" fill="#e11d48" stroke="#12040a" stroke-width="4"/></svg>`;
+export const bondCover = (name) => `<div class="bondcover">${bondMark()}<b>${esc(name)}</b><span>Lealtad</span></div>`;
 
 // ── Sobre ──
 export function packArt(cover, title, hue = null) {
