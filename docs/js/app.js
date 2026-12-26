@@ -25,6 +25,10 @@ const packs = () => {
     ...cols.filter((c) => c.event).map(one), ...normal.filter((c) => full.length > 1 || c.cover_path).map(one)];
 };
 const until = (d) => { const h = Math.max(0, (new Date(d) - Date.now()) / 36e5); return h >= 48 ? `${Math.floor(h / 24)} días` : h >= 1 ? `${Math.floor(h)} h` : `${Math.ceil(h * 60)} min`; };
+const ends = (p) => `${p.event ? "Termina" : "Se va"} en ${until(p.ends)}`;
+// Cada colección tiene su color, por orden de creación; el general se queda en morado
+const HUES = [330, 38, 185, 145, 0, 215, 60];
+const tint = (el, p) => { const n = me.collections.length - 1 - me.collections.findIndex((c) => c.id === p.id); el.style.setProperty("--k", p.id ? `hsl(${HUES[n % HUES.length]} 85% 66%)` : "#b45cff"); };
 const streakDots = () => { const n = me.streak % 7 || (me.streak && !me.free_ready ? 7 : 0); return `<div class="dots" role="img" aria-label="Racha: ${n} de 7 días">${Array.from({ length: 7 }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</div>`; };
 async function buy(btn) {
   if (!(await ask("¿Comprar un sobre?", `Cuesta ${fmt(me.pack_price)} de polvo y tienes ${fmt(me.dust)}. Hoy puedes comprar ${me.buys_left} más.`, "Comprar"))) return;
@@ -82,18 +86,18 @@ function home() {
   const { lv, pct } = level(), k = packs()[0], n = packsLeft(), note = (href, i, txt, x = "") => `<a href="${href}" ${x}>${icon(i)}<span>${txt}</span>${icon("next")}</a>`;
   const notes = [
     me.trades_in ? note("#/intercambiar", "swap", me.trades_in === 1 ? "Te proponen un cambio" : `Te proponen ${me.trades_in} cambios`) : me.trades_news ? note("#/intercambiar", "swap", "Han respondido a tu cambio") : "",
-    ...packs().filter((p) => p.event).map((p) => note("#/sobre", "pack", `Evento ${esc(p.name)}: quedan ${until(p.ends)}`, `data-ev="${p.id}"`)),
     me.role === "admin" && me.suggestions_in ? note("#/panel", "camera", me.suggestions_in === 1 ? "Una foto propuesta por revisar" : `${me.suggestions_in} fotos propuestas por revisar`) : "",
   ].join("");
   app.innerHTML = `<header class="who"><a href="#/perfil" class="ava md" aria-label="Tu perfil">${esc(me.display_name[0].toUpperCase())}</a><div class="nm"><b>${esc(me.display_name)}</b><span>Nivel ${lv}</span><div class="bar" role="progressbar" aria-label="Progreso de nivel" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div>${pills()}</header>
   <h1 class="brand" aria-label="Comando Nigeria TCG">${crown()}<span>COMANDO <b>NIGERIA</b></span></h1>
   ${notes ? `<div class="notes">${notes}</div>` : ""}
   <a class="banner" href="#/sobre"><div><h2>${me.free_ready ? "Tu sobre de hoy" : n ? "Sigue abriendo" : "Vuelve mañana"}</h2><p>${me.free_ready ? "Gratis, y ganas 10 de polvo" : n ? `Te ${n === 1 ? "queda 1 sobre" : `quedan ${n} sobres`}` : `Otro gratis en <span data-time>${timeLeft()}</span>`}</p><span class="btn ${n ? "" : "line"}">${n ? "Abrir" : "Conseguir más"}</span></div><div class="pk">${packArt(k.cover, k.name)}</div></a>
+  ${packs().slice(1).map((p) => `<a class="colcard" href="#/sobre" data-ev="${p.id}"><div class="pk">${packArt(p.cover, p.name)}</div><div class="gc-txt"><span>${p.event ? "Sobre de evento" : "Sobre de colección"}</span><h2>${esc(p.name)}</h2>${p.ends ? `<em class="ends">${ends(p)}</em>` : `<p>${p.cards} cartas</p>`}</div>${icon("next")}</a>`).join("")}
   <a class="gamecard wait" href="#/juegos" aria-label="Juego de hoy"></a>
   <div class="streak"><div><h3>${me.streak ? `Racha de ${me.streak} ${me.streak === 1 ? "día" : "días"}` : "Empieza tu racha"}</h3><p>Al séptimo día, un sobre de regalo</p></div>${streakDots()}</div>
   <section class="last" hidden><div class="sec"><h2>En el grupo</h2><a class="link" href="#/muro">Ver todo</a></div><div class="posts mini"></div></section>
   ${me.role === "admin" ? `<div class="notes plain">${note("#/panel", "shield", "Panel de administrador")}</div>` : ""}`;
-  $$("[data-ev]").forEach((a) => (a.onclick = () => (picked = a.dataset.ev)));
+  packs().slice(1).forEach((p) => { const a = $(`[data-ev="${p.id}"]`); a.onclick = () => (picked = p.id); tint(a, p); });
   offerPush();
   import("./arcade.js").then((m) => m.homeCard($(".gamecard"))).catch(() => $(".gamecard")?.remove());
   import("./social.js").then((m) => m.latest($(".last"), me)).catch(() => {});
@@ -123,8 +127,8 @@ function codeSheet() {
 }
 
 // ── Abrir sobre ──
-function packScreen() {
-  const all = packs(), k = all.find((p) => p.id === picked) || all.find((p) => p.cards) || all[0];
+function packScreen(from = 0) {
+  const all = packs().filter((p, i, a) => p.cards || a.every((x) => !x.cards)), k = all.find((p) => p.id === picked) || all[0], at = all.indexOf(k);
   if (!k.cards) {
     app.innerHTML = `${head("Abrir sobre")}<div class="empty">${crown()}<h2>Aún no hay cartas</h2><p>${me.role === "admin" ? "Sube y publica las primeras fotos para que se puedan abrir sobres." : "El administrador todavía no ha publicado fotos. Tu sobre de hoy sigue esperándote."}</p>${me.role === "admin" ? `<a class="btn" href="#/panel">Subir fotos</a>` : ""}</div>`;
     return;
@@ -132,18 +136,33 @@ function packScreen() {
   const n = k.ready, free = k.free, left = 30 - me.pity;
   app.classList.add("packing");
   app.innerHTML = `${head("Abrir sobre")}
-    ${all.filter((c) => c.cards).length > 1 ? `<div class="chips" role="group" aria-label="Sobre">${all.filter((c) => c.cards).map((c) => `<button data-k="${c.id || ""}" aria-pressed="${c.id === k.id}">${esc(c.short)}</button>`).join("")}</div>` : ""}
-    <div class="packhost"></div>
-    <p class="tip">${n ? `Desliza de izquierda a derecha para rasgarlo${k.ends ? `. ${k.event ? "Termina" : "Cambia"} en ${until(k.ends)}` : ""}` : k.id && !k.event ? "El gratis de cada día es para el general. Este se abre con los sobres que ganes, compres o te regalen" : `Próximo sobre gratis en <span data-time>${timeLeft()}</span>`}</p>
+    <div class="packname"><h2 tabindex="-1">${esc(k.name)}</h2>${k.ends ? `<em class="ends">${ends(k)}</em>` : `<p>${k.id ? "Solo cartas de esta colección" : all.length > 1 ? "Cartas de todas las colecciones" : `${k.cards} cartas`}</p>`}</div>
+    <div class="shelf">${[-1, 1].map((d) => { const o = all[at + d]; return o ? `<button class="peek ${d < 0 ? "l" : "r"}" data-go="${d}" aria-label="Ver ${esc(o.name)}">${packArt(o.cover, o.name)}${icon("next")}</button>` : ""; }).join("")}<div class="packhost"></div></div>
+    <p class="tip">${n ? `Desliza de izquierda a derecha para rasgarlo` : k.id && !k.event ? "El gratis de cada día es para el general. Este se abre con los sobres que ganes, compres o te regalen" : `Próximo sobre gratis en <span data-time>${timeLeft()}</span>`}</p>
     <button class="btn big" data-open ${n ? "" : "disabled"}>${icon("pack")} ${free ? (k.event ? "Usar el sobre gratis de hoy" : "Abrir el sobre de hoy") : n ? `Abrir sobre (te ${me.bonus_packs === 1 ? "queda 1" : `quedan ${me.bonus_packs}`})` : "No te quedan sobres"}</button>
     <div class="row"><button class="btn line" data-buy>${icon("dust")} Comprar (${fmt(me.pack_price)})</button><button class="btn line" data-code>${icon("ticket")} Tengo un código</button></div>
+    ${k.id ? `<section class="inside" hidden></section>` : ""}
     <button class="link center" data-odds>Ver probabilidades</button>`;
+  tint(app, k);
+  $$(".peek").forEach((b) => { tint(b, all[at + +b.dataset.go]); b.onclick = () => { picked = all[at + +b.dataset.go].id; packScreen(+b.dataset.go); $(".packname h2").focus({ preventScroll: true }); }; });
+  loadPhotos($(".shelf"));
   const pack = mountPack($(".packhost"), k, { ready: n, rarities: me.rarities, onOpened: async () => { await run(null, refresh); route(); } });
+  if (from && !matchMedia("(prefers-reduced-motion: reduce)").matches) $(".packhost").animate([{ transform: `translateX(${from * 62}%) scale(.62)`, opacity: 0.4 }, { transform: "none", opacity: 1 }], { duration: 380, easing: "cubic-bezier(.2,.8,.3,1)" });
+  if (k.id) inside($(".inside"), k).catch(() => {});
   $("[data-open]").onclick = () => pack.open();
   $("[data-buy]").onclick = (e) => (me.buys_left < 1 ? toast("Ya has comprado 3 sobres hoy. Mañana puedes comprar más.", true) : me.dust < me.pack_price ? toast(`Un sobre cuesta ${fmt(me.pack_price)} de polvo. Te faltan ${fmt(me.pack_price - me.dust)}.`, true) : buy(e.currentTarget));
   $("[data-code]").onclick = codeSheet;
-  $$("[data-k]").forEach((b) => (b.onclick = () => { picked = b.dataset.k || null; route(); }));
   $("[data-odds]").onclick = () => sheet(`<h2>Probabilidad por carta</h2><table class="odds">${me.rarities.map((r) => `<tr><td class="rar t${r.tier}">${esc(r.name)}</td><td>${Number(r.weight).toLocaleString("es-ES")} %</td></tr>`).join("")}</table><p>${left > 0 ? `Legendaria o mejor garantizada si abres ${left} ${left === 1 ? "sobre" : "sobres"} más sin ninguna.` : "Tu próximo sobre lleva una legendaria o mejor garantizada."}</p><p class="hint">Si en la colección no hay cartas de la rareza que toca, sale una de la más cercana.</p>`);
+}
+
+// Qué puede tocar en un sobre de colección: las tuyas a la vista y las que faltan en silueta
+async function inside(el, k) {
+  const list = (await rpc("album")).filter((c) => c.collection_id === k.id).sort((a, b) => b.tier - a.tier || a.number - b.number), got = list.filter((c) => c.owned).length;
+  if (!list.length || !el.isConnected) return;
+  el.innerHTML = `<div class="sec"><h2>Qué puede tocar</h2><a class="link" href="#/coleccion">Ver en el álbum</a></div><div class="prog"><span>Llevas <b>${got}</b> de ${list.length}</span><div class="bar"><i style="width:${(100 * got) / list.length}%"></i></div></div>
+    <div class="strip" tabindex="0" role="list" aria-label="Cartas de ${esc(k.name)}">${list.map((c) => `<div role="listitem" aria-label="${c.owned ? esc(c.name) : "Te falta"}, ${esc(rar(c.tier).name)}">${cardHTML(c)}</div>`).join("")}</div>`;
+  $("a", el).onclick = () => { albumCol = k.id; filter = 0; };
+  el.hidden = false; loadPhotos(el);
 }
 
 // ── Álbum ──

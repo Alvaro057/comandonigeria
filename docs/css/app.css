@@ -195,7 +195,7 @@ ol { padding-left: 22px; display: grid; gap: 10px; } ol .i { width: 18px; height
 .packhost { display: grid; place-items: center; padding: 10px 0 4px; }
 .pack { position: relative; aspect-ratio: 2/3; width: min(74vw, 340px, calc((100dvh - 430px) * .667)); min-width: 190px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; animation: float 5s ease-in-out infinite; } @keyframes float { 50% { translate: 0 -7px; } }
 .pack .lay { position: absolute; inset: 0; } .pack .art { width: 100%; height: 100%; display: block; pointer-events: none; }
-.pack .glow { position: absolute; inset: auto -7% -5%; height: 14%; border-radius: 50%; background: radial-gradient(closest-side, #b45cffaa, transparent); border: 2px solid #b45cff88; }
+.pack .glow { position: absolute; inset: auto -7% -5%; height: 14%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--k, #b45cff) 67%, transparent), transparent); border: 2px solid color-mix(in srgb, var(--k, #b45cff) 55%, transparent); }
 .pack .slit { position: absolute; left: 8.500%; top: 8.400%; height: 4px; margin-top: -2px; border-radius: 3px; background: #fff; box-shadow: 0 0 12px 4px #e3b0ff, 0 0 44px 14px #a13cff; opacity: 0; }
 .pack .shine { position: absolute; inset: 9% 11%; pointer-events: none; background: linear-gradient(112deg, transparent 44%, #fff3 50%, transparent 56%) 130% 0/300% 100% no-repeat; animation: sheen 5s infinite; }
 .pack.spent { filter: grayscale(.8) brightness(.55); animation: none; } .pack.spent .shine { display: none; }
@@ -237,3 +237,15 @@ ol { padding-left: 22px; display: grid; gap: 10px; } ol .i { width: 18px; height
 .line:not(.btn) { display: flex; align-items: center; gap: 12px; min-height: 60px; border-bottom: 1px solid #251c38; } .line > div:not(.ava) { flex: 1; min-width: 0; display: grid; } .line b { font-weight: 500; overflow-wrap: anywhere; } .line span { font-size: 14px; color: var(--mute); }
 
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } .load { animation-duration: 1.500s !important; animation-iteration-count: infinite !important; } }
+
+/* Estantería de sobres: el elegido en el centro y los vecinos asomando */
+.packing::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(90% 55% at 50% 42%, color-mix(in srgb, var(--k, transparent) 34%, transparent), transparent 75%); }
+.packname { text-align: center; min-height: 62px; display: grid; justify-items: center; align-content: center; gap: 6px; } .packname p { color: var(--mute); font-size: 15px; } .packname h2:focus { outline: 0; }
+.ends { font-style: normal; font-size: 14px; font-weight: 500; line-height: 1; padding: 6px 11px; border-radius: 14px; color: #14081f; background: var(--k, var(--violet-hi)); justify-self: start; } .packname .ends { justify-self: center; }
+.shelf { position: relative; margin-inline: -16px; overflow-x: clip; } .packhost { position: relative; z-index: 1; width: fit-content; margin-inline: auto; }
+.peek { position: absolute; top: 50%; width: min(42vw, 190px); aspect-ratio: 2/3; translate: 0 -50%; transition: translate .2s; } .peek.l { left: max(-24vw, -96px); } .peek.r { right: max(-24vw, -96px); }
+.peek .art { width: 100%; height: 100%; display: block; filter: brightness(.6); } .peek .i { position: absolute; z-index: 2; top: 50%; margin-top: -20px; width: 40px; height: 40px; padding: 9px; border-radius: 50%; color: #14081f; background: var(--k, var(--violet-hi)); stroke-width: 2.500; }
+.peek.r .i { left: 0; } .peek.l .i { right: 0; transform: scaleX(-1); }
+.inside { display: grid; gap: 12px; } .inside[hidden] { display: none; } .strip { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding: 4px 16px; } .strip > div { flex: none; width: 92px; }
+.colcard { --e: var(--k, #a24bf5); display: flex; align-items: center; min-height: 128px; border-radius: 20px; overflow: hidden; position: relative; border: 1.500px solid color-mix(in srgb, var(--e) 70%, #000); background: linear-gradient(100deg, color-mix(in srgb, var(--e) 42%, #120b1f), #160d27 68%); }
+.colcard .pk { width: 112px; align-self: stretch; flex: none; position: relative; } .colcard .art { position: absolute; width: 92px; left: 14px; top: 12px; transform: rotate(-6deg); filter: drop-shadow(0 8px 16px #000a); } .colcard .gc-txt { display: grid; gap: 5px; } .colcard .gc-txt span { color: color-mix(in srgb, var(--e) 45%, #fff); } .colcard > .i { width: 20px; height: 20px; margin-right: 16px; color: var(--mute); }
