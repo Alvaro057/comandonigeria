@@ -30,16 +30,28 @@ async function buy(btn) {
   if (!(await ask("¿Comprar un sobre?", `Cuesta ${fmt(me.pack_price)} de polvo y tienes ${fmt(me.dust)}. Hoy puedes comprar ${me.buys_left} más.`, "Comprar"))) return;
   run(btn, async () => { await rpc("buy_pack"); await refresh(); toast("Tienes un sobre extra"); route(); });
 }
-const buyLabel = () => (me.buys_left < 1 ? "Mañana podrás comprar más" : `Comprar un sobre por ${fmt(me.pack_price)}`);
 const spare = (cards) => cards.reduce((n, c) => n + (c.owned ? (c.copies - 1) * rar(c.tier).dust_value : 0), 0);
 
 // ── Piezas comunes ──
-const head = (title, back = "#/") => `<header class="top"><a class="ib" href="${back}" aria-label="Volver">${icon("back")}</a><h1>${esc(title)}</h1><span class="ib"></span></header>`;
 const pills = () => `<div class="pills"><a href="#/taller" class="pill" aria-label="${fmt(me.dust)} de polvo">${icon("dust", "gem")}<b>${fmt(me.dust)}</b></a><a href="#/sobre" class="pill" aria-label="${packsLeft()} sobres para abrir">${icon("pack", "gold")}<b>${fmt(packsLeft())}</b></a></div>`;
+// Las cinco secciones del menú. Dentro de Álbum y Grupo hay pestañas.
+const SECTION = {
+  "Colección": ["Álbum", "coleccion"], "Taller": ["Álbum", "taller"], "Muro": ["Grupo", "muro"], "Grupo": ["Grupo", "grupo"], "Intercambiar": ["Grupo", "intercambiar"],
+  "Abrir sobre": ["Sobres"], "Perfil": ["Perfil"],
+};
+const TABS = { "Álbum": [["coleccion", "Mis cartas"], ["taller", "Taller"]], "Grupo": [["muro", "Muro"], ["grupo", "Gente"], ["intercambiar", "Cambios"]] };
+const badge = (r) => (r === "intercambiar" ? me.trades_in + me.trades_news : r === "muro" ? me.feed_new : 0);
+const head = (title, back) => {
+  const [name, tab] = (!back && SECTION[title]) || [];
+  if (!name) return `<header class="top"><a class="ib" href="${back || "#/"}" aria-label="Volver">${icon("back")}</a><h1>${esc(title)}</h1><span class="ib"></span></header>`;
+  return `<header class="root"><h1>${name}</h1>${pills()}</header>${TABS[name] ? `<nav class="seg" aria-label="${name}">${TABS[name].map(([r, l]) => `<a href="#/${r}" ${r === tab ? 'aria-current="page"' : ""}>${l}${badge(r) && r !== tab ? `<em>${Math.min(99, badge(r))}</em>` : ""}</a>`).join("")}</nav>` : ""}`;
+};
 
+const PLACE = { taller: "coleccion", grupo: "muro", intercambiar: "muro", proponer: "muro", panel: "perfil", juegos: "" };
 function drawNav(route) {
-  const items = [["", "home", "Inicio"], ["coleccion", "cards", "Colección"], ["sobre", "pack", "Abrir sobre"], ["taller", "forge", "Taller"], ["perfil", "user", "Perfil"]];
-  nav.innerHTML = items.map(([r, i, l]) => `<a href="#/${r}" class="${r === "sobre" ? "mid" : ""}" ${r === route ? 'aria-current="page"' : ""} ${r === "sobre" ? `aria-label="${l}"` : ""}>${icon(i)}${r === "sobre" ? (packsLeft() ? `<em>${packsLeft()}</em>` : "") : `<span>${l}</span>`}</a>`).join("");
+  const here = PLACE[route] ?? route, news = me.trades_in + me.trades_news + me.feed_new;
+  const items = [["", "home", "Inicio"], ["coleccion", "cards", "Álbum"], ["sobre", "pack", "Abrir sobre"], [me.trades_in + me.trades_news ? "intercambiar" : "muro", "people", "Grupo"], ["perfil", "user", "Perfil"]];
+  nav.innerHTML = items.map(([r, i, l]) => `<a href="#/${r}" class="${r === "sobre" ? "mid" : ""}" ${(PLACE[r] ?? r) === here ? 'aria-current="page"' : ""} ${r === "sobre" ? `aria-label="${l}"` : ""}>${icon(i)}${r === "sobre" ? (packsLeft() ? `<em>${packsLeft()}</em>` : "") : `<span>${l}</span>${l === "Grupo" && news ? `<em class="dot">${Math.min(99, news)}</em>` : ""}`}</a>`).join("");
 }
 
 // ── Entrar ──
@@ -67,31 +79,31 @@ function auth(token) {
 
 // ── Inicio ──
 function home() {
-  const { lv, pct } = level(), k = packs()[0];
-  app.innerHTML = `<header class="who"><a href="#/perfil" class="ava" aria-label="Tu perfil">${esc(me.display_name[0].toUpperCase())}</a><div class="nm"><b>${esc(me.display_name)}</b><span>Nivel ${lv}</span><div class="bar" role="progressbar" aria-label="Progreso de nivel" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div>${pills()}</header>
-  ${logo("h1")}
-  ${me.trades_in || me.trades_news ? `<a class="alert good" href="#/intercambiar">${icon("swap")} ${me.trades_in ? (me.trades_in === 1 ? "Te han propuesto un intercambio" : `Te han propuesto ${me.trades_in} intercambios`) : "Han respondido a tu intercambio"}</a>` : ""}
-  ${packs().filter((p) => p.event).map((p) => `<a class="alert good" href="#/sobre" data-ev="${p.id}">${icon("pack")} Evento: ${esc(p.name)}. Termina en ${until(p.ends)}</a>`).join("")}
-  ${me.role === "admin" && me.suggestions_in ? `<a class="alert good" href="#/panel">${icon("camera")} ${me.suggestions_in === 1 ? "Hay una foto propuesta" : `Hay ${me.suggestions_in} fotos propuestas`} por revisar</a>` : ""}
-  ${`<a class="banner" href="#/sobre"><div><h2>${esc(k.name)}</h2><p>${k.cards} ${k.cards == 1 ? "carta" : "cartas"}</p><span class="btn line">${packsLeft() ? "Abrir sobre" : "Ver sobre"}</span></div><div class="pk">${packArt(k.cover, k.name)}</div></a>`}
-  <a class="gamecard wait" href="#/juegos" aria-label="Juegos"></a>
-  <div class="tiles"><a href="#/juegos" class="hot">${icon("game")}Juegos</a><a href="#/coleccion">${icon("cards")}Colección</a><a href="#/intercambiar">${icon("swap")}Cambiar${me.trades_in ? `<em>${me.trades_in}</em>` : ""}</a><button data-code>${icon("ticket")}Código</button>
-    <a href="#/muro">${icon("wall")}Muro${me.feed_new ? `<em>${me.feed_new > 99 ? 99 : me.feed_new}</em>` : ""}</a><a href="#/grupo">${icon("people")}Grupo</a><a href="#/proponer">${icon("camera")}Proponer</a><button data-buy ${me.buys_left < 1 || me.dust < me.pack_price ? "data-off" : ""}>${icon("dust")}Comprar</button></div>
-  <div class="mission streak">${icon("pack")}<div><h3>${me.streak ? `Racha de ${me.streak} ${me.streak === 1 ? "día" : "días"}` : "Empieza tu racha"}</h3><p>Abre tu sobre 7 días seguidos y gana uno extra</p>${streakDots()}</div></div>
-  <a class="mission" href="#/sobre">${icon(me.free_ready ? "target" : "check")}<div><h3>Misión diaria</h3><p>${me.free_ready ? "Abre el sobre de hoy y gana 10 de polvo" : `Hecha. Otro sobre en <span data-time>${timeLeft()}</span>`}</p><div class="bar"><i style="width:${me.free_ready ? 0 : 100}%"></i></div></div><span class="num">${me.free_ready ? 0 : 1}/1</span></a>
-  ${me.role === "admin" ? `<a class="mission" href="#/panel">${icon("shield")}<div><h3>Panel de administrador</h3><p>Subir fotos, invitar y crear códigos</p></div>${icon("next")}</a>` : ""}`;
-  $("[data-code]").onclick = codeSheet;
+  const { lv, pct } = level(), k = packs()[0], n = packsLeft(), note = (href, i, txt, x = "") => `<a href="${href}" ${x}>${icon(i)}<span>${txt}</span>${icon("next")}</a>`;
+  const notes = [
+    me.trades_in ? note("#/intercambiar", "swap", me.trades_in === 1 ? "Te proponen un cambio" : `Te proponen ${me.trades_in} cambios`) : me.trades_news ? note("#/intercambiar", "swap", "Han respondido a tu cambio") : "",
+    ...packs().filter((p) => p.event).map((p) => note("#/sobre", "pack", `Evento ${esc(p.name)}: quedan ${until(p.ends)}`, `data-ev="${p.id}"`)),
+    me.role === "admin" && me.suggestions_in ? note("#/panel", "camera", me.suggestions_in === 1 ? "Una foto propuesta por revisar" : `${me.suggestions_in} fotos propuestas por revisar`) : "",
+  ].join("");
+  app.innerHTML = `<header class="who"><a href="#/perfil" class="ava md" aria-label="Tu perfil">${esc(me.display_name[0].toUpperCase())}</a><div class="nm"><b>${esc(me.display_name)}</b><span>Nivel ${lv}</span><div class="bar" role="progressbar" aria-label="Progreso de nivel" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div>${pills()}</header>
+  <h1 class="brand" aria-label="Comando Nigeria TCG">${crown()}<span>COMANDO <b>NIGERIA</b></span></h1>
+  ${notes ? `<div class="notes">${notes}</div>` : ""}
+  <a class="banner" href="#/sobre"><div><h2>${me.free_ready ? "Tu sobre de hoy" : n ? "Sigue abriendo" : "Vuelve mañana"}</h2><p>${me.free_ready ? "Gratis, y ganas 10 de polvo" : n ? `Te ${n === 1 ? "queda 1 sobre" : `quedan ${n} sobres`}` : `Otro gratis en <span data-time>${timeLeft()}</span>`}</p><span class="btn ${n ? "" : "line"}">${n ? "Abrir" : "Conseguir más"}</span></div><div class="pk">${packArt(k.cover, k.name)}</div></a>
+  <a class="gamecard wait" href="#/juegos" aria-label="Juego de hoy"></a>
+  <div class="streak"><div><h3>${me.streak ? `Racha de ${me.streak} ${me.streak === 1 ? "día" : "días"}` : "Empieza tu racha"}</h3><p>Al séptimo día, un sobre de regalo</p></div>${streakDots()}</div>
+  <section class="last" hidden><div class="sec"><h2>En el grupo</h2><a class="link" href="#/muro">Ver todo</a></div><div class="posts mini"></div></section>
+  ${me.role === "admin" ? `<div class="notes plain">${note("#/panel", "shield", "Panel de administrador")}</div>` : ""}`;
   $$("[data-ev]").forEach((a) => (a.onclick = () => (picked = a.dataset.ev)));
-  $("[data-buy]").onclick = (e) => (me.buys_left < 1 ? toast("Ya has comprado 3 sobres hoy. Mañana puedes comprar más.", true) : me.dust < me.pack_price ? toast(`Un sobre cuesta ${fmt(me.pack_price)} de polvo. Te faltan ${fmt(me.pack_price - me.dust)}.`, true) : buy(e.currentTarget));
   offerPush();
   import("./arcade.js").then((m) => m.homeCard($(".gamecard"))).catch(() => $(".gamecard")?.remove());
+  import("./social.js").then((m) => m.latest($(".last"), me)).catch(() => {});
 }
 
 // Invita una sola vez a activar los avisos, cuando de verdad pueden funcionar
 async function offerPush() {
   let no; try { no = localStorage.getItem("noPush"); } catch {}
   if (no || !me.vapid || !canPush() || Notification.permission !== "default" || (isIOS() && !isApp())) return;
-  $(".mission").insertAdjacentHTML("beforebegin", `<div class="mission offer">${icon("bell")}<div><h3>¿Te avisamos?</h3><p>Cuando tu sobre esté listo o te propongan un cambio.</p><div class="row"><button class="btn line" data-no>Ahora no</button><button class="btn" data-yes>Activar</button></div></div></div>`);
+  $(".streak").insertAdjacentHTML("beforebegin", `<div class="offer">${icon("bell")}<div><h3>¿Te avisamos?</h3><p>Cuando tu sobre esté listo o te propongan un cambio.</p><div class="row"><button class="btn line" data-no>Ahora no</button><button class="btn" data-yes>Activar</button></div></div></div>`);
   const bye = () => { try { localStorage.setItem("noPush", "1"); } catch {} $(".offer")?.remove(); };
   $(".offer [data-no]").onclick = bye;
   $(".offer [data-yes]").onclick = (e) => run(e.target, async () => { const ok = await enablePush(me.vapid); bye(); toast(ok ? "Avisos activados" : "No has dado permiso para los avisos", !ok); });
@@ -124,11 +136,11 @@ function packScreen() {
     <div class="packhost"></div>
     <p class="tip">${n ? `Desliza de izquierda a derecha para rasgarlo${k.ends ? `. ${k.event ? "Termina" : "Cambia"} en ${until(k.ends)}` : ""}` : k.id && !k.event ? "El gratis de cada día es para el general. Este se abre con los sobres que ganes, compres o te regalen" : `Próximo sobre gratis en <span data-time>${timeLeft()}</span>`}</p>
     <button class="btn big" data-open ${n ? "" : "disabled"}>${icon("pack")} ${free ? (k.event ? "Usar el sobre gratis de hoy" : "Abrir el sobre de hoy") : n ? `Abrir sobre (te ${me.bonus_packs === 1 ? "queda 1" : `quedan ${me.bonus_packs}`})` : "No te quedan sobres"}</button>
-    ${n && !(k.id && me.dust >= me.pack_price) ? "" : `<button class="btn line wide" data-buy ${me.buys_left < 1 || me.dust < me.pack_price ? "disabled" : ""}>${icon("dust")} ${buyLabel()}</button>`}
-    <div class="row"><button class="btn line" data-code>${icon("ticket")} Canjear código</button><button class="btn line" data-odds>Probabilidades</button></div>`;
+    <div class="row"><button class="btn line" data-buy>${icon("dust")} Comprar (${fmt(me.pack_price)})</button><button class="btn line" data-code>${icon("ticket")} Tengo un código</button></div>
+    <button class="link center" data-odds>Ver probabilidades</button>`;
   const pack = mountPack($(".packhost"), k, { ready: n, rarities: me.rarities, onOpened: async () => { await run(null, refresh); route(); } });
   $("[data-open]").onclick = () => pack.open();
-  $("[data-buy]")?.addEventListener("click", (e) => buy(e.currentTarget));
+  $("[data-buy]").onclick = (e) => (me.buys_left < 1 ? toast("Ya has comprado 3 sobres hoy. Mañana puedes comprar más.", true) : me.dust < me.pack_price ? toast(`Un sobre cuesta ${fmt(me.pack_price)} de polvo. Te faltan ${fmt(me.pack_price - me.dust)}.`, true) : buy(e.currentTarget));
   $("[data-code]").onclick = codeSheet;
   $$("[data-k]").forEach((b) => (b.onclick = () => { picked = b.dataset.k || null; route(); }));
   $("[data-odds]").onclick = () => sheet(`<h2>Probabilidad por carta</h2><table class="odds">${me.rarities.map((r) => `<tr><td class="rar t${r.tier}">${esc(r.name)}</td><td>${Number(r.weight).toLocaleString("es-ES")} %</td></tr>`).join("")}</table><p>${left > 0 ? `Legendaria o mejor garantizada si abres ${left} ${left === 1 ? "sobre" : "sobres"} más sin ninguna.` : "Tu próximo sobre lleva una legendaria o mejor garantizada."}</p><p class="hint">Si en la colección no hay cartas de la rareza que toca, sale una de la más cercana.</p>`);
@@ -182,9 +194,8 @@ async function forge() {
   const extra = spare(album);
   const miss = album.filter((c) => !c.owned && rar(c.tier).craft_cost !== null).sort((a, b) => a.tier - b.tier || a.number - b.number);
   app.innerHTML = `${head("Taller")}<div class="dustbox">${icon("dust", "gem")}<b>${fmt(me.dust)}</b><span>de polvo</span></div>
-    ${extra ? `<button class="btn big" data-all>${icon("dust")} Convertir repetidas: +${fmt(extra)}</button>` : ""}<button class="btn line wide" data-buy ${me.buys_left < 1 || me.dust < me.pack_price ? "disabled" : ""}>${icon("pack")} ${buyLabel()}</button><p class="lead">${extra ? "Te quedas siempre con una de cada. Si prefieres cambiarlas con alguien, no las conviertas." : "Convierte tus repetidas en polvo y fabrica las que te faltan. Ahora mismo no tienes ninguna repetida."}</p>
+    ${extra ? `<button class="btn big" data-all>${icon("dust")} Convertir repetidas: +${fmt(extra)}</button>` : ""}<p class="lead">${extra ? "Te quedas siempre con una de cada. Si prefieres cambiarlas con alguien, no las conviertas." : "Convierte tus repetidas en polvo y fabrica las que te faltan. Ahora mismo no tienes ninguna repetida."}</p>
     ${miss.length ? me.rarities.filter((r) => miss.some((c) => c.tier === r.tier)).map((r) => `<section><div class="sec"><h2 class="rar t${r.tier}">${esc(r.name)}</h2><span>${icon("dust")} ${fmt(r.craft_cost)}</span></div><div class="grid ${me.dust < r.craft_cost ? "poor" : ""}">${miss.filter((c) => c.tier === r.tier).map((c) => `<button class="cell" data-id="${c.id}" aria-label="Fabricar la número ${c.number}">${cardHTML(c)}<span>N.º ${c.number}</span></button>`).join("")}</div></section>`).join("") : `<div class="empty">${crown()}<h2>${album.length ? "No te falta ninguna" : "Nada que fabricar todavía"}</h2><p>${album.length ? "Tienes todas las cartas que se pueden fabricar." : "Cuando se publiquen fotos, aquí verás las que te falten."}</p></div>`}`;
-  $("[data-buy]").onclick = (e) => buy(e.currentTarget);
   $("[data-all]")?.addEventListener("click", async (e) => {
     const b = e.currentTarget;
     if (await ask("¿Convertir todas las repetidas?", `Ganarás ${fmt(extra)} de polvo y te quedarás con una de cada.`, "Convertir")) run(b, async () => { const g = await rpc("recycle", { p_card: null }); await refresh(); toast(`+${fmt(g)} de polvo`); route(); });
@@ -197,10 +208,12 @@ async function profile() {
   app.innerHTML = `${head("Perfil")}<div class="load"></div>`;
   album = await rpc("album");
   const got = album.filter((c) => c.owned), best = Math.max(0, ...got.map((c) => c.tier));
-  app.innerHTML = `${head("Perfil")}<div class="pf"><div class="ava xl">${esc(me.display_name[0].toUpperCase())}</div><h2>${esc(me.display_name)}</h2><p>Nivel ${level().lv}${me.role === "admin" ? ", administrador" : ""}</p></div>
+  app.innerHTML = `${head("Perfil")}<div class="pf"><div class="ava lg">${esc(me.display_name[0].toUpperCase())}</div><h2>${esc(me.display_name)}</h2><p>Nivel ${level().lv}${me.role === "admin" ? ", administrador" : ""}</p></div>
     <dl class="stats"><div><dt>Sobres abiertos</dt><dd>${fmt(me.packs_opened)}</dd></div><div><dt>Cartas</dt><dd>${got.length} de ${album.length}</dd></div><div><dt>Mejor rareza</dt><dd class="rar t${best}">${best ? esc(rar(best).name) : "Ninguna"}</dd></div></dl>
-    <div class="menu">
+    <h2 class="cap">Tú y el grupo</h2><div class="menu">
+      <a href="#/proponer">${icon("camera")}Proponer una foto${icon("next")}</a>
       ${me.role === "admin" ? `<a href="#/panel">${icon("shield")}Panel de administrador${icon("next")}</a>` : ""}
+      </div><h2 class="cap">Ajustes</h2><div class="menu">
       ${isApp() ? "" : `<button data-i>${icon("plus")}Instalar en el móvil${icon("next")}</button>`}
       <label>${icon("sound")}Sonido<input type="checkbox" role="switch" ${sound.on ? "checked" : ""}></label>
       <label>${icon("bell")}Avisos en el móvil<input type="checkbox" role="switch" data-push></label>

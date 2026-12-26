@@ -26,12 +26,21 @@ const item = (f, rar) => `<article class="post" data-f="${f.id}"><div class="ava
   ${f.cards.length ? `<div class="minis">${f.cards.slice(0, 4).map((c) => `<figure>${cardHTML(c)}</figure>`).join("")}</div>` : ""}
   <div class="reacts">${EMOJI.map((e) => `<button data-e="${e}" aria-pressed="${f.mine_emoji === e}" aria-label="Reaccionar con ${e}">${e}${f.reactions?.[e] ? `<i>${f.reactions[e]}</i>` : ""}</button>`).join("")}</div></div></article>`;
 
+// Lo último del grupo, para Inicio. Pide desde un número enorme para no marcarlo como visto.
+export async function latest(el, me) {
+  const all = (await rpc("get_feed", { p_before: 9e15 })).slice(0, 3);
+  if (!all.length || !el.isConnected) return;
+  const rar = (t) => me.rarities.find((r) => r.tier === t).name;
+  $(".posts", el).innerHTML = all.map((f) => `<a href="#/muro"><div class="ava sm">${esc(f.who[0].toUpperCase())}</div><p>${story(f, rar)}<time>${ago(f.at)}</time></p></a>`).join("");
+  el.hidden = false;
+}
+
 export async function wall(app, me, { head, refresh, drawNav }) {
   app.innerHTML = `${head("Muro")}<div class="load"></div>`;
   const rar = (t) => me.rarities.find((r) => r.tier === t).name;
   const all = await rpc("get_feed", { p_before: null });
   if (me.feed_new) refresh();
-  app.innerHTML = `${head("Muro")}<div class="posts"></div>`;
+  app.innerHTML = `${head("Muro")}<a class="tipcard" href="#/proponer">${icon("camera")}<span>¿Tienes una foto buena? Proponla y gana un sobre</span>${icon("next")}</a><div class="posts"></div>`;
   const box = $(".posts");
   const add = (list) => {
     box.insertAdjacentHTML("beforeend", list.map((f) => item(f, rar)).join(""));
@@ -50,10 +59,10 @@ export async function wall(app, me, { head, refresh, drawNav }) {
 
 export async function group(app, me, { head, refresh, route }) {
   app.innerHTML = `${head("Grupo")}<div class="load"></div>`;
-  const all = await rpc("group_members"), rar = (t) => me.rarities.find((r) => r.tier === t).name;
+  const all = (await rpc("group_members")).sort((a, b) => b.me - a.me), rar = (t) => me.rarities.find((r) => r.tier === t).name;
   app.innerHTML = `${head("Grupo")}${all.map((p) => `<article class="member"><div class="who2"><div class="ava sm">${esc(p.display_name[0].toUpperCase())}</div><div><b>${esc(p.display_name)}${p.me ? " (tú)" : ""}</b><span>${fmt(p.cards)} ${p.cards === 1 ? "carta" : "cartas"}${p.streak > 1 ? `, racha de ${p.streak} días` : ""}</span></div></div>
     ${p.showcase.length || p.me ? `<div class="show">${[0, 1, 2].map((i) => p.showcase[i] ? `<button data-c="${p.id}/${i}" aria-label="${esc(p.showcase[i].name)}">${cardHTML(p.showcase[i])}</button>` : `<div class="hole"></div>`).join("")}</div>` : `<p class="hint">Aún no ha elegido su vitrina.</p>`}
-    ${p.me ? `<button class="btn line" data-pick>Elegir mi vitrina</button>` : ""}</article>`).join("")}`;
+    ${p.me ? `<button class="btn line" data-pick>${p.showcase.length ? "Cambiar mi vitrina" : "Elegir mi vitrina"}</button>` : p.cards ? `<a class="btn line" href="#/intercambiar/nuevo/${p.id}">${icon("swap")} Proponer cambio</a>` : ""}</article>`).join("")}`;
   loadPhotos(app);
   $$("[data-c]").forEach((b) => (b.onclick = () => {
     const [id, i] = b.dataset.c.split("/"), p = all.find((x) => x.id === id), c = p.showcase[i];
@@ -74,10 +83,10 @@ export async function group(app, me, { head, refresh, route }) {
 }
 
 export async function suggest(app, me, { head, route }) {
-  app.innerHTML = `${head("Proponer foto")}<div class="load"></div>`;
+  app.innerHTML = `${head("Proponer foto", "#/muro")}<div class="load"></div>`;
   const mine = await table(sb.from("suggestions").select("*").eq("user_id", me.id).order("created_at", { ascending: false }).limit(30));
   const st = { pending: "Pendiente", accepted: "Aceptada, ganaste un sobre", rejected: "Descartada" };
-  app.innerHTML = `${head("Proponer foto")}<p class="lead">Manda una foto del grupo. Si el administrador la aprueba, será una carta y tú ganas un sobre extra.</p>
+  app.innerHTML = `${head("Proponer foto", "#/muro")}<p class="lead">Manda una foto del grupo. Si el administrador la aprueba, será una carta y tú ganas un sobre extra.</p>
     <form class="stack"><label class="drop"><canvas hidden></canvas><span>${icon("plus")} Elegir foto</span><input type="file" accept="image/*" required></label>
     <label>Nombre para la carta<input name="nm" maxlength="40" autocomplete="off" placeholder="Opcional"></label><label>¿Qué está pasando?<input name="note" maxlength="300" autocomplete="off" placeholder="Opcional"></label><button class="btn big">Enviar propuesta</button></form>
     ${mine.length ? `<h2>Tus propuestas</h2>${mine.map((s) => `<div class="line"><div><b>${esc(s.name || "Sin nombre")}</b><span>${st[s.status]}</span></div></div>`).join("")}` : ""}`;

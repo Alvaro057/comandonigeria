@@ -48,6 +48,8 @@ async function compose(app, me, { head }) {
     return;
   }
   app.innerHTML = `${top}<p class="lead">¿Con quién?</p>${people.map((p) => `<button class="line person" data-p="${p.id}"><span class="ava sm">${esc(p.display_name[0].toUpperCase())}</span><div><b>${esc(p.display_name)}</b><span>${p.missing_me ? `Tiene ${p.missing_me} que te ${p.missing_me === 1 ? "falta" : "faltan"}` : p.cards ? "No tiene ninguna que te falte" : "Aún no tiene cartas"}</span></div>${icon("next")}</button>`).join("")}`;
+  const pre = people.find((p) => p.id === location.hash.split("/")[3]);
+  if (pre && pre.cards) return pick(pre, await rpc("trade_cards", { p_user: pre.id }));
   $$("[data-p]").forEach((b) => (b.onclick = () => run(b, async () => pick(people.find((p) => p.id === b.dataset.p), await rpc("trade_cards", { p_user: b.dataset.p })))));
 
   function pick(who, theirs) {
