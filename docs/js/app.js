@@ -15,11 +15,11 @@ const timeLeft = () => {
   const s = Math.max(0, (new Date(me.reset_at) - Date.now()) / 1000);
   return `${Math.floor(s / 3600)} h ${String(Math.floor((s % 3600) / 60)).padStart(2, "0")} min`;
 };
-// El general lleva cartas de todo; los temáticos solo aparecen si hay más de una colección
+// El general lleva cartas de todo; los temáticos salen si hay varias colecciones o si la única tiene diseño propio
 const packs = () => {
   const cols = me.collections.filter((c) => c.cards > 0), total = cols.reduce((n, c) => n + c.cards, 0);
   return [{ id: null, name: "Sobre del Comando", short: "General", cover: me.general_cover, cards: total, ready: packsLeft() > 0 },
-    ...(cols.length > 1 ? cols.map((c) => ({ id: c.id, name: c.name, short: c.name, cover: c.cover_path, cards: c.cards, ready: me.bonus_packs > 0 })) : [])];
+    ...cols.filter((c) => cols.length > 1 || c.cover_path).map((c) => ({ id: c.id, name: c.name, short: c.name, cover: c.cover_path, cards: c.cards, ready: me.bonus_packs > 0 }))];
 };
 const spare = (cards) => cards.reduce((n, c) => n + (c.owned ? (c.copies - 1) * rar(c.tier).dust_value : 0), 0);
 
