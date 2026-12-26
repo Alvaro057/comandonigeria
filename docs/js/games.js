@@ -1,6 +1,6 @@
 // Los minijuegos diarios (el fijo, Asedio, está en asedio.js). Todos usan un lienzo de 360 × 640 y 60 pasos por segundo,
 // así van igual en cualquier móvil. Cada uno recibe "k", con lo que comparten.
-import { sound } from "./ui.js";
+import { sound, coverURL } from "./ui.js";
 import { asedio } from "./asedio.js";
 
 export const W = 360, H = 640;
@@ -12,6 +12,33 @@ const note = (i) => 262 * 2 ** ([0, 2, 4, 7, 9][i % 5] / 12 + Math.floor(i / 5))
 // ── Piezas dibujadas ──
 function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); }
 function crown(g, x, y, s, fill = "#f0c968", stroke = "#7a4f0c") { g.save(); g.translate(x - 50 * s, y - 33 * s); g.scale(s, s); g.fillStyle = fill; g.fill(CROWN); if (stroke) { g.strokeStyle = stroke; g.lineWidth = 5; g.lineJoin = "round"; g.stroke(CROWN); } g.restore(); }
+// Los sobres de verdad del grupo, recortados y listos para dibujar. Sin ellos se usan los de colores.
+let SKINS = [], skinKey = "";
+export async function loadSkins(list) {
+  const key = list.map((p) => `${p.cover}|${p.hue}`).join(); if (key === skinKey) return; skinKey = key;
+  const out = await Promise.all(list.map(async (p) => {
+    try {
+      const u = await coverURL(p.cover, p.hue); if (!u) return null;
+      const img = new Image(); img.src = u; await img.decode();
+      const a = document.createElement("canvas"), n = 240 / img.naturalWidth; a.width = 240; a.height = Math.round(img.naturalHeight * n); const g = a.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0, a.width, a.height);
+      const d = g.getImageData(0, 0, a.width, a.height).data; let x0 = a.width, x1 = 0, y0 = a.height, y1 = 0;
+      for (let y = 0; y < a.height; y += 2) for (let x = 0; x < a.width; x += 2) if (d[(y * a.width + x) * 4 + 3] > 60) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      if (x1 - x0 < 40 || y1 - y0 < 40) return null;
+      const c = document.createElement("canvas"); c.width = 220; c.height = 330; c.getContext("2d").drawImage(a, x0, y0, x1 - x0 + 2, y1 - y0 + 2, 0, 0, 220, 330); return c;
+    } catch { return null; }
+  }));
+  SKINS = out.filter(Boolean); if (SKINS.length < list.length) skinKey = "";
+}
+const skin = (i) => (SKINS.length ? SKINS[((i % SKINS.length) + SKINS.length) % SKINS.length] : null);
+// Un sobre de pie, centrado en el origen; ancho w
+function packUp(g, w, i) { const s = skin(i); s ? g.drawImage(s, -w / 2, -w * 0.75, w, w * 1.500) : pack(g, -w * 0.65, -w * 0.45, w * 1.300, w * 0.9, i); }
+// Una loncha del sobre: la torre va montando el dibujo entero, de abajo arriba
+const ROWS = 9;
+function slab(g, x, y, w, h, n, o) {
+  const s = skin(Math.floor(n / ROWS)); if (!s) return pack(g, x, y, w, h, n); if (w < 1) return;
+  const sh = 330 / ROWS, k = 220 / 180, a = clamp(o * k, 0, 219), b = Math.min(220 - a, w * k); g.save(); rr(g, x, y, w, h, 4); g.clip(); g.fillStyle = "#1a0d2e"; g.fillRect(x, y, w, h); g.drawImage(s, a, 330 - sh * ((n % ROWS) + 1), b, sh, x, y, w, h);
+  g.fillStyle = "#ffffff38"; g.fillRect(x, y, w, 2); g.fillStyle = "#0005"; g.fillRect(x, y + h - 3, w, 3); g.restore(); g.strokeStyle = "#ffffff40"; g.lineWidth = 1; rr(g, x, y, w, h, 4); g.stroke();
+}
 const FOIL = [["#a24bf5", "#5b1fa0"], ["#f0c14a", "#9a6410"], ["#3a8cff", "#0d3f9e"], ["#2bd473", "#0a6a35"], ["#ff4d6a", "#8c0f28"], ["#35c8ff", "#0f6590"]];
 function pack(g, x, y, w, h, i) {                      // sobre tumbado
   if (w < 1) return;
@@ -41,8 +68,8 @@ function dust(g, x, y, s, t) { const a = 0.8 + Math.sin(t / 9) * 0.2; g.save(); 
 // ── 1. Torre de sobres ──
 function torre(k) {
   const BH = 30, Y = (n) => H - 96 - n * BH + cam;
-  let st = [{ x: 90, w: 180, i: 0 }], cur, cam = 0, combo = 0, cuts = [], fall = 0, glow = 0;
-  const next = () => { const t = st.at(-1), n = st.length; cur = { x: n % 2 ? -t.w * 0.7 : W - t.w * 0.3, w: t.w, v: (n % 2 ? 1 : -1) * Math.min(6.800, 2.600 + n * 0.085), i: n }; };
+  let st = [{ x: 90, w: 180, i: 0, o: 0 }], cur, cam = 0, combo = 0, cuts = [], fall = 0, glow = 0;
+  const next = () => { const t = st.at(-1), n = st.length; cur = { x: n % 2 ? -t.w * 0.7 : W - t.w * 0.3, w: t.w, v: (n % 2 ? 1 : -1) * Math.min(6.800, 2.600 + n * 0.085), i: n, o: t.o }; };
   next();
   return {
     tap() {
@@ -55,14 +82,15 @@ function torre(k) {
       }
       if (Math.abs(off) < 5.500) {
         combo++; const grow = combo >= 5 && t.w < 180 ? Math.min(12, 180 - t.w) : 0;
-        st.push({ x: clamp(t.x - grow / 2, 0, W - t.w - grow), w: t.w + grow, i: n }); glow = 1; k.add(2, W / 2, y - 14, grow ? "¡Más ancho!" : combo > 1 ? `Clavado ×${combo}` : "Clavado");
+        st.push({ x: clamp(t.x - grow / 2, 0, W - t.w - grow), w: t.w + grow, i: n, o: Math.max(0, t.o - grow / 2) }); glow = 1; k.add(2, W / 2, y - 14, grow ? "¡Más ancho!" : combo > 1 ? `Clavado ×${combo}` : "Clavado");
         k.burst(t.x + t.w / 2, y + BH / 2, "#ffd968", 14 + combo * 3, t.w / 2); sound.tone(note(Math.min(combo + 2, 14)), 0, 0.5, 0.13); k.buzz(18);
       } else {
-        const x = Math.max(cur.x, t.x), w = t.w - Math.abs(off); st.push({ x, w, i: n }); combo = 0; k.add(1);
-        cuts.push({ x: off > 0 ? t.x + t.w : cur.x, w: Math.abs(off), i: n, y, vx: Math.sign(off) * 1.500, vy: 0, a: 0, va: Math.sign(off) * 0.06 }); sound.tone(note(1), 0, 0.2, 0.09); sound.noise(0.07, 700, 0.2); k.buzz(8);
+        const x = Math.max(cur.x, t.x), w = t.w - Math.abs(off); st.push({ x, w, i: n, o: t.o + Math.max(0, -off) }); combo = 0; k.add(1);
+        cuts.push({ x: off > 0 ? t.x + t.w : cur.x, w: Math.abs(off), i: n, o: off > 0 ? t.o + w : t.o, y, vx: Math.sign(off) * 1.500, vy: 0, a: 0, va: Math.sign(off) * 0.06 }); sound.tone(note(1), 0, 0.2, 0.09); sound.noise(0.07, 700, 0.2); k.buzz(8);
       }
       next();
     },
+    off: () => (cur ? cur.x - st.at(-1).x : 0),   // para las pruebas
     update() {
       cam = lerp(cam, Math.max(0, (st.length - 9) * BH), 0.1); glow = Math.max(0, glow - 0.04);
       if (cur) { cur.x += cur.v; if ((cur.x < -cur.w * 0.7 && cur.v < 0) || (cur.x > W - cur.w * 0.3 && cur.v > 0)) cur.v *= -1; }
@@ -70,10 +98,10 @@ function torre(k) {
     },
     draw(g) {
       g.fillStyle = "#1b1030"; g.fillRect(-200, Y(0) + BH, W + 400, H); g.fillStyle = "#a24bf566"; g.fillRect(-200, Y(0) + BH, W + 400, 2);
-      st.forEach((s, n) => { const y = Y(n); if (y < H + 30) pack(g, s.x, y, s.w, BH - 2, s.i); });
+      st.forEach((s, n) => { const y = Y(n); if (y < H + 30) slab(g, s.x, y, s.w, BH - 2, s.i, s.o); });
       if (glow) { const s = st.at(-1), e = (1 - glow) * 26; g.strokeStyle = `rgba(255,217,104,${glow})`; g.lineWidth = 4; rr(g, s.x - e, Y(st.length - 1) - e / 2, s.w + e * 2, BH + e, 8); g.stroke(); }
-      if (cur) { g.fillStyle = "#ffffff0c"; g.fillRect(cur.x, Y(st.length) + BH, cur.w, H); pack(g, cur.x, Y(st.length), cur.w, BH - 2, cur.i); }
-      for (const c of cuts) { g.save(); g.translate(c.x + c.w / 2, c.y + BH / 2); g.rotate(c.a); pack(g, -c.w / 2, -BH / 2, c.w, BH - 2, c.i); g.restore(); }
+      if (cur) { g.fillStyle = "#ffffff0c"; g.fillRect(cur.x, Y(st.length) + BH, cur.w, H); slab(g, cur.x, Y(st.length), cur.w, BH - 2, cur.i, cur.o); }
+      for (const c of cuts) { g.save(); g.translate(c.x + c.w / 2, c.y + BH / 2); g.rotate(c.a); slab(g, -c.w / 2, -BH / 2, c.w, BH - 2, c.i, c.o); g.restore(); }
     },
   };
 }
@@ -193,7 +221,7 @@ function salto(k) {
         const x = p.x - cam; if (x < -260 || x > W + 260) return;
         const [a, b] = FOIL[p.i % FOIL.length], dip = i === at ? land * 7 : 0, m = g.createLinearGradient(x - p.w / 2, 0, x + p.w / 2, 0); m.addColorStop(0, b); m.addColorStop(0.35, a); m.addColorStop(1, b);
         g.fillStyle = m; rr(g, x - p.w / 2, GY + dip, p.w, 560, 6); g.fill(); g.fillStyle = "#ffffff45"; for (let c = x - p.w / 2 + 4; c < x + p.w / 2 - 4; c += 7) g.fillRect(c, GY + dip + 3, 3, 11);
-        g.fillStyle = "#fff6d0"; rr(g, x - 9, GY + dip - 1, 18, 4, 2); g.fill(); if (p.w > 40) crown(g, x, GY + 60 + dip, p.w / 210, "#ffe9a8", null);
+        g.fillStyle = "#fff6d0"; rr(g, x - 9, GY + dip - 1, 18, 4, 2); g.fill(); const s = skin(p.i); if (s) { g.fillStyle = b; g.fillRect(x - p.w / 2 + 1, GY + dip + 6, p.w - 2, p.w * 1.400); g.drawImage(s, x - p.w / 2, GY + dip + 2, p.w, p.w * 1.500); } else if (p.w > 40) crown(g, x, GY + 60 + dip, p.w / 210, "#ffe9a8", null);
       });
       const sq = hold ? 1 - pow * 0.32 : 1 - land * 0.18;
       g.save(); g.translate(px - cam, GY - 24 * sq - py + (land * 7)); g.rotate(rot); g.scale(2 - sq, sq); g.shadowColor = "#c98bff"; g.shadowBlur = 16; cardFront(g, 35, 47, true); g.restore();
@@ -302,7 +330,6 @@ function bomb(g, r, t) {
 const lives = (g, n, max = 3) => { for (let i = 0; i < max; i++) crown(g, W / 2 + (i - (max - 1) / 2) * 34, 138, 0.24, i < n ? "#f0c968" : "#ffffff1c", null); };
 function tajo(k) {
   let objs = [], cuts = [], trail = [], life = 3, t = 0, wait = 30, n = 0, dead = 0, swipe = 0, cx = 0, cy = 0, lastCut = 0;
-  const PW = 74, PH = 50;
   const toss = (i, b) => { const x = 50 + R() * 260; objs.push({ x, y: H + 60 + i * 26, vx: (W / 2 - x) * 0.007 + (R() - 0.5) * 1.300, vy: -(15.200 + R() * 2.600), a: R() * PI2, va: (R() - 0.5) * 0.12, i: (R() * 6) | 0, b }); };
   const wave = () => { const m = 1 + Math.min(4, (R() * (1.600 + n / 14)) | 0), bad = n > 5 && R() < Math.min(0.62, 0.22 + n / 170); for (let i = 0; i < m; i++) toss(i, false); if (bad) toss(R() * m, true); sound.whoosh(0.15); wait = Math.max(46, 104 - n * 0.55); };
   const end = () => { dead = 1; k.slow(0.4); setTimeout(k.over, 1100); };
@@ -333,8 +360,8 @@ function tajo(k) {
     },
     draw(g) {
       lives(g, life);
-      for (const o of objs) { g.save(); g.translate(o.x, o.y); g.rotate(o.a); if (o.b) bomb(g, 25, t); else pack(g, -PW / 2, -PH / 2, PW, PH, o.i); g.restore(); }
-      for (const c of cuts) { g.save(); g.translate(c.x, c.y); g.rotate(c.a - c.a0 + c.d); g.beginPath(); g.rect(-90, c.s > 0 ? 0 : -90, 180, 90); g.clip(); g.rotate(c.a0 - c.d); pack(g, -PW / 2, -PH / 2, PW, PH, c.i); g.restore(); }
+      for (const o of objs) { g.save(); g.translate(o.x, o.y); g.rotate(o.a); if (o.b) bomb(g, 25, t); else packUp(g, 58, o.i); g.restore(); }
+      for (const c of cuts) { g.save(); g.translate(c.x, c.y); g.rotate(c.a - c.a0 + c.d); g.beginPath(); g.rect(-90, c.s > 0 ? 0 : -90, 180, 90); g.clip(); g.rotate(c.a0 - c.d); packUp(g, 58, c.i); g.restore(); }
       if (trail.length > 1) { g.lineCap = "round"; g.shadowColor = "#d29bff"; g.shadowBlur = 14; for (let i = 1; i < trail.length; i++) { const p = trail[i], q = trail[i - 1]; g.globalAlpha = Math.max(0, p.l); g.strokeStyle = "#fff"; g.lineWidth = 1 + 7 * Math.max(0, p.l) * (i / trail.length); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(p.x, p.y); g.stroke(); } g.globalAlpha = 1; g.shadowBlur = 0; }
       if (!n && t < 220) k.hint(g, "Desliza para cortar", 540);
     },
@@ -369,7 +396,7 @@ function eco(k) {
         const x = X0 + (q % 2) * (S + G), y = Y0 + (q >> 1) * (S + G), l = lit[q], z = l * 5, m = g.createRadialGradient(x + S / 2, y + S / 2, 8, x + S / 2, y + S / 2, S * 0.8);
         m.addColorStop(0, l > 0.05 ? "#fff" : b); m.addColorStop(l > 0.05 ? 0.25 : 0.01, l > 0.05 ? a : b); m.addColorStop(1, l > 0.05 ? a : "#0d0818");
         g.shadowColor = a; g.shadowBlur = l * 40; g.fillStyle = b; rr(g, x - z / 2, y - z / 2, S + z, S + z, 24); g.fill(); g.globalAlpha = 0.35 + l * 0.65; g.fillStyle = m; g.fill(); g.globalAlpha = 1; g.shadowBlur = 0; g.strokeStyle = a; g.lineWidth = 3; g.stroke();
-        crown(g, x + S / 2, y + S / 2, 0.5 + l * 0.08, l > 0.3 ? "#ffffff" : a, null);
+        if (skin(0)) { g.save(); g.translate(x + S / 2, y + S / 2); g.globalAlpha = 0.6 + l * 0.4; packUp(g, 68 + l * 10, q); g.restore(); } else crown(g, x + S / 2, y + S / 2, 0.5 + l * 0.08, l > 0.3 ? "#ffffff" : a, null);
       });
       if (phase === "play") for (let j = 0; j < seq.length && j < 24; j++) { g.fillStyle = j < at ? "#ffe08a" : "#ffffff2a"; g.beginPath(); g.arc(W / 2 + (j - (Math.min(24, seq.length) - 1) / 2) * 13, Y0 + S * 2 + 44, 4, 0, PI2); g.fill(); }
       k.hint(g, phase === "show" ? "Mira y escucha" : phase === "play" ? "Te toca" : phase === "end" ? "Era esta" : "", 560, true);
@@ -389,7 +416,7 @@ function lluvia(k) {
       if (dead) { objs.forEach((o) => (o.y += o.v)); return; }
       if (--wait <= 0) {
         const p = R(), sc = Math.min(0.42, 0.14 + n / 320), kind = p < sc ? "cut" : p > 0.965 && n > 12 ? "mag" : p > 0.9 ? "card" : "crown";
-        objs.push({ x: clamp(objs.at(-1) ? objs.at(-1).x + (R() - 0.5) * 300 : W / 2, 28, W - 28), y: -40, v: (2.900 + Math.min(4.200, n * 0.026)) * (0.88 + R() * 0.3), kind, a: R() * 6, va: (R() - 0.5) * 0.08 }); wait = Math.max(15, 46 - n * 0.2);
+        objs.push({ x: clamp(objs.at(-1) ? objs.at(-1).x + (R() - 0.5) * 300 : W / 2, 28, W - 28), y: -40, v: (2.900 + Math.min(4.200, n * 0.026)) * (0.88 + R() * 0.3), kind, i: (R() * 60) | 0, a: R() * 6, va: (R() - 0.5) * 0.08 }); wait = Math.max(15, 46 - n * 0.2);
       }
       for (const o of objs) {
         o.y += o.v; o.a += o.va; if (mag && o.kind !== "cut" && o.y > 120) o.x = lerp(o.x, x, 0.09);
@@ -405,7 +432,7 @@ function lluvia(k) {
       lives(g, life); g.fillStyle = "#170d29"; g.fillRect(-200, PY + 30, W + 400, 500); g.fillStyle = "#a24bf5"; g.fillRect(-200, PY + 30, W + 400, 2);
       for (const o of objs) {
         g.save(); g.translate(o.x, o.y); g.rotate(o.kind === "cut" ? 0 : Math.sin(o.a) * 0.4);
-        if (o.kind === "crown") { g.shadowColor = "#ffc94a"; g.shadowBlur = 12; crown(g, 0, 0, 0.4); } else if (o.kind === "card") { g.shadowColor = "#ffe08a"; g.shadowBlur = 18; cardFront(g, 38, 50, true); }
+        if (o.kind === "crown") { g.shadowColor = "#ffc94a"; g.shadowBlur = 12; crown(g, 0, 0, 0.4); } else if (o.kind === "card") { g.shadowColor = "#ffe08a"; g.shadowBlur = 18; packUp(g, 38, o.i); }
         else if (o.kind === "mag") { g.shadowColor = "#5cc8ff"; g.shadowBlur = 18; g.strokeStyle = "#ff4d6a"; g.lineWidth = 11; g.beginPath(); g.arc(0, 0, 13, 0, Math.PI, true); g.stroke(); g.fillStyle = "#ff4d6a"; g.fillRect(-18.500, 0, 11, 9); g.fillRect(7.500, 0, 11, 9); g.fillStyle = "#fff"; g.fillRect(-18.500, 9, 11, 7); g.fillRect(7.500, 9, 11, 7); }
         else scissors(g, t, o.y);
         g.restore();
@@ -478,9 +505,9 @@ export const GAMES = {
   carril: { short: "Carril", name: "Cambio de carril", how: "Toca para cambiar de lado. Coge el polvo y esquiva las tijeras.", make: carril, tint: "#ff4d6a" },
   tajo: { short: "Tajo", name: "Rasga sobres", how: "Desliza el dedo para cortar los sobres en el aire. Tres o más de un tajo suman el doble. No toques las bombas.", make: tajo, tint: "#ff7a3c" },
   eco: { short: "Eco", name: "Eco de colores", how: "Mira la secuencia y repítela. Cada ronda tiene un color más y va más rápido.", make: eco, tint: "#3a8cff" },
-  lluvia: { short: "Lluvia", name: "Lluvia de coronas", how: "Arrastra el cofre y coge las coronas. Las cartas doradas valen 3. Esquiva las tijeras.", make: lluvia, tint: "#e0a93c" },
+  lluvia: { short: "Lluvia", name: "Lluvia de coronas", how: "Arrastra el cofre y coge las coronas. Los sobres valen 3. Esquiva las tijeras.", make: lluvia, tint: "#e0a93c" },
   zigzag: { short: "Filo", name: "Por el filo", how: "La moneda no para. Toca para girar y no te salgas del camino.", make: zigzag, tint: "#2bd473" },
-  asedio: { short: "Asedio", name: "Asedio al Comando", how: "Arrastra el dedo para moverte: las cartas se lanzan solas. Recoge el polvo, sube de nivel y elige mejoras. ¿Cuánto aguantas?", make: (k) => asedio(k, { W, H, R, PI2, clamp, lerp, rr, crown, cardFront, cardBack, dust, scissors, bomb, pack, note }), tint: "#ff3b5c" },
+  asedio: { short: "Asedio", name: "Asedio al Comando", how: "Arrastra el dedo para moverte: las cartas se lanzan solas. Recoge el polvo, sube de nivel y elige mejoras. ¿Cuánto aguantas?", make: (k) => asedio(k, { W, H, R, PI2, clamp, lerp, rr, crown, cardFront, cardBack, dust, scissors, bomb, pack, packUp, note }), tint: "#ff3b5c" },
 };
 
 // ── Motor ──
