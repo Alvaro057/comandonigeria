@@ -17,27 +17,24 @@ export async function homeCard(el) {
 export async function arcade(app, me, { head, refresh, route }) {
   app.innerHTML = `${head("Juegos")}<div class="load"></div>`;
   const s = await rpc("games_state"), g = GAMES[s.today], mine = s.ranking.find((r) => r.me), top = s.ranking.slice(0, 3), rest = s.ranking.slice(3, 10);
-  const day = (i) => (i === 0 ? "Hoy" : i === 1 ? "Mañana" : new Date(Date.now() + i * 864e5).toLocaleDateString("es-ES", { weekday: "long" }).replace(/^./, (c) => c.toUpperCase()));
   const pod = [top[1], top[0], top[2]].map((r, i) => (r ? `<div class="pod p${[2, 1, 3][i]}"><div class="ava sm">${esc(r.who[0].toUpperCase())}</div><b>${esc(r.me ? "Tú" : r.who)}</b><span>${fmt(r.score)}</span><i>${[2, 1, 3][i]}</i></div>` : "<div></div>")).join("");
   app.innerHTML = `${head("Juegos")}
-    <article class="hero"><div class="hero-art">${cover(s.today)}</div><div class="hero-in"><p class="hero-t">Juego de hoy. Cambia en <span data-left>${left(s.reset_at)}</span></p><h2>${g.name}</h2><p>${g.how}</p><button class="btn big" data-g="${s.today}">${icon("play")} Jugar</button></div></article>
+    <article class="hero"><div class="hero-art">${cover(s.today)}</div><div class="hero-in"><p class="hero-t">Juego de hoy. Cambia en <span data-left>${left(s.reset_at)}</span></p><h2>${g.name}</h2><p>${g.how}</p>${s.best[s.today] ? `<p class="recs">Tu récord: <b>${fmt(s.best[s.today])}</b>. Récord del grupo: <b>${fmt(s.tops[s.today].best)}</b>, de ${esc(s.tops[s.today].who)}</p>` : s.tops[s.today] ? `<p class="recs">Récord del grupo: <b>${fmt(s.tops[s.today].best)}</b>, de ${esc(s.tops[s.today].who)}</p>` : ""}<button class="btn big" data-g="${s.today}">${icon("play")} Jugar</button></div></article>
     <div class="earn"><div><span>${icon("dust", "gem")} Polvo de hoy</span><b>${s.earned} de ${s.cap}</b></div><div class="bar"><i style="width:${(100 * s.earned) / s.cap}%"></i></div></div>
-    <section><div class="sec"><h2>Ranking de hoy</h2>${mine ? `<span>Tu mejor: ${fmt(mine.score)}</span>` : ""}</div>
+    <section><div class="sec"><h2>Ranking de hoy</h2>${mine ? `<span>Tu mejor hoy: ${fmt(mine.score)}</span>` : ""}</div>
       ${top.length ? `<div class="podium">${pod}</div>${rest.map((r, i) => `<div class="line ${r.me ? "meline" : ""}"><b class="pos">${i + 4}</b><div><b>${esc(r.me ? "Tú" : r.who)}</b></div><b>${fmt(r.score)}</b></div>`).join("")}` : `<p class="hint">Nadie ha jugado todavía. El primer puesto está libre.</p>`}
-      <p class="hint prize">${icon("crown2")} Quien acabe el día primero gana 50 de polvo, si jugáis al menos dos.${s.yesterday ? ` Ayer ganó ${esc(s.yesterday.who)} con ${pts(s.yesterday.score)}.` : ""}</p></section>
-    <section><div class="sec"><h2>Todos los juegos</h2></div><div class="shelf">${s.order.map((k, i) => `<button data-g="${k}" class="${i ? "" : "now"}"><div class="sh-art">${cover(k)}<em>${day(i)}</em></div><b>${GAMES[k].name}</b><span>${s.best[k] ? `Tu récord: ${fmt(s.best[k])}` : "Sin jugar"}</span>${s.tops[k] ? `<span class="topr">${esc(s.tops[k].who)}, ${fmt(s.tops[k].best)}</span>` : ""}</button>`).join("")}</div>
-      <p class="hint">Solo el juego de hoy da polvo y cuenta para el ranking. Los demás, para practicar y batir récords.</p></section>`;
-  $$("[data-g]").forEach((b) => (b.onclick = () => session(b.dataset.g, { me, refresh, route, today: s.today, rar: s })));
+      <p class="hint prize">${icon("crown2")} Quien acabe el día primero gana 50 de polvo, si jugáis al menos dos.${s.yesterday ? ` Ayer ganó ${esc(s.yesterday.who)} con ${pts(s.yesterday.score)}.` : ""}</p></section>`;
+  $$("[data-g]").forEach((b) => (b.onclick = () => session(b.dataset.g, { refresh, route })));
 }
 
-function session(key, { refresh, route, today }) {
+function session(key, { refresh, route }) {
   const g = GAMES[key], el = document.createElement("div"), from = document.activeElement;
   el.className = "play"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", g.name);
   $("#overlay").append(el); let run, engine, dirty = false;
   const close = async () => { engine?.stop(); el.remove(); if (dirty) await refresh().catch(() => {}); from?.focus?.(); route(); };
 
   function intro() {
-    el.innerHTML = `<div class="gm"><div class="gm-art">${cover(key)}</div><h1>${g.name}</h1><p>${g.how}</p><p class="gm-tag">${key === today ? "Da polvo y cuenta para el ranking de hoy" : "Partida libre: no da polvo"}</p><button class="btn big" data-go>${icon("play")} Empezar</button><button class="link" data-x>Volver</button></div>`;
+    el.innerHTML = `<div class="gm"><div class="gm-art">${cover(key)}</div><h1>${g.name}</h1><p>${g.how}</p><p class="gm-tag">Da polvo y cuenta para el ranking de hoy</p><button class="btn big" data-go>${icon("play")} Empezar</button><button class="link" data-x>Volver</button></div>`;
     $("[data-go]", el).onclick = start; $("[data-x]", el).onclick = close; $("[data-go]", el).focus({ preventScroll: true });
   }
   function start() {
