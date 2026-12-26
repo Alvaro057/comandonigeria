@@ -136,7 +136,7 @@ function packScreen(from = 0) {
   const n = k.ready, free = k.free, left = 30 - me.pity;
   app.classList.add("packing");
   app.innerHTML = `${head("Abrir sobre")}
-    <div class="packname"><h2 tabindex="-1">${esc(k.name)}</h2>${k.ends ? `<em class="ends">${ends(k)}</em>` : `<p>${k.id ? "Solo cartas de esta colección" : all.length > 1 ? "Cartas de todas las colecciones" : `${k.cards} cartas`}</p>`}</div>
+    <div class="packname"><h2 tabindex="-1">${esc(k.name)}</h2>${k.ends ? `<em class="ends">${ends(k)}</em>` : ""}<p>${k.id ? "Solo cartas de esta colección" : all.length > 1 ? "Cartas de todas las colecciones" : `${k.cards} cartas`}</p></div>
     <div class="shelf">${[-1, 1].map((d) => { const o = all[at + d]; return o ? `<button class="peek ${d < 0 ? "l" : "r"}" data-go="${d}" aria-label="Ver ${esc(o.name)}">${packArt(o.cover, o.name)}${icon("next")}</button>` : ""; }).join("")}<div class="packhost"></div></div>
     <p class="tip">${n ? `Desliza de izquierda a derecha para rasgarlo` : k.id && !k.event ? "El gratis de cada día es para el general. Este se abre con los sobres que ganes, compres o te regalen" : `Próximo sobre gratis en <span data-time>${timeLeft()}</span>`}</p>
     <button class="btn big" data-open ${n ? "" : "disabled"}>${icon("pack")} ${free ? (k.event ? "Usar el sobre gratis de hoy" : "Abrir el sobre de hoy") : n ? `Abrir sobre (te ${me.bonus_packs === 1 ? "queda 1" : `quedan ${me.bonus_packs}`})` : "No te quedan sobres"}</button>
