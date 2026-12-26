@@ -138,7 +138,7 @@ export const sound = {
 
 // ── Banda sonora ──
 // Cada bucle trae medio segundo de más por cada lado, así el relleno que añade el mp3 no se oye al repetir
-const TRACKS = [["loop", 59.301814], ["loop2", 64.186213]], VOL = 0.34, files = new Map();
+const TRACKS = [["loop", 59.301814], ["loop3", 58.880295], ["loop4", 53.513764]], VOL = 0.34, files = new Map();
 let turn = Math.random() * TRACKS.length | 0;
 const load = (name) => {
   if (!files.has(name)) files.set(name, fetch(`audio/${name}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).catch((e) => { files.delete(name); console.error(e); }));

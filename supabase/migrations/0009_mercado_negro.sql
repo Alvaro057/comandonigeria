@@ -301,12 +301,49 @@ begin
   update public.news set hidden = true where id = p_id;
 end $$;
 
+-- ───────────── Dos sobres de colección a la vez ─────────────
+-- Con 4 colecciones o más que tengan al menos 10 cartas, salen dos cada vez y se cambian las dos juntas
+create function private.packs_at_once() returns int
+language sql stable security definer set search_path = '' as $$
+  select case when count(*) >= 4 then 2 else 1 end from (
+    select 1 from private.rotating() r join public.cards c on c.collection_id = r.id and c.status = 'published' and c.market_of is null
+    group by r.id having count(*) >= 10) x;
+$$;
+-- La actual y las que le siguen, por orden de creación y dando la vuelta
+create function private.current_packs(skip int default 0) returns setof uuid
+language sql stable security definer set search_path = '' as $$
+  select r.id from private.rotating() r, public.collections c where c.id = private.current_pack()
+  order by ((r.created_at, r.id) < (c.created_at, c.id)), r.created_at, r.id offset skip limit private.packs_at_once();
+$$;
+create or replace function private.rotate() returns void
+language plpgsql security definer set search_path = '' as $$
+declare s public.settings; cur uuid := private.current_pack(); n int := private.packs_at_once(); total int; nxt uuid; names text;
+begin
+  select * into s from public.settings for update;
+  if s.rotates_at > now() and s.current_collection is not distinct from cur then return; end if;
+  if s.rotates_at is null or s.current_collection is distinct from cur then   -- primera vez, o la actual ya no vale
+    update public.settings set current_collection = cur, rotates_at = now() + make_interval(days => rotation_days) where id;
+    return;
+  end if;
+  select count(*) into total from private.rotating();
+  select x into nxt from private.current_packs(case when total > n then n else least(1, total - 1) end) x limit 1;
+  update public.settings set current_collection = nxt, rotates_at = now() + make_interval(days => rotation_days) where id;
+  if nxt <> cur then
+    select string_agg(k.name, ' y ') into names from private.current_packs() x join public.collections k on k.id = x;
+    perform private.push(array(select id from public.profiles), case when names like '% y %' then 'Sobres nuevos: ' else 'Nuevo sobre: ' end || names,
+      case when s.rotation_days = 1 then 'Solo durante 1 día.' else 'Solo durante ' || s.rotation_days || ' días.' end, '#/sobre');
+  end if;
+end $$;
+
 -- ───────────── Retoques en funciones que ya existían ─────────────
 do $$
 declare p record; d text; f text;
 begin
   for p in select * from (values
     (1, 'private.pool(uuid)', 'where c.status = ''published'' and', 'where c.status = ''published'' and c.market_of is null and'),
+    (19, 'private.pool(uuid)', 'k.id = private.current_pack()', 'k.id in (select private.current_packs())'),
+    (20, 'public.my_state()', 'k.id = private.current_pack()', 'k.id in (select private.current_packs())'),
+    (21, 'public.my_state()', '(select rotates_at from public.settings where current_collection = k.id)', '(select rotates_at from public.settings where k.id in (select private.current_packs()))'),
     (2, 'private.award_complete(uuid)', 'and c.tier < 7', 'and c.tier < 7 and c.market_of is null'),
     (3, 'public.open_pack(uuid)', 'c public.cards;', 'c public.cards; twin public.cards;'),
     (4, 'public.open_pack(uuid)', 'then 3 else 5 end', 'then 5 else 3 end'),
@@ -342,9 +379,11 @@ insert into public.news (title, body) values ('Actualización grande', 'Mercado 
 Las misiones y la recompensa diaria dan para un sobre de colección cada día.
 El sobre general trae 5 cartas y el de colección 3.
 Ya puedes poner tu foto de perfil, proponer varias fotos a la vez y proponer colecciones enteras.
-En el muro puedes tocar las cartas que saca la gente para verlas en grande.');
+La música va cambiando entre tres canciones del Comando.
+En el muro puedes tocar las cartas que saca la gente para verlas en grande.
+Cuando haya 4 colecciones con 10 cartas o más, saldrán dos sobres de colección a la vez.');
 
-revoke all on function private.sync_market(), private.can_avatar(text), private.games_of(date), private.news_cards() from public;
+revoke all on function private.packs_at_once(), private.current_packs(int), private.sync_market(), private.can_avatar(text), private.games_of(date), private.news_cards() from public;
 grant execute on function private.can_avatar(text) to authenticated;
 revoke all on function public.set_avatar(text), public.avatars(), public.suggest_photos(text[], text, text, uuid, text), public.resolve_idea(uuid, boolean),
   public.get_news(), public.post_news(text, text, boolean), public.hide_news(bigint) from public, anon, authenticated;
