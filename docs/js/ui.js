@@ -28,6 +28,7 @@ const I = {
   game: '<path d="M7.500 7h9A5.500 5.500 0 0122 12.500c0 3.500-1 5.500-2.800 5.500-1.700 0-2.200-2.500-3.700-2.500h-7C7 15.500 6.500 18 4.800 18 3 18 2 16 2 12.500A5.500 5.500 0 017.500 7zM7 10v4M5 12h4M15.500 11h.01M18 13h.01"/>',
   crown2: '<path d="M4 18L3 8l5 4 4-7 4 7 5-4-1 10z"/>',
   swap: '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>',
+  music: '<path d="M9 18V6l11-2v12M9 18a2.700 2.700 0 11-5.400 0 2.700 2.700 0 015.400 0zM20 16a2.700 2.700 0 11-5.400 0 2.700 2.700 0 015.400 0z"/>',
   sound: '<path d="M4 9.5v5h3.500L12 19V5L7.500 9.500zM15.500 9a4 4 0 010 6M18 6.500a8 8 0 010 11"/>',
   dust: '<path d="M12 2l2.200 7.800L22 12l-7.800 2.200L12 22l-2.200-7.800L2 12l7.800-2.200z"/>',
   check: '<path d="M4 12.500l5.500 5.500L20 6.500"/>', plus: '<path d="M12 5v14M5 12h14"/>',
@@ -121,4 +122,4 @@ export async function shareText(text, url) {
 }
 
 // ── Sonido (sintetizado, sin archivos) ──
-export { sound } from "./sound.js";
+export { sound, music, autoplay } from "./sound.js";

@@ -2,7 +2,7 @@
 import { rpc, photo } from "./api.js";
 import { FX_COLOR } from "./fx.js";
 import { tilt } from "./tilt.js";
-import { $, $$, esc, fmt, icon, cardHTML, backHTML, label, packArt, loadPhotos, toast, wait, calm, sound } from "./ui.js";
+import { $, $$, esc, fmt, icon, cardHTML, backHTML, label, packArt, loadPhotos, toast, wait, calm, sound, music } from "./ui.js";
 
 const SEAM = 8.4; // % de altura donde acaba el cierre del sobre
 const COLORS = { 1: "#dfe4ea", 2: "#3ddc7f", 3: "#4a9bff", 4: "#b56bff", 5: "#ffcf57", 6: "#ff3b3b", 7: "#ff7ae0" };
@@ -153,7 +153,7 @@ async function cinema(pack, request, rarities, done, back) {
   torn.animate([{ transform: torn.style.transform, opacity: 1 }, { transform: `translate(${60}%, -90%) rotate(140deg)`, opacity: 0 }], { duration: 560, easing: "cubic-bezier(.2,.7,.4,1)", fill: "forwards" });
   copy.animate([{ transform: "none" }, { transform: `translate(${dx}px, ${dy}px) scale(1.060)` }], { duration: 480, easing: "cubic-bezier(.3,1.300,.5,1)", fill: "forwards" });
   fx.burst(box.left + box.width / 2, box.top + box.height * 0.085, "#d29bff", 60, 0.7); sound.whoosh(0.4);
-  const drone = sound.drone();
+  const drone = sound.drone(); music.fade(0, 0.25); music.ready();
   await beatOr(430);
 
   // 2. Late mientras llega el resultado
@@ -163,7 +163,7 @@ async function cinema(pack, request, rarities, done, back) {
     copy.animate(Array.from({ length: 4 }, () => ({ transform: `${at} translate(${(R() - 0.5) * 3}px, ${(R() - 0.5) * 3}px) scale(1.060)` })), { duration: 130, fill: "forwards" });
   }, 130);
   let result;
-  try { result = await request; } catch (e) { clearInterval(rumble); drone.stop(); el.remove(); return back(e); }
+  try { result = await request; } catch (e) { clearInterval(rumble); drone.stop(); music.fade(1); el.remove(); return back(e); }
   clearInterval(rumble);
 
   // 3. La luz sube de color hasta la mejor carta que lleva dentro
@@ -246,9 +246,9 @@ export function reveal(result, rarities, done, { single = false, title = "Tu sob
     } else { s.classList.add("up"); await wait(quick ? 0 : 210); }
 
     const [x, y] = mid();
-    sound.reveal(c.tier);
+    if (c.tier >= 5 && !single && music.anthem()) sound.boom(0.8); else { sound.reveal(c.tier); if (c.tier >= 5) sound.boom(c.tier / 4); }   // legendaria o mejor: entra el estribillo
     if (c.tier >= 5) {
-      el.classList.add("big"); sound.boom(c.tier / 4); buzz([120, 40, 220]); quake(world, 15, 620);
+      el.classList.add("big"); buzz([120, 40, 220]); quake(world, 15, 620);
       fx.ring(x, y, "#ffffff", 16); setTimeout(() => fx.ring(x, y, color, 12), 130); setTimeout(() => fx.ring(x, y, color, 8), 280);
       fx.burst(x, y, many, 240, 1.500); fx.rain(many);
     } else if (hot === 4) { el.classList.add("mid"); quake(world, 7, 320); buzz(60); fx.ring(x, y, color, 11); fx.burst(x, y, many, 130, 1.150); sound.boom(0.2); }
@@ -300,14 +300,14 @@ export function reveal(result, rarities, done, { single = false, title = "Tu sob
     i = hot; up = false; place(); sound.slide(-0.5); info.innerHTML = `<p class="tip">Toca para girar</p>`; stage.setAttribute("aria-label", "Girar carta");
   };
 
-  function finish() { el.remove(); done?.(); }
+  function finish() { music.hush(0.5); music.fade(1, 0.8); el.remove(); done?.(); }
   function summary() {
     const gained = result.mission, wins = [result.streak_pack && `Racha de ${result.streak} días: +1 sobre extra`, ...(result.completed || []).map((n) => `Has completado ${n}: +3 sobres extra`)].filter(Boolean);
     el.className = "reveal sum"; el.style.removeProperty("--c");
     el.innerHTML = `<h1>${esc(title)}</h1><div class="grid five">${cards.map((c, k) => `<figure style="--d:${k * 110}ms">${cardHTML(c)}<figcaption><b>${esc(c.name)}</b><span class="${c.is_new ? "new" : "dup"}">${c.is_new ? "Nueva" : `Tienes ${c.copies}`}</span></figcaption></figure>`).join("")}</div>
       ${gained ? `<p class="gain">${icon("dust")} +${fmt(gained)} de polvo por la misión diaria</p>` : ""}
       ${wins.map((w) => `<p class="win">${esc(w)}</p>`).join("")}<button class="btn big">Continuar</button>`;
-    if (!quick) cards.forEach((c, k) => setTimeout(() => { sound.slide(k * 0.3 - 0.6); sound.bell([440, 554.4, 659.3, 830.6, 880][k % 5], 0.05, 0.9, 0.05); }, k * 110));
+    if (!quick) cards.forEach((c, k) => setTimeout(() => { sound.slide(k * 0.3 - 0.6); sound.bell([466.2, 587.3, 698.5, 880, 932.3][k % 5], 0.05, 0.9, 0.05); }, k * 110));
     loadPhotos(el); $(".btn", el).onclick = finish; $(".btn", el).focus({ preventScroll: true });
   }
 }

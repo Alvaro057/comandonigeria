@@ -1,7 +1,8 @@
-// Todo el sonido se genera al vuelo: no hay archivos de audio.
+// Los efectos se generan al vuelo. La banda sonora y el estribillo son dos archivos (audio/).
 // Cada voz va a una mezcla común con compresor (nada satura) y, en parte, a una sala con eco.
 let ac, bus, room, hiss;
 const R = Math.random, semi = (f, n) => f * 2 ** (n / 12);
+const SCALE = [0, 0, 3, 5, 7, 10, 12, 15];   // pentatónica de Sol menor: la misma tonalidad que la canción
 
 function boot() {
   ac = new (window.AudioContext || window.webkitAudioContext)();
@@ -89,14 +90,14 @@ export const sound = {
   // ── Tensión y golpe ──
   drone() {
     if (!this.ctx()) return { rise() {}, stop() {} };
-    const t = ac.currentTime, g = ac.createGain(), f = filter("lowpass", 150, 3), o = [[55, "sawtooth"], [55.5, "sawtooth"], [110, "triangle"]].map(([n, type]) => { const x = ac.createOscillator(); x.type = type; x.frequency.value = n; x.connect(f); x.start(); return [x, n]; });
+    const t = ac.currentTime, g = ac.createGain(), f = filter("lowpass", 150, 3), o = [[49, "sawtooth"], [49.5, "sawtooth"], [98, "triangle"]].map(([n, type]) => { const x = ac.createOscillator(); x.type = type; x.frequency.value = n; x.connect(f); x.start(); return [x, n]; });
     g.gain.setValueAtTime(0.0001, t); g.gain.setTargetAtTime(0.07, t, 0.25); f.connect(g); out(g, 0.3);
     return {
-      rise: (k) => { const n = ac.currentTime; o.forEach(([x, b]) => x.frequency.setTargetAtTime(semi(b, k * 2), n, 0.07)); f.frequency.setTargetAtTime(170 * 1.55 ** k, n, 0.08); g.gain.setTargetAtTime(0.07 + k * 0.012, n, 0.08); },
+      rise: (k) => { const n = ac.currentTime; o.forEach(([x, b]) => x.frequency.setTargetAtTime(semi(b, SCALE[k]), n, 0.07)); f.frequency.setTargetAtTime(170 * 1.55 ** k, n, 0.08); g.gain.setTargetAtTime(0.07 + k * 0.012, n, 0.08); },
       stop: (s = 0.03) => { const n = ac.currentTime; g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, s); o.forEach(([x]) => x.stop(n + s * 8 + 0.1)); },
     };
   },
-  step(k) { [0, 7, 12].forEach((n, i) => this.bell(semi(220, k * 2 + n), i * 0.03, 0.7, 0.06 + k * 0.008)); this.sweep(90, 48, 0.2, 0.3); },
+  step(k) { [0, 7, 12].forEach((n, i) => this.bell(semi(196, SCALE[k] + n), i * 0.03, 0.7, 0.06 + k * 0.008)); this.sweep(90, 48, 0.2, 0.3); },
   suck(dur = 0.3) { this.noise(dur, 300, 0.32, { to: 6500, attack: dur * 0.94, send: 0 }); this.sweep(110, 700, dur, 0.1, "triangle"); },
   boom(k = 1) {
     this.sweep(165, 30, 0.75 + k * 0.35, 0.55 + k * 0.15); this.noise(0.03, 3000, 0.4, { type: "highpass", send: 0.4 });
@@ -104,21 +105,21 @@ export const sound = {
   },
   beat() { this.sweep(82, 40, 0.18, 0.6); this.sweep(68, 34, 0.2, 0.42, "sine", 0.16); },
 
-  // ── Revelar ── Las altas resuelven la cadencia que empieza en lead(): Fa, Sol, La
+  // ── Revelar ── En Si bemol; las altas resuelven la cadencia de lead(): Mi bemol, Fa, Si bemol
   lead(dur = 0.85) {
-    this.pad([174.6, 220, 261.6, 349.2], 0, dur * 0.62, 0.24, 1700); this.pad([196, 246.9, 293.7, 392], dur * 0.5, dur * 0.6, 0.32, 2600);
+    this.pad([155.6, 196, 233.1, 311.1], 0, dur * 0.62, 0.24, 1700); this.pad([174.6, 220, 261.6, 349.2], dur * 0.5, dur * 0.6, 0.32, 2600);
     this.noise(dur, 400, 0.3, { to: 7000, attack: dur * 0.95 });
   },
   reveal(tier) {
-    const A = 440, arp = (ns, gap, dur, vol, x) => ns.forEach((n, i) => this.bell(semi(A, n), i * gap, dur, vol, { pan: (i % 2 ? 1 : -1) * Math.min(0.5, i * 0.1), ...x }));
+    const A = 466.2, arp = (ns, gap, dur, vol, x) => ns.forEach((n, i) => this.bell(semi(A, n), i * gap, dur, vol, { pan: (i % 2 ? 1 : -1) * Math.min(0.5, i * 0.1), ...x }));
     if (tier === 1) return arp([0, 7], 0.05, 0.8, 0.15, { bright: 0.8 });
     if (tier === 2) return arp([0, 4, 7], 0.065, 1, 0.16);
     if (tier === 3) return arp([0, 4, 7, 12], 0.065, 1.2, 0.16);
-    if (tier === 4) { this.pad([220, 277.2, 329.6, 415.3], 0, 1.7, 0.16, 2600); return arp([0, 4, 7, 11, 16], 0.07, 1.5, 0.15); }
-    this.pad([110, 220, 277.2, 329.6, 440], 0, 2.8, 0.24, 4200); this.sweep(56, 54, 1.6, 0.35);
+    if (tier === 4) { this.pad([233.1, 293.7, 349.2, 440], 0, 1.7, 0.16, 2600); return arp([0, 4, 7, 11, 16], 0.07, 1.5, 0.15); }
+    this.pad([116.5, 233.1, 293.7, 349.2, 466.2], 0, 2.8, 0.24, 4200); this.sweep(59, 57, 1.6, 0.35);
     arp([0, 4, 7, 12, 16, 19, 24], 0.075, 2.2, 0.1);
-    if (tier >= 6) { this.pad([146.8, 293.7, 370, 440], 0.95, 1.3, 0.15, 3000); this.pad([110, 220, 329.6, 554.4], 1.75, 2.8, 0.2, 4200); this.bell(110, 0, 3, 0.2, { ratio: 1.41, bright: 2 }); }
-    if (tier === 7) for (let i = 0; i < 18; i++) this.bell(semi(880, [0, 4, 7, 11, 14][i % 5] + 12 * ((i / 5) | 0) * 0.5), 0.6 + i * 0.07, 1, 0.035, { pan: R() * 1.6 - 0.8 });
+    if (tier >= 6) { this.pad([155.6, 311.1, 392, 466.2], 0.95, 1.3, 0.15, 3000); this.pad([116.5, 233.1, 349.2, 587.3], 1.75, 2.8, 0.2, 4200); this.bell(116.5, 0, 3, 0.2, { ratio: 1.41, bright: 2 }); }
+    if (tier === 7) for (let i = 0; i < 18; i++) this.bell(semi(932.3, [0, 4, 7, 11, 14][i % 5] + 12 * ((i / 5) | 0) * 0.5), 0.6 + i * 0.07, 1, 0.035, { pan: R() * 1.6 - 0.8 });
   },
   // Un toque propio para cada efecto especial
   effect(name) {
@@ -128,7 +129,46 @@ export const sound = {
     else if (name === "rayo") for (const t of [0.08, 0.16, 0.34]) { this.noise(0.09, 5200, 0.34, { at: t, to: 1100, send: 0.35 }); this.sweep(1700, 90, 0.1, 0.09, "sawtooth", t); }
     else if (name === "glitch") for (let i = 0; i < 8; i++) this.tone([110, 1760, 220, 880, 1320, 165, 2640, 440][i], 0.1 + i * 0.045, 0.035, 0.07, "square");
     else if (name === "oro") { [0, 5, 12, 17].forEach((n, i) => this.bell(semi(1318, n), 0.18 + i * 0.075, 1, 0.055, { ratio: 1.5 })); }
-    else if (name === "galaxia" || name === "cosmos") { this.pad([220, 329.6, 493.9], 0.1, 2, 0.08, 1300); spark(7, 880, 0.03); }
-    else if (name) spark(7, 1046);
+    else if (name === "galaxia" || name === "cosmos") { this.pad([233.1, 349.2, 523.3], 0.1, 2, 0.08, 1300); spark(7, 932.3, 0.03); }
+    else if (name) spark(7, 932.3);
   },
 };
+
+// ── Banda sonora ──
+// El bucle trae medio segundo de más por cada lado, así el relleno que añade el mp3 no se oye al repetir
+const LOOP = [0.5, 59.301814], VOL = 0.34, files = new Map();
+const load = (name) => {
+  if (!files.has(name)) files.set(name, fetch(`audio/${name}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).catch((e) => { files.delete(name); console.error(e); }));
+  return files.get(name);
+};
+let track, fader, level = 1, hit, hitGain;
+export const music = {
+  get on() { try { return localStorage.getItem("nomusic") !== "1"; } catch { return true; } },
+  set on(v) { try { localStorage.setItem("nomusic", v ? "0" : "1"); } catch {} v ? this.play() : this.stop(); },
+  context() { if (!ac) boot(); if (ac.state !== "running" && !document.hidden) ac.resume(); return ac; },
+  async play() {
+    if (!this.on || track) return;
+    this.context(); track = {};
+    const mine = track, buf = await load("loop");
+    if (track !== mine) return;
+    if (!buf) return (track = null);
+    const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; [s.loopStart, s.loopEnd] = LOOP;
+    fader = ac.createGain(); fader.gain.value = 0; s.connect(fader).connect(bus); s.start(0, LOOP[0]); track = s; this.fade(level, 1.2);
+  },
+  stop() { const s = track; track = null; if (s?.stop) { fader.gain.cancelScheduledValues(ac.currentTime); fader.gain.setTargetAtTime(0, ac.currentTime, 0.12); s.stop(ac.currentTime + 0.8); } },
+  // 1 = normal, 0 = callada (mientras se abre un sobre)
+  fade(to, secs = 0.4) { level = to; if (track?.stop) { fader.gain.cancelScheduledValues(ac.currentTime); fader.gain.setTargetAtTime(to * VOL, ac.currentTime, secs); } },
+  async ready() { if (this.on) { this.context(); this.buf = await load("hit"); if (this.buf) { const d = this.buf.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 0.02) i++; this.skip = i / this.buf.sampleRate; } } },
+  // El estribillo cantado. Devuelve false si no se puede y entonces suena la fanfarria
+  anthem() {
+    if (!this.on || !this.buf) return false;
+    this.hush(0.05); hit = ac.createBufferSource(); hitGain = ac.createGain(); hitGain.gain.value = 0.95; hit.buffer = this.buf; hit.connect(hitGain).connect(bus); hit.start(0, this.skip); return true;
+  },
+  hush(secs = 0.5) { if (!hit) return; try { hitGain.gain.setTargetAtTime(0, ac.currentTime, secs); hit.stop(ac.currentTime + secs * 5); } catch {} hit = null; },
+};
+// Los móviles solo dejan sonar tras el primer toque, y al salir de la app se calla
+export function autoplay(allowed) {
+  const go = () => { if (allowed()) music.play(); };
+  addEventListener("pointerup", go); addEventListener("keydown", go);
+  document.addEventListener("visibilitychange", () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
+}

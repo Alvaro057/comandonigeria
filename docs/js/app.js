@@ -1,5 +1,5 @@
 import { sb, rpc, login, join, logout, changePassword } from "./api.js";
-import { $, $$, esc, fmt, icon, logo, crown, cardHTML, colNames, label, packArt, loadPhotos, toast, run, sheet, ask, sound } from "./ui.js";
+import { $, $$, esc, fmt, icon, logo, crown, cardHTML, colNames, label, packArt, loadPhotos, toast, run, sheet, ask, sound, music, autoplay } from "./ui.js";
 import { mountPack, reveal } from "./pack.js";
 import { tilt, needsMotionPermission, askMotion } from "./tilt.js";
 import { canPush, pushOn, enablePush, disablePush, isApp, isIOS } from "./push.js";
@@ -234,7 +234,8 @@ async function profile() {
       ${me.role === "admin" ? `<a href="#/panel">${icon("shield")}Panel de administrador${icon("next")}</a>` : ""}
       </div><h2 class="cap">Ajustes</h2><div class="menu">
       ${isApp() ? "" : `<button data-i>${icon("plus")}Instalar en el móvil${icon("next")}</button>`}
-      <label>${icon("sound")}Sonido<input type="checkbox" role="switch" ${sound.on ? "checked" : ""}></label>
+      <label>${icon("sound")}Efectos de sonido<input type="checkbox" role="switch" data-sfx ${sound.on ? "checked" : ""}></label>
+      <label>${icon("music")}Música<input type="checkbox" role="switch" data-mus ${music.on ? "checked" : ""}></label>
       <label>${icon("bell")}Avisos en el móvil<input type="checkbox" role="switch" data-push></label>
       ${needsMotionPermission() ? `<button data-gyro>${icon("cards")}Brillo al mover el móvil${icon("next")}</button>` : ""}
       <button data-p>${icon("user")}Cambiar contraseña${icon("next")}</button>
@@ -246,9 +247,10 @@ async function profile() {
     await run(null, async () => { if (want) { bell.checked = await enablePush(me.vapid); toast(bell.checked ? "Avisos activados" : "Permite las notificaciones en los ajustes del móvil", !bell.checked); } else { await disablePush(); bell.checked = false; } });
   };
   $("[data-gyro]")?.addEventListener("click", async () => toast((await askMotion().catch(() => false)) ? "Listo. Abre una carta y mueve el móvil" : "No has dado permiso"));
-  $("input[role=switch]").onchange = (e) => { sound.on = e.target.checked; if (sound.on) sound.reveal(3); };
+  $("[data-mus]").onchange = (e) => { music.on = e.target.checked; };
+  $("[data-sfx]").onchange = (e) => { sound.on = e.target.checked; if (sound.on) sound.reveal(3); };
   $("[data-i]")?.addEventListener("click", install);
-  $("[data-o]").onclick = async () => { await disablePush().catch(() => {}); await logout(); me = null; location.hash = "#/"; route(); };
+  $("[data-o]").onclick = async () => { await disablePush().catch(() => {}); await logout(); music.stop(); me = null; location.hash = "#/"; route(); };
   $("[data-p]").onclick = () => {
     const s = sheet(`<h2>Cambiar contraseña</h2><form><input hidden autocomplete="username" value="${esc(me.username)}"><label>Contraseña nueva<input name="pass" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></label><p class="hint">Mínimo 8 caracteres.</p><button class="btn big">Cambiar contraseña</button></form>`);
     $("form", s).onsubmit = (e) => { e.preventDefault(); run($("form button", s), async () => { await changePassword(e.target.pass.value); s.close(); toast("Contraseña cambiada"); }); };
@@ -299,7 +301,8 @@ async function boot() {
   }
   route();
 }
-addEventListener("hashchange", () => { $$("#overlay .sheet").forEach((s) => s.close()); $$("#overlay .reveal, #overlay .play").forEach((s) => s.remove()); route(); });
+autoplay(() => !!me);
+addEventListener("hashchange", () => { music.hush(0.3); music.fade(1); $$("#overlay .sheet").forEach((s) => s.close()); $$("#overlay .reveal, #overlay .play").forEach((s) => s.remove()); route(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && me && !$("#overlay").children.length && !/panel/.test(location.hash)) refresh().then(() => /^#?\/?$/.test(location.hash) && route()).catch(() => {}); });
 app.innerHTML = `<div class="load full"></div>`;
 boot();
