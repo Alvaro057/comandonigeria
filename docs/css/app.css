@@ -384,3 +384,9 @@ textarea { font: inherit; color: inherit; width: 100%; padding: 12px 14px; borde
 .coverpv { display: block; width: min(62%, 38dvh * .667); min-width: 170px; margin: 0 auto; aspect-ratio: 2/3; } [data-f] { display: grid; gap: 8px; } [data-f][hidden] { display: none; }
 .covpick { display: grid; justify-items: center; gap: 10px; } .covpick .btn { width: 100%; } .covpick img { width: 116px; aspect-ratio: 2/3; object-fit: contain; } .covpick .btn, .idea .link { position: relative; } .idea .link { font-size: 16px; justify-self: start; }
 .covrow { display: flex; align-items: center; gap: 14px; } .covrow img { width: 64px; aspect-ratio: 2/3; object-fit: contain; flex: none; } .covrow p { font-size: 15px; } .covbig { display: grid; place-items: center; } .covbig img { width: 170px; aspect-ratio: 2/3; object-fit: contain; }
+
+/* Portada del Mercado Negro */
+.bcover.mn { position: relative; padding: 0; overflow: hidden; background: #020504; } .mncover { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mntitle { filter: drop-shadow(0 0 5px #7dffd8) drop-shadow(0 0 14px #2bbf9d); } .mneyes { filter: drop-shadow(0 0 5px #7dffd8); transform-box: fill-box; transform-origin: center; animation: mnblink 5.500s infinite; } .top .mncard { animation: mnglow 3.200s var(--d) ease-in-out infinite alternate; } .top .mnlamp { transform-origin: 150px 0; animation: mnswing 6s ease-in-out infinite alternate; }
+@keyframes mnblink { 0%, 93%, 100% { transform: none; } 96% { transform: scaleY(.08); } } @keyframes mnglow { from { filter: brightness(.8); } to { filter: brightness(1.350) drop-shadow(0 0 4px #7dffd8aa); } } @keyframes mnswing { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
+@media (prefers-reduced-motion: reduce) { .mneyes, .top .mncard, .top .mnlamp { animation: none; } }

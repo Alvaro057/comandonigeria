@@ -1,5 +1,6 @@
 // El álbum como archivador: tapa, páginas de nueve fundas y vuelta de hoja con el dedo.
-import { $, $$, esc, crown, bondCover, icon, cardHTML, packArt, loadPhotos, calm, sound } from "./ui.js";
+import { marketCover } from "./market.js";
+import { $, $$, esc, bondCover, icon, cardHTML, packArt, loadPhotos, calm, sound } from "./ui.js";
 
 const PER = 9;
 export function binder(host, { col, hue, cards, market, start = 0, onOpen, onPage }) {
@@ -14,7 +15,7 @@ export function binder(host, { col, hue, cards, market, start = 0, onOpen, onPag
   const face = (p, i) => {
     if (!p) return "";
     if (p.cover) return `<div class="bcover art-cover" role="img" aria-label="Tapa de ${esc(col.name)}"><div class="cback">${art()}</div><div class="cart">${art()}</div><i class="vinyl"></i></div>`;
-    if (p.divider) return `<div class="bcover black"><div class="bframe">${crown()}<h2>Mercado Negro</h2><p>Las mismas cartas, en negativo. Salen muy de vez en cuando en cualquier sobre.</p><p>${got(market)} de ${market.length}</p></div></div>`;
+    if (p.divider) return `<div class="bcover black mn">${marketCover(got(market), market.length, col.name)}<i class="vinyl"></i></div>`;
     return `<div class="bpage ${p.dark ? "black" : ""}">${Array.from({ length: PER }, (_, k) => pocket(p.cards[k], k)).join("")}</div>`;
   };
   host.innerHTML = `<div class="binder" style="--k:hsl(${hue ?? 275} 70% 55%)"><div class="spine" aria-hidden="true">${"<i></i>".repeat(4)}</div><div class="leaves"></div></div>
