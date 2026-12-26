@@ -1,6 +1,7 @@
 // Los minijuegos diarios (el fijo, Asedio, está en asedio.js). Todos usan un lienzo de 360 × 640 y 60 pasos por segundo,
 // así van igual en cualquier móvil. Cada uno recibe "k", con lo que comparten.
 import { sound, coverURL } from "./ui.js";
+import { photo } from "./api.js";
 import { asedio } from "./asedio.js";
 
 export const W = 360, H = 640;
@@ -39,6 +40,28 @@ function slab(g, x, y, w, h, n, o) {
   const sh = 330 / ROWS, k = 220 / 180, a = clamp(o * k, 0, 219), b = Math.min(220 - a, w * k); g.save(); rr(g, x, y, w, h, 4); g.clip(); g.fillStyle = "#1a0d2e"; g.fillRect(x, y, w, h); g.drawImage(s, a, 330 - sh * ((n % ROWS) + 1), b, sh, x, y, w, h);
   g.fillStyle = "#ffffff38"; g.fillRect(x, y, w, 2); g.fillStyle = "#0005"; g.fillRect(x, y + h - 3, w, 3); g.restore(); g.strokeStyle = "#ffffff40"; g.lineWidth = 1; rr(g, x, y, w, h, 4); g.stroke();
 }
+// Las cartas del jugador, con su foto y su marco. La elegida es la protagonista.
+let CARDS = [], HERO = null, frames = {};
+const picture = async (u) => { const i = new Image(); i.src = u; await i.decode(); return i; };
+export async function loadCards(list) {
+  const css = getComputedStyle(document.documentElement);
+  const out = await Promise.all(list.map(async (c) => {
+    const have = CARDS.find((x) => x.id === c.id); if (have) return have;
+    try {
+      const u = await photo(c.thumb_path); if (!u) return null; const img = await picture(u);
+      frames[c.tier] ??= picture(css.getPropertyValue(`--frame-${c.tier}`).trim().replace(/^url\(["']?|["']?\)$/g, ""));
+      const fr = await frames[c.tier], k = document.createElement("canvas"); k.width = 180; k.height = 240; const g = k.getContext("2d", { willReadFrequently: true });
+      rr(g, 0, 0, 180, 240, 14); g.fillStyle = "#0b0b0d"; g.fill(); const r = Math.max(158 / img.naturalWidth, 218 / img.naturalHeight), w = img.naturalWidth * r, h = img.naturalHeight * r;
+      g.save(); g.beginPath(); g.rect(11, 11, 158, 218); g.clip(); g.drawImage(img, 90 - w / 2, 120 - h / 2, w, h); g.restore();
+      if (c.market) { const px = g.getImageData(0, 0, 180, 240), d = px.data; for (let i = 0; i < d.length; i += 4) { d[i] = 255 - d[i]; d[i + 1] = 255 - d[i + 1]; d[i + 2] = 255 - d[i + 2]; } g.putImageData(px, 0, 0); }
+      g.drawImage(fr, 0, 0, 180, 240); return { id: c.id, c: k };
+    } catch { return null; }
+  }));
+  CARDS = out.filter(Boolean); return CARDS.length;
+}
+export const setHero = (id) => (HERO = id);
+// Carta del jugador centrada en el origen. Sin número, la protagonista; con número, otra cualquiera de las suyas
+function mine(g, w, h, n) { const c = n === undefined ? CARDS.find((x) => x.id === HERO) || CARDS[0] : CARDS[n % (CARDS.length || 1)]; c ? g.drawImage(c.c, -w / 2, -h / 2, w, h) : cardFront(g, w, h, true); }
 const FOIL = [["#a24bf5", "#5b1fa0"], ["#f0c14a", "#9a6410"], ["#3a8cff", "#0d3f9e"], ["#2bd473", "#0a6a35"], ["#ff4d6a", "#8c0f28"], ["#35c8ff", "#0f6590"]];
 function pack(g, x, y, w, h, i) {                      // sobre tumbado
   if (w < 1) return;
@@ -224,7 +247,7 @@ function salto(k) {
         g.fillStyle = "#fff6d0"; rr(g, x - 9, GY + dip - 1, 18, 4, 2); g.fill(); const s = skin(p.i); if (s) { g.fillStyle = b; g.fillRect(x - p.w / 2 + 1, GY + dip + 6, p.w - 2, p.w * 1.400); g.drawImage(s, x - p.w / 2, GY + dip + 2, p.w, p.w * 1.500); } else if (p.w > 40) crown(g, x, GY + 60 + dip, p.w / 210, "#ffe9a8", null);
       });
       const sq = hold ? 1 - pow * 0.32 : 1 - land * 0.18;
-      g.save(); g.translate(px - cam, GY - 24 * sq - py + (land * 7)); g.rotate(rot); g.scale(2 - sq, sq); g.shadowColor = "#c98bff"; g.shadowBlur = 16; cardFront(g, 35, 47, true); g.restore();
+      g.save(); g.translate(px - cam, GY - 30 * sq - py + (land * 7)); g.rotate(rot); g.scale(2 - sq, sq); g.shadowColor = "#c98bff"; g.shadowBlur = 16; mine(g, 45, 60); g.restore();
       if (hold) { const x = px - cam; g.fillStyle = "#0008"; rr(g, x - 34, GY - 92, 68, 9, 5); g.fill(); g.fillStyle = `hsl(${50 - pow * 50} 95% 62%)`; rr(g, x - 34, GY - 92, 68 * pow, 9, 5); g.fill(); }
       if (!n && !hold && !j) k.hint(g, "Mantén pulsado y suelta", 250);
     },
@@ -270,9 +293,9 @@ function trilero(k) {
       g.fillStyle = "#12331f"; rr(g, 14, 150, W - 28, 340, 26); g.fill(); g.strokeStyle = "#c9973a"; g.lineWidth = 3; g.stroke(); g.strokeStyle = "#ffffff14"; g.lineWidth = 1.500; rr(g, 24, 160, W - 48, 320, 18); g.stroke();
       cards.forEach((c, i) => {
         const s = Math.cos(c.f * Math.PI); g.save(); g.translate(c.x, c.y); g.shadowColor = "#0009"; g.shadowBlur = 12; g.shadowOffsetY = 5; g.scale(Math.max(0.03, Math.abs(s)) * (cards.length > 3 ? 0.94 : 1), cards.length > 3 ? 0.94 : 1);
-        s < 0 ? cardFront(g, CW, CH, i === gold) : cardBack(g, CW, CH); g.restore();
+        s < 0 ? (i === gold ? mine(g, CW, CH) : cardFront(g, CW, CH, false)) : cardBack(g, CW, CH); g.restore();
       });
-      k.hint(g, phase === "show" ? "Fíjate en la dorada" : phase === "mix" ? "No la pierdas de vista" : phase === "pick" ? "¿Dónde está?" : "", 535, true);
+      k.hint(g, phase === "show" ? "Fíjate en tu carta" : phase === "mix" ? "No la pierdas de vista" : phase === "pick" ? "¿Dónde está?" : "", 535, true);
     },
   };
 }
@@ -314,8 +337,8 @@ function carril(k) {
         for (const s of [1, -1]) { g.save(); g.rotate(s * a); g.fillStyle = "#e8edf5"; g.beginPath(); g.moveTo(-5, 4); g.lineTo(0, 40); g.lineTo(5, 4); g.fill(); g.strokeStyle = "#ff4d6a"; g.lineWidth = 6; g.beginPath(); g.arc(0, -17, 9.500, 0, PI2); g.stroke(); g.fillStyle = "#ff4d6a"; g.fillRect(-3, -8, 6, 14); g.restore(); }
         g.fillStyle = "#8b93a1"; g.beginPath(); g.arc(0, 4, 4, 0, PI2); g.fill(); g.restore();
       }
-      if (!dead) { g.save(); g.translate(x, PY); g.rotate((L[lane] - x) * 0.006); g.shadowColor = "#c98bff"; g.shadowBlur = 20; cardFront(g, 48, 64, true); g.restore(); }
-      else for (const s of [-1, 1]) { g.save(); g.translate(x + s * 14, PY + 6); g.rotate(s * 0.35); rr(g, s < 0 ? -30 : 0, -34, 30, 68, 0); g.clip(); cardFront(g, 48, 64, true); g.restore(); }
+      if (!dead) { g.save(); g.translate(x, PY); g.rotate((L[lane] - x) * 0.006); g.shadowColor = "#c98bff"; g.shadowBlur = 20; mine(g, 57, 76); g.restore(); }
+      else for (const s of [-1, 1]) { g.save(); g.translate(x + s * 14, PY + 6); g.rotate(s * 0.35); rr(g, s < 0 ? -36 : 0, -40, 36, 80, 0); g.clip(); mine(g, 57, 76); g.restore(); }
       if (!on) k.hint(g, "Toca para cambiar de carril", 300);
     },
   };
@@ -396,7 +419,7 @@ function eco(k) {
         const x = X0 + (q % 2) * (S + G), y = Y0 + (q >> 1) * (S + G), l = lit[q], z = l * 5, m = g.createRadialGradient(x + S / 2, y + S / 2, 8, x + S / 2, y + S / 2, S * 0.8);
         m.addColorStop(0, l > 0.05 ? "#fff" : b); m.addColorStop(l > 0.05 ? 0.25 : 0.01, l > 0.05 ? a : b); m.addColorStop(1, l > 0.05 ? a : "#0d0818");
         g.shadowColor = a; g.shadowBlur = l * 40; g.fillStyle = b; rr(g, x - z / 2, y - z / 2, S + z, S + z, 24); g.fill(); g.globalAlpha = 0.35 + l * 0.65; g.fillStyle = m; g.fill(); g.globalAlpha = 1; g.shadowBlur = 0; g.strokeStyle = a; g.lineWidth = 3; g.stroke();
-        if (skin(0)) { g.save(); g.translate(x + S / 2, y + S / 2); g.globalAlpha = 0.6 + l * 0.4; packUp(g, 68 + l * 10, q); g.restore(); } else crown(g, x + S / 2, y + S / 2, 0.5 + l * 0.08, l > 0.3 ? "#ffffff" : a, null);
+        if (CARDS.length > 3) { g.save(); g.translate(x + S / 2, y + S / 2); g.globalAlpha = 0.62 + l * 0.38; mine(g, 78 + l * 10, 104 + l * 13, q); g.restore(); } else crown(g, x + S / 2, y + S / 2, 0.5 + l * 0.08, l > 0.3 ? "#ffffff" : a, null);
       });
       if (phase === "play") for (let j = 0; j < seq.length && j < 24; j++) { g.fillStyle = j < at ? "#ffe08a" : "#ffffff2a"; g.beginPath(); g.arc(W / 2 + (j - (Math.min(24, seq.length) - 1) / 2) * 13, Y0 + S * 2 + 44, 4, 0, PI2); g.fill(); }
       k.hint(g, phase === "show" ? "Mira y escucha" : phase === "play" ? "Te toca" : phase === "end" ? "Era esta" : "", 560, true);
@@ -432,7 +455,7 @@ function lluvia(k) {
       lives(g, life); g.fillStyle = "#170d29"; g.fillRect(-200, PY + 30, W + 400, 500); g.fillStyle = "#a24bf5"; g.fillRect(-200, PY + 30, W + 400, 2);
       for (const o of objs) {
         g.save(); g.translate(o.x, o.y); g.rotate(o.kind === "cut" ? 0 : Math.sin(o.a) * 0.4);
-        if (o.kind === "crown") { g.shadowColor = "#ffc94a"; g.shadowBlur = 12; crown(g, 0, 0, 0.4); } else if (o.kind === "card") { g.shadowColor = "#ffe08a"; g.shadowBlur = 18; packUp(g, 38, o.i); }
+        if (o.kind === "crown") { g.shadowColor = "#ffc94a"; g.shadowBlur = 12; crown(g, 0, 0, 0.4); } else if (o.kind === "card") { g.shadowColor = "#ffe08a"; g.shadowBlur = 18; mine(g, 45, 60, o.i); }
         else if (o.kind === "mag") { g.shadowColor = "#5cc8ff"; g.shadowBlur = 18; g.strokeStyle = "#ff4d6a"; g.lineWidth = 11; g.beginPath(); g.arc(0, 0, 13, 0, Math.PI, true); g.stroke(); g.fillStyle = "#ff4d6a"; g.fillRect(-18.500, 0, 11, 9); g.fillRect(7.500, 0, 11, 9); g.fillStyle = "#fff"; g.fillRect(-18.500, 9, 11, 7); g.fillRect(7.500, 9, 11, 7); }
         else scissors(g, t, o.y);
         g.restore();
@@ -501,13 +524,13 @@ export const GAMES = {
   caja: { short: "Caja", name: "Caja fuerte", how: "Toca justo cuando la aguja pase por la marca dorada. Cada acierto cambia el sentido.", make: caja, tint: "#e0a93c" },
   corona: { short: "Corona", name: "Corona voladora", how: "Cada toque hace saltar la corona. Pasa entre las columnas sin rozarlas.", make: corona, tint: "#35a0ff" },
   salto: { short: "Salto", name: "De sobre en sobre", how: "Mantén pulsado para coger fuerza y suelta para saltar. En el centro suma el doble.", make: salto, tint: "#2bd473" },
-  trilero: { short: "Trilero", name: "El trilero", how: "Mira dónde está la carta dorada, síguela mientras se mezcla y tócala.", make: trilero, tint: "#3fae6a" },
+  trilero: { short: "Trilero", name: "El trilero", how: "Mira dónde está tu carta, síguela mientras se mezcla y tócala.", make: trilero, tint: "#3fae6a" },
   carril: { short: "Carril", name: "Cambio de carril", how: "Toca para cambiar de lado. Coge el polvo y esquiva las tijeras.", make: carril, tint: "#ff4d6a" },
   tajo: { short: "Tajo", name: "Rasga sobres", how: "Desliza el dedo para cortar los sobres en el aire. Tres o más de un tajo suman el doble. No toques las bombas.", make: tajo, tint: "#ff7a3c" },
   eco: { short: "Eco", name: "Eco de colores", how: "Mira la secuencia y repítela. Cada ronda tiene un color más y va más rápido.", make: eco, tint: "#3a8cff" },
-  lluvia: { short: "Lluvia", name: "Lluvia de coronas", how: "Arrastra el cofre y coge las coronas. Los sobres valen 3. Esquiva las tijeras.", make: lluvia, tint: "#e0a93c" },
+  lluvia: { short: "Lluvia", name: "Lluvia de coronas", how: "Arrastra el cofre y coge las coronas. Tus cartas valen 3. Esquiva las tijeras.", make: lluvia, tint: "#e0a93c" },
   zigzag: { short: "Filo", name: "Por el filo", how: "La moneda no para. Toca para girar y no te salgas del camino.", make: zigzag, tint: "#2bd473" },
-  asedio: { short: "Asedio", name: "Asedio al Comando", how: "Arrastra el dedo para moverte: las cartas se lanzan solas. Recoge el polvo, sube de nivel y elige mejoras. ¿Cuánto aguantas?", make: (k) => asedio(k, { W, H, R, PI2, clamp, lerp, rr, crown, cardFront, cardBack, dust, scissors, bomb, pack, packUp, note }), tint: "#ff3b5c" },
+  asedio: { short: "Asedio", name: "Asedio al Comando", how: "Arrastra el dedo para moverte: las cartas se lanzan solas. Recoge el polvo, sube de nivel y elige mejoras. ¿Cuánto aguantas?", make: (k) => asedio(k, { W, H, R, PI2, clamp, lerp, rr, crown, cardFront, cardBack, dust, scissors, bomb, pack, packUp, mine, note }), tint: "#ff3b5c" },
 };
 
 // ── Motor ──

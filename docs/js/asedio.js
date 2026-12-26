@@ -8,14 +8,14 @@ const UP = {
   pies: ["Zapatillas nuevas", "Corres más", 4], iman: ["Imán", "Atraes el polvo desde más lejos", 4], vida: ["Una vida más", "Ganas una corona y te curas", 4],
 };
 export function asedio(k, kit) {
-  const { W, H, R, PI2, clamp, lerp, rr, crown, cardFront, dust, scissors, pack, packUp } = kit, CX = W / 2, CY = 330;
+  const { W, H, R, PI2, clamp, lerp, rr, crown, dust, scissors, pack, packUp, mine } = kit, CX = W / 2, CY = 330;
   const lv = Object.fromEntries(Object.keys(UP).map((q) => [q, 0]));
   let mode = "ready", t = 0, px = 0, py = 0, dx = 0, dy = 0, face = 0, stick = null, E = [], S = [], G = [], B = [], zaps = [], rings = [];
   let hp = 4, max = 4, inv = 0, xp = 0, need = 4, level = 1, fire = 0, boss = 60 * 60, bosses = 0, opts = [], pickAt = 0, spin = 0, kills = 0, quiet = 0, banner = null;
   const keys = {}, MAXE = 130;
   const sprite = (w, h, fn) => { const c = document.createElement("canvas"); c.width = w * 3; c.height = h * 3; const g = c.getContext("2d"); g.scale(3, 3); g.translate(w / 2, h / 2); fn(g); return c; };
   const IMG = {
-    card: sprite(20, 26, (g) => cardFront(g, 17, 23, true)), hero: sprite(44, 56, (g) => { g.shadowColor = "#c98bff"; g.shadowBlur = 20; cardFront(g, 34, 45, true); }),
+    card: sprite(20, 26, (g) => mine(g, 19, 25)), throws: Array.from({ length: 6 }, (_, i) => sprite(20, 26, (g) => mine(g, 19, 25, i))), hero: sprite(62, 78, (g) => { g.shadowColor = "#c98bff"; g.shadowBlur = 24; mine(g, 46, 61); }),
     cut: Array.from({ length: 6 }, (_, i) => sprite(56, 90, (g) => scissors(g, (i / 6) * 22, 0, 0.8))),
     big: Array.from({ length: 6 }, (_, i) => sprite(170, 250, (g) => scissors(g, (i / 6) * 22, 0, 2.600))),
     glue: sprite(46, 46, (g) => { g.fillStyle = "#2a8f5c"; g.beginPath(); for (let i = 0; i <= 24; i++) { const a = (i / 24) * PI2, r = 17 + Math.sin(a * 5) * 2.500; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.fill(); g.strokeStyle = "#7dffb8"; g.lineWidth = 2; g.stroke(); g.fillStyle = "#fff"; for (const s of [-6, 6]) { g.beginPath(); g.arc(s, -3, 4.500, 0, PI2); g.fill(); } g.fillStyle = "#06140d"; for (const s of [-5, 7]) { g.beginPath(); g.arc(s, -2, 2, 0, PI2); g.fill(); } g.strokeStyle = "#06140d"; g.beginPath(); g.arc(0, 9, 5, Math.PI, 0); g.stroke(); }),
@@ -79,7 +79,7 @@ export function asedio(k, kit) {
         const n = 1 + lv.mazo, T = near(n);
         if (T.length) {
           fire = 30 * 0.87 ** lv.mano;
-          for (let i = 0; i < n; i++) { const e = T[i % T.length], a = Math.atan2(e.y - py, e.x - px) + (i >= T.length ? (R() - 0.5) * 0.7 : 0); S.push({ x: px, y: py, vx: Math.cos(a) * 6.200, vy: Math.sin(a) * 6.200, a, l: 64, n: 1 + lv.pasa, had: new Set() }); }
+          for (let i = 0; i < n; i++) { const e = T[i % T.length], a = Math.atan2(e.y - py, e.x - px) + (i >= T.length ? (R() - 0.5) * 0.7 : 0); S.push({ x: px, y: py, vx: Math.cos(a) * 6.200, vy: Math.sin(a) * 6.200, a, l: 64, c: (R() * 6) | 0, n: 1 + lv.pasa, had: new Set() }); }
           if (t - quiet > 2) sound.noise(0.05, 2100, 0.06, { to: 4200 });
         } else fire = 8;
       }
@@ -121,11 +121,11 @@ export function asedio(k, kit) {
         if (e.kind === "cut") put(g, IMG.cut[f], x, y, 56, 90, a); else if (e.kind === "big") { put(g, IMG.big[Math.floor(f / 2) * 2], x, y, 170, 250, a); } else if (e.kind === "glue") put(g, IMG.glue, x, y + Math.sin(t / 10 + e.f) * 1.500, 46, 46); else { const z = 0.75 + Math.abs(Math.sin(t / 5 + e.f)) * 0.35; g.save(); g.translate(x, y); g.scale(1, z); put(g, IMG.bat, 0, 0, 40, 30); g.restore(); }
         g.globalAlpha = 1; if (e.kind === "big") { const M = KIND.big.hp * (1 + (bosses - 1) * 0.9); g.fillStyle = "#000a"; rr(g, x - 45, y - 74, 90, 8, 4); g.fill(); g.fillStyle = "#ff4d6a"; rr(g, x - 45, y - 74, 90 * clamp(e.hp / M, 0.03, 1), 8, 4); g.fill(); }
       }
-      for (const q of S) put(g, IMG.card, X(q.x), Y(q.y), 20, 26, q.a);
+      for (const q of S) put(g, IMG.throws[q.c], X(q.x), Y(q.y), 24, 31, q.a);
       for (let i = 0; i < lv.guarda; i++) { const a = spin + (i / lv.guarda) * PI2; put(g, IMG.crown, CX + Math.cos(a) * 66, CY + Math.sin(a) * 66, 34, 26); }
       for (const z of zaps) { const x = X(z.x), y = Y(z.y); g.globalAlpha = z.l; g.strokeStyle = "#dff4ff"; g.lineWidth = 3.500 * z.l; g.beginPath(); g.moveTo(x + 20, y - 420); for (let i = 1; i < 8; i++) g.lineTo(x + Math.sin(z.s + i * 9) * 17, y - 420 + i * 52); g.lineTo(x, y); g.stroke(); g.globalAlpha = 1; }
       for (const r of rings) { g.globalAlpha = r.l; g.strokeStyle = r.c; g.lineWidth = 5 * r.l; g.beginPath(); g.arc(X(r.x), Y(r.y), r.r * (1.100 - r.l * 0.6), 0, PI2); g.stroke(); g.globalAlpha = 1; }
-      if (mode !== "dead" && !(inv && t % 8 < 4)) put(g, IMG.hero, CX, CY + Math.sin(t / 8) * 1.500, 44, 56, face);
+      if (mode !== "dead" && !(inv && t % 8 < 4)) put(g, IMG.hero, CX, CY + Math.sin(t / 8) * 1.500, 62, 78, face);
       if (stick && mode === "play") { g.strokeStyle = "#ffffff30"; g.lineWidth = 2; g.beginPath(); g.arc(stick.x, stick.y, 44, 0, PI2); g.stroke(); g.fillStyle = "#ffffff38"; g.beginPath(); g.arc(clamp(stick.cx, stick.x - 44, stick.x + 44), clamp(stick.cy, stick.y - 44, stick.y + 44), 19, 0, PI2); g.fill(); }
 
       // Marcador: vida, tiempo, nivel

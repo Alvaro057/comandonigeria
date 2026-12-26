@@ -1,7 +1,7 @@
 // Sala de juegos: portada del día, ranking, récords y la pantalla de partida.
 import { rpc } from "./api.js";
-import { $, $$, esc, fmt, icon, ava, loadPhotos, toast, colHue } from "./ui.js";
-import { GAMES, play, cover, loadSkins } from "./games.js";
+import { $, $$, esc, fmt, icon, ava, loadPhotos, toast, colHue, cardHTML } from "./ui.js";
+import { GAMES, play, cover, loadSkins, loadCards, setHero } from "./games.js";
 
 const left = (d) => { const s = Math.max(0, (new Date(d) - Date.now()) / 1000); if (s > 172800) return `${Math.floor(s / 86400)} días`; return `${Math.floor(s / 3600)} h ${String(Math.floor((s % 3600) / 60)).padStart(2, "0")} min`; };
 const pts = (n) => `${fmt(n)} ${n === 1 ? "punto" : "puntos"}`;
@@ -14,9 +14,17 @@ export async function homeCard(el) {
   el.classList.remove("wait"); el.classList.add("three");
 }
 
-let shown = null;
+let shown = null, deck = [], hero = null;   // deck = tus mejores cartas; hero = con la que juegas
+try { hero = localStorage.getItem("micarta"); } catch {}
+const STARS = new Set(["asedio", "carril", "salto", "trilero"]);
+const rank = (c) => (c.market ? Math.max(5, c.tier) + 0.5 : c.tier);
+async function myDeck() {
+  const own = (await rpc("album")).filter((c) => c.owned).sort((a, b) => rank(b) - rank(a) || a.number - b.number), pick = own.find((c) => c.id === hero);
+  deck = own.slice(0, 14); if (pick && !deck.includes(pick)) deck.push(pick); if (!pick) hero = deck[0]?.id; setHero(hero); await loadCards(deck);
+}
 export async function arcade(app, me, { head, refresh, route }) {
   app.innerHTML = `${head("Juegos")}<div class="load"></div>`;
+  const ready = myDeck().catch(console.error);
   // Los sobres de los juegos son los del grupo
   loadSkins([{ cover: me.general_cover, hue: null }, ...me.collections.filter((c) => !c.base && !c.secret && c.cover_path).map((c) => ({ cover: c.cover_path, hue: colHue.get(c.id) ?? null }))].filter((p) => p.cover)).catch(console.error);
   const s = await rpc("games_state"), fixed = s.always || []; if (![...fixed, ...s.games].includes(shown)) shown = fixed[0] || s.games[0];
@@ -37,21 +45,27 @@ export async function arcade(app, me, { head, refresh, route }) {
     loadPhotos($(".rank")); $$("[data-k]").forEach((b) => (b.onclick = () => { shown = b.dataset.k; paint(); }));
   };
   paint();
-  $$("[data-g]").forEach((b) => (b.onclick = () => { shown = b.dataset.g; session(b.dataset.g, { refresh, route, fixed: fixed.includes(b.dataset.g) }); }));
+  $$("[data-g]").forEach((b) => (b.onclick = () => { shown = b.dataset.g; session(b.dataset.g, { refresh, route, fixed: fixed.includes(b.dataset.g), ready }); }));
 }
 
-function session(key, { refresh, route, fixed }) {
+function session(key, { refresh, route, fixed, ready }) {
   const g = GAMES[key], el = document.createElement("div"), from = document.activeElement;
   el.className = "play"; el.dataset.game = key; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", g.name);
   $("#overlay").append(el); let run, engine, dirty = false;
   const close = async () => { engine?.stop(); el.remove(); if (dirty) await refresh().catch(() => {}); from?.focus?.(); route(); };
 
   function intro() {
-    el.innerHTML = `<div class="gm"><div class="gm-art">${cover(key)}</div><h1>${g.name}</h1><p>${g.how}</p><p class="gm-tag">${fixed ? "Da polvo y cuenta para el ranking de la semana" : "Da polvo y cuenta para el ranking de hoy"}</p><button class="btn big" data-go>${icon("play")} Empezar</button><button class="link" data-x>Volver</button></div>`;
+    el.innerHTML = `<div class="gm"><div class="gm-art">${cover(key)}</div><h1>${g.name}</h1><p>${g.how}</p><p class="gm-tag">${fixed ? "Da polvo y cuenta para el ranking de la semana" : "Da polvo y cuenta para el ranking de hoy"}</p>${STARS.has(key) ? `<div class="heropick" hidden></div>` : ""}<button class="btn big" data-go>${icon("play")} Empezar</button><button class="link" data-x>Volver</button></div>`;
     $("[data-go]", el).onclick = start; $("[data-x]", el).onclick = close; $("[data-go]", el).focus({ preventScroll: true });
+    ready.then(() => {
+      const h = $(".heropick", el); if (!h || deck.length < 2) return;
+      h.innerHTML = `<p>Juegas con</p><div role="group" aria-label="Elige tu carta">${deck.map((c) => `<button data-h="${c.id}" aria-label="${esc(c.name)}" aria-pressed="${c.id === hero}">${cardHTML(c)}</button>`).join("")}</div>`; h.hidden = false; loadPhotos(h);
+      $$("[data-h]", h).forEach((b) => (b.onclick = () => { hero = b.dataset.h; setHero(hero); try { localStorage.setItem("micarta", hero); } catch {} $$("[data-h]", h).forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
+      $('[aria-pressed="true"]', h)?.scrollIntoView({ block: "nearest", inline: "center" });
+    });
   }
-  function start() {
-    engine?.stop();
+  async function start() {
+    engine?.stop(); await Promise.race([ready, new Promise((r) => setTimeout(r, 1500))]);
     // Sin conexión se puede jugar igual, pero no se guarda
     run = rpc("start_game", { p_game: key }).catch(() => null);
     el.innerHTML = `<canvas tabindex="0" aria-label="${g.name}"></canvas><div class="hud"><b data-s>0</b></div><button class="x" data-x aria-label="Salir del juego">${icon("close")}</button>`;
