@@ -1,4 +1,5 @@
 import { photo } from "./api.js";
+import { FX, startFx } from "./fx.js";
 
 export const $ = (s, el = document) => el.querySelector(s);
 export const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -17,6 +18,8 @@ const I = {
   ticket: '<path d="M3 6h18v4a2 2 0 000 4v4H3v-4a2 2 0 000-4z"/><path d="M12 9.500v5M9.500 12h5"/>',
   target: '<circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="4"/><path d="M11 13l8-8M17 3v4h4"/>',
   back: '<path d="M15 4l-8 8 8 8"/>', next: '<path d="M9 5l7 7-7 7"/>', close: '<path d="M5 5l14 14M19 5L5 19"/>',
+  swap: '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>',
+  sound: '<path d="M4 9.5v5h3.500L12 19V5L7.500 9.500zM15.500 9a4 4 0 010 6M18 6.500a8 8 0 010 11"/>',
   dust: '<path d="M12 2l2.200 7.800L22 12l-7.800 2.200L12 22l-2.200-7.800L2 12l7.800-2.200z"/>',
   check: '<path d="M4 12.500l5.500 5.500L20 6.500"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   share: '<path d="M12 15V3M8 6.500L12 3l4 3.500M6 11H4v10h16V11h-2"/>',
@@ -56,24 +59,25 @@ for (const t in METAL) document.documentElement.style.setProperty(`--frame-${t}`
 const SIL = `<svg class="sil" viewBox="0 0 300 400" aria-hidden="true"><path d="M150 92c36 0 60 28 60 66 0 28-11 51-28 64v22c0 10 8 15 22 20 44 16 68 42 72 136H24c4-94 28-120 72-136 14-5 22-10 22-20v-22c-17-13-28-36-28-64 0-38 24-66 60-66z"/></svg>`;
 export function cardHTML(c, { full = false } = {}) {
   const has = c.owned !== false;
-  return `<div class="card t${c.tier} ${has ? "" : "missing"}"><div class="ph">${has
-    ? `<img alt="${esc(c.name)}" data-photo="${esc(full ? c.photo_path : c.thumb_path)}">`
-    : SIL}</div>${has && c.tier >= 5 ? '<i class="holo"></i>' : ""}<i class="fr"></i>${has && c.tier >= 4 ? '<i class="sheen"></i>' : ""}</div>`;
+  return `<div class="card t${c.tier} ${has ? "" : "missing"} ${has && c.effect ? `fx-${c.effect}` : ""} ${full ? "live" : ""}"><div class="ph">${has
+    ? `<img alt="${esc(c.name)}" data-photo="${esc(full ? c.photo_path : c.thumb_path)}">${c.effect ? `<canvas class="fx" data-fx="${c.effect}"></canvas>` : ""}`
+    : SIL}</div>${has && c.tier >= 5 && !c.effect ? '<i class="holo"></i>' : ""}<i class="fr"></i>${has && c.tier >= 4 ? '<i class="sheen"></i>' : ""}</div>`;
 }
+export const label = (c, rarity) => `<p class="rar t${c.tier}">${esc(rarity)}</p>${c.effect ? `<p class="fxn">${FX[c.effect]}</p>` : ""}`;
 export const backHTML = () => `<div class="card back t4"><div class="ph">${crown()}</div><i class="fr"></i></div>`;
 
 // Carga las fotos solo cuando están a punto de verse
 const io = new IntersectionObserver((es) => es.forEach((e) => {
   if (!e.isIntersecting) return;
   io.unobserve(e.target);
-  setPhoto(e.target);
+  e.target.dataset.fx ? startFx(e.target, !!e.target.closest(".live")) : setPhoto(e.target);
 }), { rootMargin: "300px" });
 async function setPhoto(img) {
   const u = await photo(img.dataset.photo);
   if (u) { img.onload = () => img.classList.add("on"); img.src = u; }
   else img.closest(".card,.pack,.banner")?.classList.add("nophoto");
 }
-export const loadPhotos = (el) => $$("img[data-photo]:not([src])", el).forEach((i) => io.observe(i));
+export const loadPhotos = (el) => $$("img[data-photo]:not([src]), canvas[data-fx]:not([width])", el).forEach((i) => io.observe(i));
 
 // ── Sobre ──
 export function packArt(cover, title) {
@@ -82,7 +86,7 @@ export function packArt(cover, title) {
   return `<svg class="art" viewBox="0 0 1024 1536" aria-hidden="true"><defs><linearGradient id="pb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b1a80"/><stop offset=".3" stop-color="#150b24"/><stop offset=".7" stop-color="#0d0817"/><stop offset="1" stop-color="#5a2199"/></linearGradient><linearGradient id="pt" x1="0" x2="1"><stop offset="0" stop-color="#2a0f49"/><stop offset=".5" stop-color="#d59bff"/><stop offset="1" stop-color="#2a0f49"/></linearGradient></defs>
   <path d="M90 28H934V122C905 190 908 300 908 460V1150C908 1290 912 1360 938 1420V1510H78V1420C112 1360 116 1290 116 1150V460C116 300 118 190 90 122Z" fill="url(#pb)" stroke="#b267ff" stroke-width="5"/>
   <g clip-path="inset(0)">${teeth(28)}${teeth(1420)}</g><path d="M90 124H934M78 1418H938" stroke="#c98bff" stroke-width="4"/>
-  <g stroke="#b45cff" stroke-width="4" opacity=".8"><path d="M116 300L470 128M116 830L908 400M116 1080L908 690M116 1300L908 1000"/></g>
+  <g stroke="#b45cff" stroke-width="4" opacity=".28"><path d="M116 300L470 128M116 830L908 400M116 1080L908 690M116 1300L908 1000"/></g>
   <g transform="translate(402 500)scale(2.200)"><path d="${CROWN}" fill="none" stroke="#e0b95c" stroke-width="4"/></g>
   <g text-anchor="middle" font-family="Marcellus" fill="#fff"><text x="512" y="760" font-size="64" letter-spacing="12">COMANDO</text><text x="512" y="870" font-size="112" letter-spacing="6">NIGERIA</text><text x="512" y="940" font-size="48" letter-spacing="10" fill="#e0b95c">TCG</text><text x="512" y="1340" font-size="42" letter-spacing="4" fill="#e9dcff">${esc(title)}</text></g></svg>`;
 }

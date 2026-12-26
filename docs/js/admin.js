@@ -1,5 +1,6 @@
 // Panel de administrador: fotos, colecciones, gente y códigos.
 import { sb, table, rpc, upload, removeFiles, resetPassword, removeMember } from "./api.js";
+import { FX } from "./fx.js";
 import { $, $$, esc, fmt, icon, cardHTML, packArt, loadPhotos, toast, run, sheet, ask, shareText } from "./ui.js";
 
 const W = 900, H = 1200;
@@ -7,7 +8,7 @@ let tab = "fotos", state = "all", queue = [];
 const last = { tier: 1, col: null };
 
 export default async function panel(app, me, { refresh, route, head }) {
-  let cols, cards;
+  let cols, cards, me2 = me;
   const rar = (t) => me.rarities.find((r) => r.tier === t);
   const load = async () => {
     [cols, cards] = await Promise.all([
@@ -15,9 +16,10 @@ export default async function panel(app, me, { refresh, route, head }) {
       table(sb.from("cards").select("*, who:profiles!cards_withdrawn_by_fkey(display_name)").order("number", { ascending: false }).limit(1000))]);
     if (!cols.some((c) => c.id === last.col)) last.col = cols[0]?.id;
   };
-  const again = async () => { await Promise.all([load(), refresh()]); paint(); };
+  const again = async () => { [, me2] = await Promise.all([load(), refresh()]); paint(); };
   const rarOpts = (t) => me.rarities.map((r) => `<option value="${r.tier}" ${r.tier === t ? "selected" : ""}>${esc(r.name)}</option>`).join("");
   const colOpts = (id) => cols.map((c) => `<option value="${c.id}" ${c.id === id ? "selected" : ""}>${esc(c.name)}</option>`).join("");
+  const fxOpts = (f) => `<option value="">Ninguno</option>` + Object.entries(FX).map(([k, n]) => `<option value="${k}" ${k === f ? "selected" : ""}>${n}</option>`).join("");
   const tabs = { fotos, colecciones, gente, codigos };
   const names = { fotos: "Fotos", colecciones: "Colecciones", gente: "Gente", codigos: "Códigos" };
 
@@ -57,7 +59,7 @@ export default async function panel(app, me, { refresh, route, head }) {
         const bmp = await createImageBitmap(f), k = Math.min(1, 2200 / Math.max(bmp.width, bmp.height));
         const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
         c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
-        queue.push({ src: c, zoom: 1, x: 0.5, y: 0.4, name: "", tier: last.tier, col: last.col });
+        queue.push({ src: c, zoom: 1, x: 0.5, y: 0.4, name: "", tier: last.tier, col: last.col, fx: "" });
       } catch { bad++; }
     }
     if (bad) toast(`${bad === 1 ? "Una foto no se ha podido leer" : `${bad} fotos no se han podido leer`}. Prueba en JPG o PNG.`, true);
@@ -77,15 +79,22 @@ export default async function panel(app, me, { refresh, route, head }) {
       ${queue.map((q, i) => `<div class="draft" data-i="${i}"><div class="card t${q.tier}"><div class="ph"><canvas></canvas></div><i class="fr"></i></div><div class="f">
         <label>Nombre<input data-n maxlength="40" value="${esc(q.name)}" autocomplete="off"></label>
         <label>Rareza<select data-r>${rarOpts(q.tier)}</select></label>
+        <label>Efecto especial<select data-e>${fxOpts(q.fx)}</select></label>
         <label>Colección<select data-c>${colOpts(q.col)}</select></label>
         <label>Zoom<input data-z type="range" min="1" max="3" step="0.02" value="${q.zoom}"></label>
         <button class="link" data-x>Quitar</button></div></div>`).join("")}
       <div class="row"><button class="btn line" data-save="draft">Guardar borrador</button><button class="btn" data-save="published">Publicar</button></div>`;
     $$(".draft", el).forEach((d) => {
       const q = queue[+d.dataset.i], cv = $("canvas", d), draw = () => drawCrop(q, cv, 360, 480);
-      draw();
+      const fx = () => {
+        const card = $(".card", d); $(".fx", card)?.remove();
+        card.className = `card live t${q.tier} ${q.fx ? `fx-${q.fx}` : ""}`;
+        if (q.fx) { cv.insertAdjacentHTML("afterend", `<canvas class="fx" data-fx="${q.fx}"></canvas>`); loadPhotos(card); }
+      };
+      draw(); fx();
+      $("[data-e]", d).onchange = (e) => { q.fx = e.target.value; fx(); };
       $("[data-n]", d).oninput = (e) => (q.name = e.target.value);
-      $("[data-r]", d).onchange = (e) => { last.tier = q.tier = +e.target.value; $(".card", d).className = `card t${q.tier}`; };
+      $("[data-r]", d).onchange = (e) => { last.tier = q.tier = +e.target.value; fx(); };
       $("[data-c]", d).onchange = (e) => (last.col = q.col = e.target.value);
       $("[data-z]", d).oninput = (e) => { q.zoom = +e.target.value; draw(); };
       $("[data-x]", d).onclick = () => { queue.splice(queue.indexOf(q), 1); paintQueue(); };
@@ -114,7 +123,7 @@ export default async function panel(app, me, { refresh, route, head }) {
           const q = queue[0], id = crypto.randomUUID(), photo_path = `cartas/${id}.jpg`, thumb_path = `cartas/${id}_m.jpg`;
           btn.textContent = `Subiendo ${done + 1} de ${done + queue.length}`;
           await Promise.all([upload(photo_path, await blob(q, W, H, 0.86)), upload(thumb_path, await blob(q, 360, 480, 0.8))]);
-          try { await table(sb.from("cards").insert({ collection_id: q.col, tier: q.tier, name: q.name.trim(), photo_path, thumb_path, status })); }
+          try { await table(sb.from("cards").insert({ collection_id: q.col, tier: q.tier, effect: q.fx || null, name: q.name.trim(), photo_path, thumb_path, status })); }
           catch (e) { await removeFiles([photo_path, thumb_path]).catch(() => {}); throw e; }
           queue.shift(); done++;
         }
@@ -126,10 +135,10 @@ export default async function panel(app, me, { refresh, route, head }) {
   function edit(c) {
     const s = sheet(`<div class="tilt">${cardHTML(c, { full: true })}</div>
       ${c.withdrawn_by ? `<p class="alert">${icon("shield")} La retiró ${esc(c.who?.display_name || "alguien")}. Háblalo antes de volver a publicarla.</p>` : ""}
-      <form><label>Nombre<input name="nm" maxlength="40" value="${esc(c.name)}" required></label><label>Rareza<select name="tier">${rarOpts(c.tier)}</select></label><label>Colección<select name="col">${colOpts(c.collection_id)}</select></label><button class="btn big">Guardar cambios</button></form>
+      <form><label>Nombre<input name="nm" maxlength="40" value="${esc(c.name)}" required></label><label>Rareza<select name="tier">${rarOpts(c.tier)}</select></label><label>Efecto especial<select name="fx">${fxOpts(c.effect)}</select></label><label>Colección<select name="col">${colOpts(c.collection_id)}</select></label><button class="btn big">Guardar cambios</button></form>
       <div class="row">${c.status === "published" ? `<button class="btn line" data-st="withdrawn">Retirar</button>` : `<button class="btn line" data-st="published">Publicar</button>`}<button class="btn danger" data-del>Eliminar</button></div>`, { cls: "detail" });
     const upd = (v) => table(sb.from("cards").update(v).eq("id", c.id));
-    $("form", s).onsubmit = (e) => { e.preventDefault(); const f = e.target; run($("form .btn", s), async () => { await upd({ name: f.nm.value.trim(), tier: +f.tier.value, collection_id: f.col.value }); s.close(); toast("Cambios guardados"); await again(); }); };
+    $("form", s).onsubmit = (e) => { e.preventDefault(); const f = e.target; run($("form .btn", s), async () => { await upd({ name: f.nm.value.trim(), tier: +f.tier.value, effect: f.fx.value || null, collection_id: f.col.value }); s.close(); toast("Cambios guardados"); await again(); }); };
     $("[data-st]", s).onclick = (e) => run(e.target, async () => { const st = e.target.dataset.st; await upd({ status: st, withdrawn_by: null }); s.close(); toast(st === "published" ? "Publicada" : "Retirada de sobres y álbumes"); await again(); });
     $("[data-del]", s).onclick = async (e) => {
       if (!(await ask("¿Eliminar esta foto?", "Se borra para siempre, también de los álbumes de quien la tenga.", "Eliminar", true))) return;
@@ -138,12 +147,23 @@ export default async function panel(app, me, { refresh, route, head }) {
   }
 
   // ── Colecciones ──
+  async function changeCover(file, old, set) {
+    toast("Subiendo diseño");
+    const bmp = await createImageBitmap(file), c = document.createElement("canvas"), w = 800, h = 1200, r = Math.min(w / bmp.width, h / bmp.height);
+    c.width = w; c.height = h; c.getContext("2d").drawImage(bmp, (w - bmp.width * r) / 2, (h - bmp.height * r) / 2, bmp.width * r, bmp.height * r);
+    const b = await new Promise((ok) => c.toBlob(ok, "image/webp", 0.88)), path = `sobres/${crypto.randomUUID()}`;
+    await upload(path, b); await set(path);
+    if (old) await removeFiles([old]);
+    toast("Diseño del sobre cambiado");
+  }
   function colecciones(el) {
-    el.innerHTML = `<form class="inline"><label>Colección nueva<input name="nm" maxlength="40" required autocomplete="off"></label><button class="btn">Crear</button></form>
+    el.innerHTML = `<div class="colrow" data-g><div class="pk">${packArt(me2.general_cover, "Sobre del Comando")}</div><div><h3>Sobre del Comando</h3><p>El gratis de cada día. Lleva cartas de todas las colecciones.</p><div class="acts"><label class="link">Diseño del sobre<input type="file" accept="image/*"></label></div></div></div>
+      <form class="inline"><label>Colección nueva<input name="nm" maxlength="40" required autocomplete="off"></label><button class="btn">Crear</button></form>
       ${cols.map((k) => `<div class="colrow" data-k="${k.id}"><div class="pk">${packArt(k.cover_path, k.name)}</div><div><h3>${esc(k.name)}</h3><p>${cards.filter((c) => c.collection_id === k.id && c.status === "published").length} publicadas${k.active ? "" : ", oculta"}</p>
         <div class="acts"><button class="link" data-a="name">Cambiar nombre</button><label class="link">Diseño del sobre<input type="file" accept="image/*"></label><button class="link" data-a="hide">${k.active ? "Ocultar" : "Mostrar"}</button>${cards.some((c) => c.collection_id === k.id) ? "" : `<button class="link" data-a="del">Eliminar</button>`}</div></div></div>`).join("")}
-      <p class="hint">El diseño del sobre queda mejor en vertical (2:3) y con fondo transparente. Al ocultar una colección, sus cartas dejan de verse en sobres y álbumes.</p>`;
+      <p class="hint">El diseño del sobre queda mejor en vertical (2:3) y con fondo transparente. Los sobres temáticos aparecen cuando hay dos colecciones con cartas publicadas y se abren con sobres extra. Al ocultar una colección, sus cartas dejan de verse en sobres y álbumes.</p>`;
     loadPhotos(el);
+    $("[data-g] input", el).onchange = (e) => e.target.files[0] && run(null, () => changeCover(e.target.files[0], me2.general_cover, async (p) => { await table(sb.from("settings").update({ general_cover: p }).eq("id", true)); await again(); }));
     $("form", el).onsubmit = (e) => { e.preventDefault(); run($("form button", el), async () => { await table(sb.from("collections").insert({ name: e.target.nm.value.trim() })); await again(); toast("Colección creada"); }); };
     $$("[data-k]", el).forEach((d) => {
       const k = cols.find((x) => x.id === d.dataset.k), upd = async (v) => { await table(sb.from("collections").update(v).eq("id", k.id)); await again(); };
@@ -153,15 +173,7 @@ export default async function panel(app, me, { refresh, route, head }) {
       };
       $('[data-a="hide"]', d).onclick = (e) => run(e.target, () => upd({ active: !k.active }));
       $('[data-a="del"]', d)?.addEventListener("click", (e) => run(e.target, async () => { await table(sb.from("collections").delete().eq("id", k.id)); if (k.cover_path) await removeFiles([k.cover_path]); await again(); }));
-      $("input[type=file]", d).onchange = (e) => e.target.files[0] && run(null, async () => {
-        toast("Subiendo diseño");
-        const bmp = await createImageBitmap(e.target.files[0]), c = document.createElement("canvas"), w = 800, h = 1200, r = Math.min(w / bmp.width, h / bmp.height);
-        c.width = w; c.height = h; c.getContext("2d").drawImage(bmp, (w - bmp.width * r) / 2, (h - bmp.height * r) / 2, bmp.width * r, bmp.height * r);
-        const b = await new Promise((ok) => c.toBlob(ok, "image/webp", 0.88)), path = `sobres/${crypto.randomUUID()}`;
-        await upload(path, b); await upd({ cover_path: path });
-        if (k.cover_path) await removeFiles([k.cover_path]);
-        toast("Diseño del sobre cambiado");
-      });
+      $("input[type=file]", d).onchange = (e) => e.target.files[0] && run(null, () => changeCover(e.target.files[0], k.cover_path, (p) => upd({ cover_path: p })));
     });
   }
 

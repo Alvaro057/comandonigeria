@@ -1,6 +1,7 @@
 // Apertura: rasgar el sobre con el dedo y girar las cartas una a una.
 import { rpc, photo } from "./api.js";
-import { $, $$, esc, fmt, icon, cardHTML, backHTML, packArt, loadPhotos, toast, wait, calm, sound } from "./ui.js";
+import { FX_COLOR } from "./fx.js";
+import { $, $$, esc, fmt, icon, cardHTML, backHTML, label, packArt, loadPhotos, toast, wait, calm, sound } from "./ui.js";
 
 const SEAM = 8.4; // % de altura donde acaba el cierre del sobre
 const COLORS = { 1: "#dfe4ea", 2: "#3ddc7f", 3: "#4a9bff", 4: "#b56bff", 5: "#ffcf57", 6: "#ff3b3b", 7: "#ff7ae0" };
@@ -13,7 +14,7 @@ export function mountPack(host, col, { ready, onOpened, rarities }) {
     const y = SEAM; return [...pts, [p, y]];
   };
   const poly = (pts) => `polygon(${pts.map(([x, y]) => `${x}% ${y}%`).join(",")})`;
-  const art = packArt(col.cover_path, col.name);
+  const art = packArt(col.cover, col.name);
   host.innerHTML = `<div class="pack ${ready ? "" : "spent"}"><div class="glow"></div>
     <div class="lay body">${art}</div><div class="lay rest">${art}</div><div class="lay torn">${art}</div>
     <div class="slit"></div><i class="shine"></i></div>`;
@@ -46,7 +47,7 @@ export function mountPack(host, col, { ready, onOpened, rarities }) {
 
   async function open() {
     if (busy) return;
-    if (!ready) return toast("No te quedan sobres. Mañana tienes otro gratis.", true);
+    if (!ready) return toast(col.id ? "Los sobres temáticos se abren con sobres extra." : "No te quedan sobres. Mañana tienes otro gratis.", true);
     busy = true; el.classList.add("opening");
     sound.noise(0.35, 2600, 0.3); navigator.vibrate?.([12, 30, 12, 30, 20]);
     const request = rpc("open_pack", { p_collection: col.id }).then(async (r) => {
@@ -108,7 +109,7 @@ function burst(canvas, color, n, tier) {
   })();
 }
 
-export function reveal(result, rarities, done, { single = false } = {}) {
+export function reveal(result, rarities, done, { single = false, title = "Tu sobre" } = {}) {
   const { cards } = result, name = (t) => rarities.find((r) => r.tier === t).name;
   const el = document.createElement("div");
   el.className = "reveal"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Cartas del sobre");
@@ -126,8 +127,9 @@ export function reveal(result, rarities, done, { single = false } = {}) {
 
   async function flip() {
     const c = cards[i], s = slots[i], quick = calm();
-    busy = true; mood(c.tier);
-    if (c.tier >= 4 && !quick) {           // tensión antes de las buenas
+    const hot = Math.max(c.tier, c.effect ? 4 : 0), color = c.effect ? FX_COLOR[c.effect] : COLORS[c.tier];
+    busy = true; mood(c.tier); if (c.effect) el.style.setProperty("--c", color);
+    if (hot >= 4 && !quick) {           // tensión antes de las buenas
       s.classList.add("charge"); el.classList.add("dark");
       if (c.tier >= 5) { sound.tone(55, 0, 1.300, 0.3, "sine"); [0, 1, 2, 3, 4, 5].forEach((k) => sound.tone(110 * 1.120 ** k, k * 0.17, 0.25, 0.06)); }
       navigator.vibrate?.(c.tier >= 5 ? [20, 60, 20, 50, 30, 40, 40, 30, 60] : [15, 60, 25]);
@@ -138,9 +140,10 @@ export function reveal(result, rarities, done, { single = false } = {}) {
     await wait(quick ? 0 : 230);
     sound.reveal(c.tier);
     if (c.tier >= 5) { el.classList.add("big"); navigator.vibrate?.([80, 40, 160]); }
-    else if (c.tier === 4) el.classList.add("mid");
-    if (c.tier >= 3) burst(canvas, COLORS[c.tier], { 3: 30, 4: 70, 5: 190, 6: 230, 7: 280 }[c.tier], c.tier);
-    info.innerHTML = `<p class="rar t${c.tier}">${name(c.tier)}</p><h2>${esc(c.name)}</h2><p class="${c.is_new ? "new" : "dup"}">${c.is_new ? "Nueva en tu álbum" : `Repetida, +${fmt(c.dust)} de polvo`}</p>`;
+    else if (hot === 4) el.classList.add("mid");
+    if (hot >= 3) burst(canvas, color, { 3: 30, 4: 70, 5: 190, 6: 230, 7: 280 }[hot] + (c.effect ? 50 : 0), c.effect === "holo" ? 7 : c.tier);
+    if (c.effect) [1319, 1568, 2093].forEach((n, k) => sound.tone(n, 0.25 + k * 0.09, 0.7, 0.05, "sine"));
+    info.innerHTML = `${label(c, name(c.tier))}<h2>${esc(c.name)}</h2><p class="${c.is_new ? "new" : "dup"}">${c.is_new ? "Nueva en tu álbum" : `Repetida, ya tienes ${c.copies}`}</p>`;
     $$(".count i", el)[i]?.style.setProperty("background", COLORS[c.tier]);
     stage.setAttribute("aria-label", i < cards.length - 1 ? "Siguiente carta" : "Continuar");
     await wait(quick ? 0 : c.tier >= 5 ? 900 : 260);
@@ -161,9 +164,9 @@ export function reveal(result, rarities, done, { single = false } = {}) {
   function finish() { el.remove(); done?.(); }
   function summary() {
     el.className = "reveal sum"; el.style.removeProperty("--c");
-    const gained = result.dust + result.mission;
-    el.innerHTML = `<h1>Tu sobre</h1><div class="grid five">${cards.map((c) => `<figure>${cardHTML(c)}<figcaption><b>${esc(c.name)}</b><span class="${c.is_new ? "new" : "dup"}">${c.is_new ? "Nueva" : `+${fmt(c.dust)} polvo`}</span></figcaption></figure>`).join("")}</div>
-      ${gained ? `<p class="gain">${icon("dust")} +${fmt(gained)} de polvo${result.mission ? `, ${result.mission} por la misión diaria` : ""}</p>` : ""}
+    const gained = result.mission;
+    el.innerHTML = `<h1>${esc(title)}</h1><div class="grid five">${cards.map((c) => `<figure>${cardHTML(c)}<figcaption><b>${esc(c.name)}</b><span class="${c.is_new ? "new" : "dup"}">${c.is_new ? "Nueva" : `Tienes ${c.copies}`}</span></figcaption></figure>`).join("")}</div>
+      ${gained ? `<p class="gain">${icon("dust")} +${fmt(gained)} de polvo por la misión diaria</p>` : ""}
       <button class="btn big">Continuar</button>`;
     loadPhotos(el); $(".btn", el).onclick = finish; $(".btn", el).focus();
   }

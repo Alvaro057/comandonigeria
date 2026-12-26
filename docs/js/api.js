@@ -7,6 +7,12 @@ export const sb = window.supabase.createClient(URL_, KEY, { auth: { detectSessio
 const MSG = {
   NO_MEMBER: "Tu cuenta ya no está en el grupo. Pide otra invitación.",
   NO_PACKS: "No te quedan sobres. Mañana tienes otro gratis.",
+  NO_BONUS: "Los sobres temáticos se abren con sobres extra, y ahora no te queda ninguno.",
+  NO_TRADE: "Ese intercambio ya no está pendiente.",
+  TRADE_GONE: "Alguno de los dos ya no tiene una de esas cartas.",
+  TOO_MANY: "Tienes 10 propuestas sin responder. Cancela alguna antes.",
+  BAD_TRADE: "Elige de 1 a 3 cartas distintas por cada lado.",
+  NO_USER: "Esa persona ya no está en el grupo.",
   EMPTY_COLLECTION: "Esta colección todavía no tiene cartas publicadas.",
   NO_CARD: "Esa carta ya no está disponible.",
   ALREADY_OWNED: "Ya tienes esa carta.",

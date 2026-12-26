@@ -1,10 +1,10 @@
 import { sb, rpc, login, join, logout, changePassword } from "./api.js";
-import { $, $$, esc, fmt, icon, logo, crown, cardHTML, packArt, loadPhotos, toast, run, sheet, ask, sound, calm } from "./ui.js";
+import { $, $$, esc, fmt, icon, logo, crown, cardHTML, label, packArt, loadPhotos, toast, run, sheet, ask, sound, calm } from "./ui.js";
 import { mountPack, reveal } from "./pack.js";
 
 const app = $("#app"), nav = $("#nav");
 let me = null, installEvent = null;
-let picked = null;            // colección elegida para abrir
+let picked = null;            // sobre elegido (null = general)
 let ticking;
 
 export const rar = (t) => me.rarities.find((r) => r.tier === t);
@@ -15,7 +15,13 @@ const timeLeft = () => {
   const s = Math.max(0, (new Date(me.reset_at) - Date.now()) / 1000);
   return `${Math.floor(s / 3600)} h ${String(Math.floor((s % 3600) / 60)).padStart(2, "0")} min`;
 };
-const collection = () => me.collections.find((c) => c.id === picked) || me.collections.find((c) => c.cards > 0) || me.collections[0];
+// El general lleva cartas de todo; los temáticos solo aparecen si hay más de una colección
+const packs = () => {
+  const cols = me.collections.filter((c) => c.cards > 0), total = cols.reduce((n, c) => n + c.cards, 0);
+  return [{ id: null, name: "Sobre del Comando", short: "General", cover: me.general_cover, cards: total, ready: packsLeft() > 0 },
+    ...(cols.length > 1 ? cols.map((c) => ({ id: c.id, name: c.name, short: c.name, cover: c.cover_path, cards: c.cards, ready: me.bonus_packs > 0 })) : [])];
+};
+const spare = (cards) => cards.reduce((n, c) => n + (c.owned ? (c.copies - 1) * rar(c.tier).dust_value : 0), 0);
 
 // ── Piezas comunes ──
 const head = (title, back = "#/") => `<header class="top"><a class="ib" href="${back}" aria-label="Volver">${icon("back")}</a><h1>${esc(title)}</h1><span class="ib"></span></header>`;
@@ -51,12 +57,13 @@ function auth(token) {
 
 // ── Inicio ──
 function home() {
-  const { lv, pct } = level(), k = collection();
+  const { lv, pct } = level(), k = packs()[0];
   app.innerHTML = `<header class="who"><a href="#/perfil" class="ava" aria-label="Tu perfil">${esc(me.display_name[0].toUpperCase())}</a><div class="nm"><b>${esc(me.display_name)}</b><span>Nivel ${lv}</span><div class="bar" role="progressbar" aria-label="Progreso de nivel" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div>${pills()}</header>
   ${logo("h1")}
   ${me.role === "admin" && me.pending_withdrawals ? `<a class="alert" href="#/panel">${icon("shield")} ${me.pending_withdrawals === 1 ? "Alguien ha retirado una foto" : `Se han retirado ${me.pending_withdrawals} fotos`}. Revísalo</a>` : ""}
-  ${k ? `<a class="banner" href="#/sobre"><div><h2>${esc(k.name)}</h2><p>${k.cards} ${k.cards == 1 ? "carta" : "cartas"}</p><span class="btn line">${packsLeft() ? "Abrir sobre" : "Ver sobre"}</span></div><div class="pk">${packArt(k.cover_path, k.name)}</div></a>` : ""}
-  <div class="tiles"><a href="#/sobre" class="hot">${icon("pack")}Sobres</a><a href="#/coleccion">${icon("cards")}Colección</a><a href="#/taller">${icon("forge")}Taller</a><button data-code>${icon("ticket")}Código</button></div>
+  ${me.trades_in || me.trades_news ? `<a class="alert good" href="#/intercambiar">${icon("swap")} ${me.trades_in ? (me.trades_in === 1 ? "Te han propuesto un intercambio" : `Te han propuesto ${me.trades_in} intercambios`) : "Han respondido a tu intercambio"}</a>` : ""}
+  ${`<a class="banner" href="#/sobre"><div><h2>${esc(k.name)}</h2><p>${k.cards} ${k.cards == 1 ? "carta" : "cartas"}</p><span class="btn line">${packsLeft() ? "Abrir sobre" : "Ver sobre"}</span></div><div class="pk">${packArt(k.cover, k.name)}</div></a>`}
+  <div class="tiles"><a href="#/sobre" class="hot">${icon("pack")}Sobres</a><a href="#/coleccion">${icon("cards")}Colección</a><a href="#/intercambiar">${icon("swap")}Cambiar${me.trades_in ? `<em>${me.trades_in}</em>` : ""}</a><button data-code>${icon("ticket")}Código</button></div>
   <a class="mission" href="#/sobre">${icon(me.free_ready ? "target" : "check")}<div><h3>Misión diaria</h3><p>${me.free_ready ? "Abre el sobre de hoy y gana 10 de polvo" : `Hecha. Otro sobre en <span data-time>${timeLeft()}</span>`}</p><div class="bar"><i style="width:${me.free_ready ? 0 : 100}%"></i></div></div><span class="num">${me.free_ready ? 0 : 1}/1</span></a>
   ${me.role === "admin" ? `<a class="mission" href="#/panel">${icon("shield")}<div><h3>Panel de administrador</h3><p>Subir fotos, invitar y crear códigos</p></div>${icon("next")}</a>` : ""}`;
   $("[data-code]").onclick = codeSheet;
@@ -77,23 +84,23 @@ function codeSheet() {
 
 // ── Abrir sobre ──
 function packScreen() {
-  const k = collection();
-  if (!k || !k.cards) {
+  const all = packs(), k = all.find((p) => p.id === picked) || all[0];
+  if (!k.cards) {
     app.innerHTML = `${head("Abrir sobre")}<div class="empty">${crown()}<h2>Aún no hay cartas</h2><p>${me.role === "admin" ? "Sube y publica las primeras fotos para que se puedan abrir sobres." : "El administrador todavía no ha publicado fotos. Tu sobre de hoy sigue esperándote."}</p>${me.role === "admin" ? `<a class="btn" href="#/panel">Subir fotos</a>` : ""}</div>`;
     return;
   }
-  const n = packsLeft(), left = 30 - me.pity;
+  const n = k.ready, free = !k.id && me.free_ready, left = 30 - me.pity;
   app.classList.add("packing");
   app.innerHTML = `${head("Abrir sobre")}
-    ${me.collections.filter((c) => c.cards > 0).length > 1 ? `<div class="chips" role="group" aria-label="Colección">${me.collections.filter((c) => c.cards > 0).map((c) => `<button data-k="${c.id}" aria-pressed="${c.id === k.id}">${esc(c.name)}</button>`).join("")}</div>` : ""}
+    ${all.length > 1 ? `<div class="chips" role="group" aria-label="Sobre">${all.map((c) => `<button data-k="${c.id || ""}" aria-pressed="${c.id === k.id}">${esc(c.short)}</button>`).join("")}</div>` : ""}
     <div class="packhost"></div>
-    <p class="tip">${n ? "Desliza de izquierda a derecha para rasgarlo" : `Próximo sobre gratis en <span data-time>${timeLeft()}</span>`}</p>
-    <button class="btn big" data-open ${n ? "" : "disabled"}>${icon("pack")} ${me.free_ready ? "Abrir el sobre de hoy" : n ? `Abrir sobre extra (${me.bonus_packs})` : "Sin sobres"}</button>
+    <p class="tip">${n ? "Desliza de izquierda a derecha para rasgarlo" : k.id ? "Este sobre se abre con sobres extra" : `Próximo sobre gratis en <span data-time>${timeLeft()}</span>`}</p>
+    <button class="btn big" data-open ${n ? "" : "disabled"}>${icon("pack")} ${free ? "Abrir el sobre de hoy" : n ? `Usar un sobre extra (${me.bonus_packs})` : k.id ? "Sin sobres extra" : "Sin sobres"}</button>
     <div class="row"><button class="btn line" data-code>${icon("ticket")} Canjear código</button><button class="btn line" data-odds>Probabilidades</button></div>`;
-  const pack = mountPack($(".packhost"), k, { ready: n > 0, rarities: me.rarities, onOpened: async () => { await run(null, refresh); route(); } });
+  const pack = mountPack($(".packhost"), k, { ready: n, rarities: me.rarities, onOpened: async () => { await run(null, refresh); route(); } });
   $("[data-open]").onclick = () => pack.open();
   $("[data-code]").onclick = codeSheet;
-  $$("[data-k]").forEach((b) => (b.onclick = () => { picked = b.dataset.k; route(); }));
+  $$("[data-k]").forEach((b) => (b.onclick = () => { picked = b.dataset.k || null; route(); }));
   $("[data-odds]").onclick = () => sheet(`<h2>Probabilidad por carta</h2><table class="odds">${me.rarities.map((r) => `<tr><td class="rar t${r.tier}">${esc(r.name)}</td><td>${Number(r.weight).toLocaleString("es-ES")} %</td></tr>`).join("")}</table><p>${left > 0 ? `Legendaria o mejor garantizada si abres ${left} ${left === 1 ? "sobre" : "sobres"} más sin ninguna.` : "Tu próximo sobre lleva una legendaria o mejor garantizada."}</p><p class="hint">Si en la colección no hay cartas de la rareza que toca, sale una de la más cercana.</p>`);
 }
 
@@ -101,7 +108,7 @@ function packScreen() {
 let album = [], filter = 0, albumCol = null;
 async function albumScreen() {
   app.innerHTML = `${head("Colección")}<div class="load"></div>`;
-  album = await rpc("my_album");
+  album = await rpc("album");
   const cols = me.collections.filter((c) => album.some((x) => x.collection_id === c.id));
   if (!cols.some((c) => c.id === albumCol)) albumCol = cols[0]?.id;
   const paint = () => {
@@ -111,7 +118,7 @@ async function albumScreen() {
       ${cols.length > 1 ? `<div class="chips" role="group" aria-label="Colección">${cols.map((c) => `<button data-c="${c.id}" aria-pressed="${c.id === albumCol}">${esc(c.name)}</button>`).join("")}</div>` : ""}
       <div class="prog"><span><b>${got}</b> de ${all.length}</span><div class="bar"><i style="width:${(100 * got) / all.length}%"></i></div></div>
       <div class="chips" role="group" aria-label="Rareza"><button data-f="0" aria-pressed="${!filter}">Todas</button>${me.rarities.filter((r) => all.some((c) => c.tier === r.tier)).map((r) => `<button data-f="${r.tier}" class="t${r.tier}" aria-pressed="${filter === r.tier}">${esc(r.name)}</button>`).join("")}</div>
-      <div class="grid">${list.map((c) => `<button class="cell" data-id="${c.id}" aria-label="${c.owned ? esc(c.name) : `Te falta la número ${c.number}`}, ${esc(rar(c.tier).name)}">${cardHTML(c)}<span>${c.owned ? esc(c.name) : `N.º ${c.number}`}</span></button>`).join("")}</div>`}`;
+      <div class="grid">${list.map((c) => `<button class="cell" data-id="${c.id}" aria-label="${c.owned ? esc(c.name) : `Te falta la número ${c.number}`}, ${esc(rar(c.tier).name)}">${cardHTML(c)}${c.copies > 1 ? `<em class="x2">×${c.copies}</em>` : ""}<span>${c.owned ? esc(c.name) : `N.º ${c.number}`}</span></button>`).join("")}</div>`}`;
     loadPhotos(app);
     $$("[data-f]").forEach((b) => (b.onclick = () => { filter = +b.dataset.f; paint(); }));
     $$("[data-c]").forEach((b) => (b.onclick = () => { albumCol = b.dataset.c; filter = 0; paint(); }));
@@ -121,7 +128,7 @@ async function albumScreen() {
 }
 
 function detail(c) {
-  const s = sheet(`<div class="tilt">${cardHTML(c, { full: true })}</div><p class="rar t${c.tier}">${esc(rar(c.tier).name)}</p><h2>${esc(c.name)}</h2><p class="meta">N.º ${c.number}. ${c.times === 1 ? "Te ha salido una vez" : `Te ha salido ${c.times} veces`}</p><button class="link" data-w>No quiero salir en esta foto</button>`, { cls: "detail" });
+  const s = sheet(`<div class="tilt">${cardHTML(c, { full: true })}</div>${label(c, rar(c.tier).name)}<h2>${esc(c.name)}</h2><p class="meta">N.º ${c.number}. ${c.copies === 1 ? "Tienes una" : `Tienes ${c.copies}`}</p>${c.copies > 1 ? `<div class="row"><a class="btn line" href="#/intercambiar/nuevo">Cambiar</a><button class="btn line" data-r>${icon("dust")} ${c.copies === 2 ? "Repetida" : "Repetidas"} por ${fmt(spare([c]))}</button></div>` : ""}<button class="link" data-w>No quiero salir en esta foto</button>`, { cls: "detail" });
   const t = $(".tilt", s), card = $(".card", t);
   if (!calm()) {
     t.onpointermove = (e) => {
@@ -130,6 +137,7 @@ function detail(c) {
     };
     t.onpointerleave = t.onpointerup = () => (card.style.transform = "");
   }
+  $("[data-r]", s)?.addEventListener("click", (e) => run(e.currentTarget, async () => { const g = await rpc("recycle", { p_card: c.id }); await refresh(); s.close(); toast(`+${fmt(g)} de polvo`); route(); }));
   $("[data-w]", s).onclick = async (e) => {
     if (!(await ask("¿Retirar esta foto?", "Desaparecerá ya de los sobres y de todos los álbumes. El administrador verá que lo has pedido tú.", "Retirar foto", true))) return;
     run(e.target, async () => { await rpc("withdraw_card", { p_card: c.id }); s.close(); toast("Foto retirada"); route(); });
@@ -143,18 +151,23 @@ function craftSheet(c) {
   if (b) b.onclick = () => run(b, async () => {
     const card = await rpc("craft_card", { p_card: c.id });
     await refresh(); s.close();
-    reveal({ cards: [card], dust: 0, mission: 0 }, me.rarities, route, { single: true });
+    reveal({ cards: [card], mission: 0 }, me.rarities, route, { single: true });
   });
 }
 
 // ── Taller ──
 async function forge() {
   app.innerHTML = `${head("Taller")}<div class="load"></div>`;
-  album = await rpc("my_album");
+  album = await rpc("album");
+  const extra = spare(album);
   const miss = album.filter((c) => !c.owned && rar(c.tier).craft_cost !== null).sort((a, b) => a.tier - b.tier || a.number - b.number);
   app.innerHTML = `${head("Taller")}<div class="dustbox">${icon("dust", "gem")}<b>${fmt(me.dust)}</b><span>de polvo</span></div>
-    <p class="lead">Las repetidas se convierten en polvo al abrir el sobre. Úsalo para fabricar las que te faltan.</p>
+    ${extra ? `<button class="btn big" data-all>${icon("dust")} Convertir repetidas: +${fmt(extra)}</button>` : ""}<p class="lead">${extra ? "Te quedas siempre con una de cada. Si prefieres cambiarlas con alguien, no las conviertas." : "Convierte tus repetidas en polvo y fabrica las que te faltan. Ahora mismo no tienes ninguna repetida."}</p>
     ${miss.length ? me.rarities.filter((r) => miss.some((c) => c.tier === r.tier)).map((r) => `<section><div class="sec"><h2 class="rar t${r.tier}">${esc(r.name)}</h2><span>${icon("dust")} ${fmt(r.craft_cost)}</span></div><div class="grid ${me.dust < r.craft_cost ? "poor" : ""}">${miss.filter((c) => c.tier === r.tier).map((c) => `<button class="cell" data-id="${c.id}" aria-label="Fabricar la número ${c.number}">${cardHTML(c)}<span>N.º ${c.number}</span></button>`).join("")}</div></section>`).join("") : `<div class="empty">${crown()}<h2>${album.length ? "No te falta ninguna" : "Nada que fabricar todavía"}</h2><p>${album.length ? "Tienes todas las cartas que se pueden fabricar." : "Cuando se publiquen fotos, aquí verás las que te falten."}</p></div>`}`;
+  $("[data-all]")?.addEventListener("click", async (e) => {
+    const b = e.currentTarget;
+    if (await ask("¿Convertir todas las repetidas?", `Ganarás ${fmt(extra)} de polvo y te quedarás con una de cada.`, "Convertir")) run(b, async () => { const g = await rpc("recycle", { p_card: null }); await refresh(); toast(`+${fmt(g)} de polvo`); route(); });
+  });
   $$("[data-id]").forEach((b) => (b.onclick = () => craftSheet(album.find((x) => x.id === b.dataset.id))));
 }
 
@@ -162,14 +175,14 @@ async function forge() {
 const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone;
 async function profile() {
   app.innerHTML = `${head("Perfil")}<div class="load"></div>`;
-  album = await rpc("my_album");
+  album = await rpc("album");
   const got = album.filter((c) => c.owned), best = Math.max(0, ...got.map((c) => c.tier));
   app.innerHTML = `${head("Perfil")}<div class="pf"><div class="ava xl">${esc(me.display_name[0].toUpperCase())}</div><h2>${esc(me.display_name)}</h2><p>Nivel ${level().lv}${me.role === "admin" ? ", administrador" : ""}</p></div>
     <dl class="stats"><div><dt>Sobres abiertos</dt><dd>${fmt(me.packs_opened)}</dd></div><div><dt>Cartas</dt><dd>${got.length} de ${album.length}</dd></div><div><dt>Mejor rareza</dt><dd class="rar t${best}">${best ? esc(rar(best).name) : "Ninguna"}</dd></div></dl>
     <div class="menu">
       ${me.role === "admin" ? `<a href="#/panel">${icon("shield")}Panel de administrador${icon("next")}</a>` : ""}
       ${standalone() ? "" : `<button data-i>${icon("plus")}Instalar en el móvil${icon("next")}</button>`}
-      <label>${icon("dust")}Sonido<input type="checkbox" role="switch" ${sound.on ? "checked" : ""}></label>
+      <label>${icon("sound")}Sonido<input type="checkbox" role="switch" ${sound.on ? "checked" : ""}></label>
       <button data-p>${icon("user")}Cambiar contraseña${icon("next")}</button>
       <button data-o>${icon("back")}Cerrar sesión</button></div>`;
   $("input[role=switch]").onchange = (e) => { sound.on = e.target.checked; if (sound.on) sound.reveal(3); };
@@ -188,7 +201,7 @@ async function install() {
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = e; });
 
 // ── Rutas ──
-const screens = { "": home, sobre: packScreen, coleccion: albumScreen, taller: forge, perfil: profile, panel: async () => (await import("./admin.js")).default(app, me, { refresh, route, head }) };
+const screens = { "": home, sobre: packScreen, coleccion: albumScreen, taller: forge, perfil: profile, intercambiar: async (arg) => (await import("./trade.js")).default(app, me, { refresh, route, head, arg, drawNav }), panel: async () => (await import("./admin.js")).default(app, me, { refresh, route, head }) };
 let turn = 0;
 export async function route() {
   const [, r = "", arg] = location.hash.split("/"), mine = ++turn;
@@ -199,7 +212,7 @@ export async function route() {
   if (r === "panel" && me.role !== "admin") return (location.hash = "#/");
   const name = r in screens ? r : "";
   app.className = `s-${name || "inicio"}`; nav.hidden = false; drawNav(name); scrollTo(0, 0);
-  try { await screens[name](); }
+  try { await screens[name](arg); }
   catch (e) {
     if (mine !== turn) return;
     if (e.code === "NO_MEMBER") { await logout(); me = null; toast(e.message, true); return auth(); }
