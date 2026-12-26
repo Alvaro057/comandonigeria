@@ -1,3 +1,4 @@
+import { xmas, greeting, garland, hat, snow, decorate } from "./navidad.js";
 import { sb, rpc, upload, login, join, logout, changePassword } from "./api.js";
 import { $, $$, esc, fmt, icon, logo, crown, cardHTML, colNames, colHue, avatars, ava, label, packArt, loadPhotos, toast, run, sheet, ask, sound, music, autoplay, useFrame } from "./ui.js";
 import { mountPack, reveal } from "./pack.js";
@@ -374,7 +375,8 @@ function welcome() {
   const all = packs(), fan = [all[1], all[0], all[2]], n = packsLeft(), el = document.createElement("div");
   el.id = "welcome"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Bienvenida");
   el.innerHTML = `${logo("h1")}<div class="wfan ${fan[2] ? "" : "duo"}">${fan.map((p, i) => (p ? `<div class="w${i}">${packArt(p.cover, p.name, p.hue)}</div>` : "")).join("")}</div>
-    <div class="wtxt"><p>Bienvenido al Comando</p><h2>${esc(me.display_name)}</h2><p>${me.free_ready ? "Tu sobre gratis está listo" : n ? `Te ${n === 1 ? "espera 1 sobre" : `esperan ${n} sobres`}` : `Próximo sobre gratis en ${timeLeft()}`}</p></div><button class="btn big">Entrar</button>`;
+    <div class="wtxt"><p>${greeting}</p><h2>${esc(me.display_name)}</h2><p>${me.free_ready ? "Tu sobre gratis está listo" : n ? `Te ${n === 1 ? "espera 1 sobre" : `esperan ${n} sobres`}` : `Próximo sobre gratis en ${timeLeft()}`}</p></div><button class="btn big">Entrar</button>`;
+  if (xmas) { el.insertAdjacentHTML("afterbegin", garland()); $(".logo", el).insertAdjacentHTML("beforeend", hat("on-logo")); snow(el, 60); }
   document.body.append(el); loadPhotos(el);
   const b = $(".btn", el); el.tabIndex = -1; el.focus({ preventScroll: true });
   b.onclick = () => {
@@ -392,6 +394,7 @@ async function tellNews() {
   const { story } = await import("./story.js");
   await story(async () => { await refresh(); if (!$("#overlay").children.length && !/panel|novedades/.test(location.hash)) route(); }, me.general_cover).catch(console.error);
 }
+decorate();
 autoplay(() => !!me);
 document.addEventListener("touchstart", () => {}, { passive: true });   // sin esto iOS no aplica :active
 addEventListener("hashchange", () => { music.hush(0.3); music.fade(1); $$("#overlay .sheet").forEach((s) => s.close()); $$("#overlay .reveal, #overlay .play").forEach((s) => s.remove()); route(); });

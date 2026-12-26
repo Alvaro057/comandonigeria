@@ -55,6 +55,7 @@ export default async function panel(app, me, { refresh, route, head }) {
       ${loose.length ? `<div class="deal-auto"><h3>${loose.length === 1 ? "Una foto propuesta" : `${loose.length} fotos propuestas`}</h3>${loose.map((g) => `<div class="sug" data-g="${g.id}"><img alt="" data-photo="${esc(g.photo_path)}"><div><b>${esc(g.name || "Sin nombre")}</b><span>${esc(g.who.display_name)}${g.note ? `: ${esc(g.note)}` : ""}</span>${g.collection_id ? `<span>Para ${esc(colNames.get(g.collection_id) || "una colección que ya no está")}</span>` : ""}<div class="row"><button class="btn line" data-no>Descartar</button><button class="btn" data-yes ${queue.some((q) => q.sug === g.id) ? "disabled" : ""}>Usar</button></div></div></div>`).join("")}${loose.length > 1 ? `<button class="btn line" data-useall>Usar todas</button>` : ""}<p class="hint">Al publicarla o guardarla, quien la propuso gana un sobre de colección.</p></div>` : ""}
       ${pub.length && none.length ? `<p class="hint">Sin fotos publicadas: ${none.map((r) => esc(r.name.toLowerCase())).join(", ")}. Mientras tanto saldrá la rareza más cercana.</p>` : ""}
       ${here.length > 1 && !secret ? `<button class="btn line" data-pick aria-pressed="${!!sel}">${sel ? "Dejar de seleccionar" : "Seleccionar varias"}</button>` : ""}
+      ${!secret && !sel && cards.length + sugg.length > 1 ? `<button class="btn line" data-dup>Buscar fotos repetidas</button>` : ""}
       ${drafts.length && !sel ? `<button class="btn line" data-puball>${drafts.length === 1 ? "Publicar el borrador" : `Publicar los ${drafts.length} borradores`}</button>` : ""}
       <div class="chips" role="group" aria-label="Estado">${[["all", "Todas"], ["published", "Publicadas"], ["draft", "Borradores"], ["withdrawn", "Retiradas"]].map(([k, l]) => `<button data-s="${k}" aria-pressed="${state === k}">${l} ${n(k)}</button>`).join("")}</div>
       <div class="grid">${list.map((c) => `<button class="cell ${c.status}" data-id="${c.id}" ${sel ? `aria-pressed="${sel.has(c.id)}"` : ""}>${cardHTML(c)}<span>${esc(c.name)}</span>${c.status === "published" ? "" : `<em>${c.status === "draft" ? "Borrador" : "Retirada"}</em>`}</button>`).join("")}</div>
@@ -65,6 +66,12 @@ export default async function panel(app, me, { refresh, route, head }) {
     if (sel) selection(el, list);
     $("input[type=file]", el).onchange = (e) => { if (secret) { const f = e.target.files[0]; e.target.value = ""; return f && meet(bond, { file: f }); } addFiles([...e.target.files]); e.target.value = ""; };
     $("[data-view]", el)?.addEventListener("change", (e) => { view = e.target.value || null; fotos(el); });
+    // Compara todas las cartas y las fotos propuestas, sea cual sea la colección elegida
+    $("[data-dup]", el)?.addEventListener("click", async () => {
+      const st = { draft: "Borrador", published: "Publicada", withdrawn: "Retirada" };
+      const items = [...cards.map((c) => ({ id: c.id, card: c, path: c.thumb_path, name: c.name, where: `${st[c.status]}, ${colNames.get(c.collection_id) || ""}` })), ...sugg.map((g) => ({ id: g.id, g, path: g.photo_path, name: g.name || `Propuesta de ${g.who.display_name}`, where: `Sin aceptar${g.collection_id || g.idea_id ? `, ${colNames.get(g.collection_id) || ideas.find((k) => k.id === g.idea_id)?.name || ""}` : ""}` }))];
+      (await import("./dup.js")).repeats(items, (o) => { if (o.card) return o.card.tier === 8 ? meet(bond, { card: o.card }) : edit(o.card); look({ name: o.where.replace("Sin aceptar, ", "") }, [o.g], 0); });
+    });
     $("[data-puball]", el)?.addEventListener("click", async (e) => {
       const b = e.currentTarget, blank = drafts.filter((c) => c.name === "Sin nombre").length, many = drafts.length > 1;
       if (!(await ask(many ? `¿Publicar ${drafts.length} cartas?` : "¿Publicar esta carta?", `${many ? "Podrán" : "Podrá"} salir en los sobres desde ya.${blank ? ` Ojo: ${blank === 1 ? "hay 1" : `hay ${blank}`} sin nombre.` : ""}`, "Publicar"))) return;

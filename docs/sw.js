@@ -1,6 +1,6 @@
 // Guarda solo la "carcasa" de la app para que abra rápido y sin cobertura.
 // Las fotos y los datos vienen de otro dominio y NUNCA se guardan aquí.
-const CACHE = "comando-v35";
+const CACHE = "comando-v36";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(
