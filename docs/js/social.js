@@ -1,5 +1,5 @@
 // Muro, grupo con vitrinas y propuestas de fotos.
-import { rpc, sb, table, upload } from "./api.js";
+import { rpc, sb, table, upload, removeFiles } from "./api.js";
 import { FX } from "./fx.js";
 import { GAMES } from "./games.js";
 import { $, $$, esc, fmt, icon, crown, cardHTML, colNames, colHue, ava, label, packArt, loadPhotos, toast, run, sheet, ask } from "./ui.js";
@@ -95,23 +95,29 @@ export async function suggest(app, me, { head, route }) {
   const [mine, ideas] = await Promise.all(["suggestions", "ideas"].map((t) => table(sb.from(t).select("*").eq("user_id", me.id).order("created_at", { ascending: false }).limit(40))));
   const st = { pending: "Pendiente", accepted: "Aceptada", rejected: "Descartada" };
   const own = (s) => ideas.some((k) => k.id === s.idea_id), thumb = (s) => (s.status === "pending" ? `<div><img alt="" data-photo="${esc(s.photo_path)}"></div>` : `<div class="${s.status}">${icon(s.status === "accepted" ? "check" : "close")}</div>`);
-  let mode = "fotos", pics = [], col = "";
+  let mode = "fotos", pics = [], col = "", cover = null;   // cover = portada elegida para la colección nueva
+  const sendCover = async (idea, blob) => { const path = `propuestas/${me.id}/${crypto.randomUUID()}.webp`; await upload(path, blob); const old = await rpc("propose_cover", { p_idea: idea, p_path: path }); if (old) await removeFiles([old]).catch(() => {}); };
+  const covered = (k) => me.collections.find((c) => c.id === k.collection_id)?.cover_path;
   const paint = () => {
     app.innerHTML = `${top}<div class="seg two" role="group">${[["fotos", "Fotos"], ["col", "Colección nueva"]].map(([k, l]) => `<button data-m="${k}" ${k === mode ? 'aria-current="page"' : ""}>${l}</button>`).join("")}</div>
       <p class="lead">${mode === "fotos" ? "Cada foto que se apruebe será una carta, y tú ganas un sobre de colección por cada una, con un tope al día." : "Propón una colección entera. Si se aprueba, ganas 3 sobres de colección, y otro más por cada foto que acabe en carta, con un tope al día."}</p>
       <form class="stack">${mode === "col" ? `<label>Nombre de la colección<input name="idea" minlength="2" maxlength="40" autocomplete="off" required placeholder="Por ejemplo: Viaje a Lisboa"></label>` : ""}
         <div class="picks">${pics.map((p, i) => `<div><img alt="Foto ${i + 1}" src="${p.url}"><button type="button" data-x="${i}" aria-label="Quitar foto ${i + 1}">${icon("close")}</button></div>`).join("")}<label class="drop mini"><span>${icon("plus")}${pics.length ? "Más" : mode === "col" ? "Añadir fotos" : "Elegir fotos"}</span><input type="file" accept="image/*" multiple></label></div>
+        ${mode === "col" ? `<div class="covpick">${cover ? `<img alt="Portada elegida" src="${cover.url}">` : ""}<label class="btn line">${icon("camera")} ${cover ? "Cambiar portada" : "Añadir portada"}<input type="file" accept="image/*" data-cov></label><p class="hint">Opcional. Vale cualquier foto: le damos forma de sobre. También puedes ponerla más tarde.</p></div>` : ""}
         ${mode === "fotos" ? `<label>¿Para qué colección?<select name="col"><option value="">La que tú veas</option>${me.collections.filter((c) => !c.secret).map((c) => `<option value="${c.id}" ${c.id === col ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>${pics.length === 1 ? `<label>Nombre para la carta<input name="nm" maxlength="40" autocomplete="off" placeholder="Opcional"></label>` : ""}` : ""}
         <label>${mode === "col" ? "¿De qué va?" : "¿Qué está pasando?"}<input name="note" maxlength="300" autocomplete="off" placeholder="Opcional"></label>
         <button class="btn big">${mode === "col" ? "Proponer colección" : pics.length > 1 ? `Enviar ${pics.length} fotos` : "Enviar propuesta"}</button></form>
-      ${ideas.length ? `<h2>Tus colecciones</h2>${ideas.map((k) => { const pics = mine.filter((s) => s.idea_id === k.id); return `<article class="idea"><h3>${esc(k.name)}</h3><p>${st[k.status]}${k.note ? `. ${esc(k.note)}` : ""}</p>${pics.length ? `<div class="ipics">${pics.map(thumb).join("")}</div>` : ""}</article>`; }).join("")}` : ""}
+      ${ideas.length ? `<h2>Tus colecciones</h2>${ideas.map((k) => { const pics = mine.filter((s) => s.idea_id === k.id); return `<article class="idea"><h3>${esc(k.name)}</h3><p>${st[k.status]}${k.note ? `. ${esc(k.note)}` : ""}</p>${k.cover_path || covered(k) ? `<div class="covrow"><img alt="Portada" data-photo="${esc(k.cover_path || covered(k))}"><p>${k.cover_path ? "Portada enviada, pendiente de aprobar" : "Portada puesta"}</p></div>` : ""}${pics.length ? `<div class="ipics">${pics.map(thumb).join("")}</div>` : ""}${k.status === "rejected" || (k.status === "accepted" && !k.collection_id) ? "" : `<label class="link">${k.cover_path || covered(k) ? "Proponer otra portada" : "Añadir portada"}<input type="file" accept="image/*" data-later="${k.id}"></label>`}</article>`; }).join("")}` : ""}
       ${mine.some((s) => !own(s)) ? `<h2>Tus fotos</h2><div class="sent">${mine.filter((s) => !own(s)).map((s) => `<figure>${s.status === "pending" ? `<img alt="" data-photo="${esc(s.photo_path)}">` : `<i class="${s.status}">${icon(s.status === "accepted" ? "check" : "close")}</i>`}<figcaption>${st[s.status]}</figcaption></figure>`).join("")}</div>` : ""}`;
     const f = $("form"); loadPhotos(app);
     if (keep.note) f.note.value = keep.note; if (keep.idea && f.idea) f.idea.value = keep.idea;
     f.oninput = () => { keep.note = f.note.value; if (f.idea) keep.idea = f.idea.value; if (f.col) col = f.col.value; };
     $$("[data-m]").forEach((b) => (b.onclick = () => { mode = b.dataset.m; paint(); }));
     $$("[data-x]").forEach((b) => (b.onclick = () => { URL.revokeObjectURL(pics[+b.dataset.x].url); pics.splice(+b.dataset.x, 1); paint(); }));
-    f.querySelector("input[type=file]").onchange = async (e) => {
+    const makeIt = async (e, name) => { const file = e.target.files[0]; e.target.value = ""; return file ? (await import("./cover.js")).makeCover(file, name) : null; };
+    $("[data-cov]")?.addEventListener("change", async (e) => { const b = await makeIt(e, f.idea.value.trim()); if (!b) return; if (cover) URL.revokeObjectURL(cover.url); cover = { blob: b, url: URL.createObjectURL(b), name: f.idea.value.trim() }; if (f.isConnected) paint(); });
+    $$("[data-later]").forEach((x) => (x.onchange = async (e) => { const k = ideas.find((i) => i.id === x.dataset.later), b = await makeIt(e, k.name); if (b) run(null, async () => { toast("Enviando portada"); await sendCover(k.id, b); toast("Portada enviada. Se pondrá cuando la aprueben"); route(); }); }));
+    f.querySelector(".picks input[type=file]").onchange = async (e) => {
       const files = [...e.target.files]; let bad = 0; $(".drop span").textContent = "Leyendo";
       for (const file of files.slice(0, 40 - pics.length)) {
         try {
@@ -131,6 +137,7 @@ export async function suggest(app, me, { head, route }) {
         try {
           for (const p of pics) { b.textContent = `Subiendo ${paths.length + 1} de ${pics.length}`; const path = `propuestas/${me.id}/${crypto.randomUUID()}.jpg`; await upload(path, p.blob); paths.push(path); }
           await rpc("suggest_photos", { p_paths: paths, p_name: f.nm?.value || "", p_note: f.note.value, p_collection: f.col?.value || null, p_idea: f.idea?.value || null });
+          if (mode === "col" && cover) { b.textContent = "Subiendo portada"; const mineNow = await table(sb.from("ideas").select("id").eq("user_id", me.id).eq("status", "pending").order("created_at", { ascending: false }).limit(1)); if (mineNow[0]) await sendCover(mineNow[0].id, cover.blob); }
         } finally { b.textContent = say; }
         toast(mode === "col" ? "Colección propuesta" : paths.length === 1 ? "Propuesta enviada" : `${paths.length} fotos enviadas`); route();
       });

@@ -8,7 +8,7 @@ let tab = "fotos", state = "all", view = null, queue = [], sel = null;   // view
 const last = { tier: 1, col: null };
 
 export default async function panel(app, me, { refresh, route, head }) {
-  let cols, cards, sugg, conf, ideas, me2 = me;
+  let cols, cards, sugg, conf, ideas, covers, me2 = me;
   const rar = (t) => me.rarities.find((r) => r.tier === t);
   const load = async () => {
     [cols, cards, sugg, conf, ideas] = await Promise.all([
@@ -16,7 +16,8 @@ export default async function panel(app, me, { refresh, route, head }) {
       table(sb.from("cards").select("*").is("market_of", null).order("number", { ascending: false }).limit(1000)),
       table(sb.from("suggestions").select("*, who:profiles!suggestions_user_id_fkey(display_name)").eq("status", "pending").order("created_at")),
       table(sb.from("settings").select("*").single()),
-      table(sb.from("ideas").select("*, who:profiles!ideas_user_id_fkey(display_name)").eq("status", "pending").order("created_at"))]);
+      table(sb.from("ideas").select("*, who:profiles!ideas_user_id_fkey(display_name)").or("status.eq.pending,cover_path.not.is.null").order("created_at"))]);
+    covers = ideas.filter((k) => k.status === "accepted" && k.cover_path); ideas = ideas.filter((k) => k.status === "pending");
     cols.sort((a, b) => !!b.base - !!a.base || !!a.secret - !!b.secret); useFrame(cols.find((k) => k.secret)?.frame_path);
     cols.forEach((k) => colNames.set(k.id, k.name));
     if (!cols.some((c) => c.id === view)) view = null;
@@ -47,7 +48,8 @@ export default async function panel(app, me, { refresh, route, head }) {
     el.innerHTML = `${cols.length > 1 || view ? `<label>Colección<select data-view><option value="">Todas las colecciones</option>${colOpts(view, true)}</select></label>` : ""}
       <label class="btn big up">${icon("plus")} <span>${secret ? "Nueva quedada" : view ? `Añadir fotos a ${esc(cols.find((c) => c.id === view).name)}` : "Subir fotos"}</span><input type="file" accept="image/*" ${secret ? "" : "multiple"}></label>${secret ? `<p class="hint">Sube la foto del día y marca quién estuvo. Solo ellos tendrán la carta. Toca una carta para cambiar el nombre o la gente.</p>` : ""}
       <div id="queue"></div>
-      ${groups.map((k) => { const mine = k.pics, n = mine.length; return `<article class="idea" data-idea="${k.id}"><p class="ev">${esc(k.col ? `${k.by} propone ${n === 1 ? "una foto" : `${n} fotos`} para` : `${k.who.display_name} propone una colección`)}</p><h2>${esc(k.name)}</h2>${k.note ? `<p>${esc(k.note)}</p>` : ""}
+      ${covers.map((k) => `<article class="idea" data-cover="${k.id}"><p class="ev">${esc(k.who.display_name)} propone una portada para</p><h2>${esc(k.name)}</h2><div class="covbig"><img alt="Portada propuesta" data-photo="${esc(k.cover_path)}"></div><div class="row"><button class="btn line" data-no>Descartar</button><button class="btn" data-yes>Usar esta portada</button></div></article>`).join("")}
+      ${groups.map((k) => { const mine = k.pics, n = mine.length; return `<article class="idea" data-idea="${k.id}"><p class="ev">${esc(k.col ? `${k.by} propone ${n === 1 ? "una foto" : `${n} fotos`} para` : `${k.who.display_name} propone una colección`)}</p><h2>${esc(k.name)}</h2>${k.note ? `<p>${esc(k.note)}</p>` : ""}${k.cover_path ? `<div class="covrow"><img alt="Portada propuesta" data-photo="${esc(k.cover_path)}"><p>Trae portada. Se pondrá al crear la colección; luego puedes cambiarla.</p></div>` : ""}
         ${n ? `<div class="ipics">${mine.map((g, i) => `<button data-pic="${g.id}" aria-label="Ver foto ${i + 1} de ${n}"><img alt="" data-photo="${esc(g.photo_path)}"></button>`).join("")}</div>` : `<p class="hint">No trae fotos. Si te gusta la idea, créala y luego añades las tuyas.</p>`}
         <div class="row">${k.col ? "" : `<button class="btn line" data-ino>Descartar</button>`}<button class="btn" data-iyes>${k.col ? (n === 1 ? "Meterla en la colección" : `Meter las ${n} en la colección`) : "Crear colección"}</button></div><p class="hint">${n ? "Las fotos entran como borradores para que las encuadres y les pongas nombre. " : ""}${k.col ? "Por cada una, quien la propuso gana un sobre de colección, hasta el tope del día. Tócalas para verlas o quitar alguna." : `Gana 3 sobres de colección${n ? `, y ${n} más por las fotos` : ""}, hasta el tope del día.`}</p></article>`; }).join("")}
       ${loose.length ? `<div class="deal-auto"><h3>${loose.length === 1 ? "Una foto propuesta" : `${loose.length} fotos propuestas`}</h3>${loose.map((g) => `<div class="sug" data-g="${g.id}"><img alt="" data-photo="${esc(g.photo_path)}"><div><b>${esc(g.name || "Sin nombre")}</b><span>${esc(g.who.display_name)}${g.note ? `: ${esc(g.note)}` : ""}</span>${g.collection_id ? `<span>Para ${esc(colNames.get(g.collection_id) || "una colección que ya no está")}</span>` : ""}<div class="row"><button class="btn line" data-no>Descartar</button><button class="btn" data-yes ${queue.some((q) => q.sug === g.id) ? "disabled" : ""}>Usar</button></div></div></div>`).join("")}${loose.length > 1 ? `<button class="btn line" data-useall>Usar todas</button>` : ""}<p class="hint">Al publicarla o guardarla, quien la propuso gana un sobre de colección.</p></div>` : ""}
@@ -87,19 +89,30 @@ export default async function panel(app, me, { refresh, route, head }) {
       for (const d of $$("[data-g]", el)) if (!queue.some((q) => q.sug === d.dataset.g)) await d.use();
       deal(); fotos(el); $("#queue").scrollIntoView({ behavior: "smooth" });
     }));
+    $$("[data-cover]", el).forEach((d) => {
+      const k = covers.find((x) => x.id === d.dataset.cover);
+      $("[data-yes]", d).onclick = (e) => run(e.target, async () => { await adopt(k, k.collection_id); await again(); toast("Portada puesta"); });
+      $("[data-no]", d).onclick = async (e) => { const b = e.target; if (await ask("¿Descartar esta portada?", `La de ${k.who.display_name} se borrará.`, "Descartar", true)) run(b, async () => { const p = await rpc("resolve_cover", { p_idea: k.id, p_accept: false }); if (p) await removeFiles([p]); await again(); }); };
+    });
     $$("[data-idea]", el).forEach((d) => {
       const k = groups.find((x) => x.id === d.dataset.idea), mine = k.pics;
       $$("[data-pic]", d).forEach((b, i) => (b.onclick = () => look(k, mine, i)));
       $("[data-iyes]", d).onclick = (e) => run(e.target, () => accept(k, mine, e.target));
       if (!k.col) $("[data-ino]", d).onclick = async (e) => {
         const b = e.target; if (!(await ask(`¿Descartar «${k.name}»?`, mine.length ? "La colección no se crea. Sus fotos se quedan como propuestas sueltas, por si quieres usar alguna." : "La colección no se crea.", "Descartar", true))) return;
-        run(b, async () => { await rpc("resolve_idea", { p_id: k.id, p_accept: false }); await again(); toast("Colección descartada"); });
+        run(b, async () => { await rpc("resolve_idea", { p_id: k.id, p_accept: false }); if (k.cover_path) { const p = await rpc("resolve_cover", { p_idea: k.id, p_accept: false }); if (p) await removeFiles([p]).catch(() => {}); } await again(); toast("Colección descartada"); });
       };
     });
     paintQueue();
   }
 
   const meet = async (bond, o) => (await import("./bond.js")).meet({ bond, again, ...o });
+  // Pasa la portada propuesta a la colección
+  async function adopt(k, col) {
+    const { data, error } = await sb.storage.from("fotos").download(k.cover_path); if (error) return toast("Esa portada ya no está disponible", true);
+    const path = `sobres/${crypto.randomUUID()}`, old = cols.find((c) => c.id === col)?.cover_path; await upload(path, data); await table(sb.from("collections").update({ cover_path: path }).eq("id", col));
+    const p = await rpc("resolve_cover", { p_idea: k.id, p_accept: true }); await removeFiles([p, old]).catch(() => {});
+  }
   // Fotos propuestas agrupadas: las colecciones nuevas y las que van a una que ya existe
   const grouped = () => [...ideas.map((k) => ({ ...k, pics: sugg.filter((g) => g.idea_id === k.id) })), ...cols.map((c) => {
     const pics = sugg.filter((g) => g.collection_id === c.id && !queue.some((q) => q.sug === g.id));
@@ -123,6 +136,7 @@ export default async function panel(app, me, { refresh, route, head }) {
   // Crea la colección y mete dentro todas sus fotos como borradores
   async function accept(k, mine, btn) {
     const id = k.col || (await rpc("resolve_idea", { p_id: k.id, p_accept: true })); if (!id) return again();
+    if (!k.col && k.cover_path) { btn.textContent = "Poniendo portada"; await adopt(k, id).catch((e) => toast(e.message, true)); }
     const before = queue; queue = []; view = last.col = id; state = "all";
     try {
       if (!k.col) { cols.unshift({ id, name: k.name }); colNames.set(id, k.name); }
@@ -290,7 +304,11 @@ export default async function panel(app, me, { refresh, route, head }) {
   }
 
   // ── Colecciones ──
-  async function changeCover(file, old, set) {
+  async function changeCover(file, old, set, name) {
+    if (name) {   // colección: vale cualquier foto, con forma de sobre
+      const b = await (await import("./cover.js")).makeCover(file, name); if (!b) return;
+      toast("Subiendo diseño"); const path = `sobres/${crypto.randomUUID()}`; await upload(path, b); await set(path); if (old) await removeFiles([old]); return toast("Diseño del sobre cambiado");
+    }
     toast("Subiendo diseño");
     const bmp = await createImageBitmap(file), c = document.createElement("canvas"), w = 800, h = 1200, r = Math.min(w / bmp.width, h / bmp.height);
     c.width = w; c.height = h; c.getContext("2d").drawImage(bmp, (w - bmp.width * r) / 2, (h - bmp.height * r) / 2, bmp.width * r, bmp.height * r);
@@ -343,7 +361,7 @@ export default async function panel(app, me, { refresh, route, head }) {
       const open = () => { view = k.id; state = "all"; tab = "fotos"; paint(); scrollTo(0, 0); };
       $('[data-a="see"]', d).onclick = open;
       $("[data-add]", d).onchange = (e) => { const f = [...e.target.files]; if (f.length) { open(); addFiles(f); } };
-      if (!k.base) $("input[type=file]:not([data-add])", d).onchange = (e) => e.target.files[0] && run(null, () => changeCover(e.target.files[0], k.cover_path, (p) => upd({ cover_path: p })));
+      if (!k.base) $("input[type=file]:not([data-add])", d).onchange = (e) => e.target.files[0] && run(null, () => changeCover(e.target.files[0], k.cover_path, (p) => upd({ cover_path: p }), k.name));
     });
   }
 
