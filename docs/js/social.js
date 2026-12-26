@@ -86,7 +86,7 @@ export async function suggest(app, me, { head, route }) {
   app.innerHTML = `${head("Proponer foto", "#/muro")}<div class="load"></div>`;
   const mine = await table(sb.from("suggestions").select("*").eq("user_id", me.id).order("created_at", { ascending: false }).limit(30));
   const st = { pending: "Pendiente", accepted: "Aceptada, ganaste un sobre", rejected: "Descartada" };
-  app.innerHTML = `${head("Proponer foto", "#/muro")}<p class="lead">Manda una foto del grupo. Si el administrador la aprueba, será una carta y tú ganas un sobre extra.</p>
+  app.innerHTML = `${head("Proponer foto", "#/muro")}<p class="lead">Manda una foto del grupo. Si el administrador la aprueba, será una carta y tú ganas un sobre de colección.</p>
     <form class="stack"><label class="drop"><canvas hidden></canvas><span>${icon("plus")} Elegir foto</span><input type="file" accept="image/*" required></label>
     <label>Nombre para la carta<input name="nm" maxlength="40" autocomplete="off" placeholder="Opcional"></label><label>¿Qué está pasando?<input name="note" maxlength="300" autocomplete="off" placeholder="Opcional"></label><button class="btn big">Enviar propuesta</button></form>
     ${mine.length ? `<h2>Tus propuestas</h2>${mine.map((s) => `<div class="line"><div><b>${esc(s.name || "Sin nombre")}</b><span>${st[s.status]}</span></div></div>`).join("")}` : ""}`;

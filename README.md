@@ -17,13 +17,13 @@ Settings → Pages → *Deploy from a branch* → `main` y carpeta `/docs`. Desp
 
 ## Reglas del juego
 
-- 1 sobre general gratis al día con 5 cartas de cualquier colección. Cambia a medianoche (hora de Madrid) y no se acumula.
-- Los sobres de colección solo llevan cartas de la suya. Hay uno disponible cada vez y va rotando (3 días por defecto). Se abren con sobres extra: racha de 7 días, comprados con polvo, por fotos aceptadas, por completar una colección, códigos o regalos.
-- Un evento es una colección con fechas: su sobre solo existe entre ellas, sus cartas no salen en el general y el gratis del día también vale para él.
+- 1 sobre general gratis cada 5 horas, con 3 cartas de cualquier colección. No se acumula.
+- Los sobres de colección llevan 5 cartas, todas de la suya. Hay uno disponible cada vez y va rotando (3 días por defecto). Se consiguen con coronas, por la racha de 7 días, por fotos aceptadas, por completar una colección, con códigos o regalos.
+- Un evento es una colección con fechas: su sobre solo existe entre ellas y sus cartas no salen en el general.
 - Juego del día: rota entre seis, da hasta 40 de polvo diarios y tiene ranking. Quien acaba primero gana 50 si jugaron al menos dos. Las partidas empiezan y acaban en el servidor, que descarta puntuaciones imposibles.
-- Un sobre cuesta 250 de polvo, con un máximo de 3 al día.
+- Dos monedas: el polvo sale de los juegos y las repetidas, y compra generales (100) o fabrica cartas; las coronas salen de la recompensa diaria y las tres misiones, y compran sobres de colección (80). Máximo 5 de cada al día.
 - Por carta: común 59,65 %, poco común 25 %, rara 10 %, épica 4 %, legendaria 1 %, mítica 0,3 %, secreta 0,05 %.
-- Tras 30 sobres seguidos sin legendaria o mejor, el siguiente lleva una.
+- Tras 80 sobres seguidos sin legendaria o mejor, el siguiente lleva una.
 - Las repetidas se guardan. Se pueden cambiar con otra persona (de 1 a 3 cartas por lado) o convertir en polvo para fabricar las que faltan (menos las secretas).
 - El administrador puede poner un efecto especial a cualquier carta: holográfica, en llamas, congelada, galaxia, baño de oro o glitch.
 

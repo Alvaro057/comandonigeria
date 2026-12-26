@@ -95,7 +95,7 @@ export function mountPack(host, col, { ready, onOpened, rarities }) {
 
   async function open() {
     if (busy) return;
-    if (!ready) return toast(col.id ? "Los sobres temáticos se abren con sobres extra." : "No te quedan sobres. Mañana tienes otro gratis.", true);
+    if (!ready) return toast(col.id ? "No te quedan sobres de colección. Se compran con coronas." : "No te quedan sobres. Tienes uno gratis cada 5 horas.", true);
     busy = true; el.classList.add("opening"); el.style.transform = "";
     rasp?.stop(); rasp = null; if (p < 0.9) sound.rip(p); buzz([12, 30, 12, 30, 20]);
     const request = rpc("open_pack", { p_collection: col.id }).then(async (r) => {
@@ -302,10 +302,9 @@ export function reveal(result, rarities, done, { single = false, title = "Tu sob
 
   function finish() { music.hush(0.5); music.fade(1, 0.8); el.remove(); done?.(); }
   function summary() {
-    const gained = result.mission, wins = [result.streak_pack && `Racha de ${result.streak} días: +1 sobre extra`, ...(result.completed || []).map((n) => `Has completado ${n}: +3 sobres extra`)].filter(Boolean);
+    const wins = (result.completed || []).map((n) => `Has completado ${n}: +3 sobres de colección`);
     el.className = "reveal sum"; el.style.removeProperty("--c");
     el.innerHTML = `<h1>${esc(title)}</h1><div class="grid five">${cards.map((c, k) => `<figure style="--d:${k * 110}ms">${cardHTML(c)}<figcaption><b>${esc(c.name)}</b><span class="${c.is_new ? "new" : "dup"}">${c.is_new ? "Nueva" : `Tienes ${c.copies}`}</span></figcaption></figure>`).join("")}</div>
-      ${gained ? `<p class="gain">${icon("dust")} +${fmt(gained)} de polvo por la misión diaria</p>` : ""}
       ${wins.map((w) => `<p class="win">${esc(w)}</p>`).join("")}<button class="btn big">Continuar</button>`;
     if (!quick) cards.forEach((c, k) => setTimeout(() => { sound.slide(k * 0.3 - 0.6); sound.bell([466.2, 587.3, 698.5, 880, 932.3][k % 5], 0.05, 0.9, 0.05); }, k * 110));
     loadPhotos(el); $(".btn", el).onclick = finish; $(".btn", el).focus({ preventScroll: true });
