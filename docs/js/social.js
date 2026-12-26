@@ -4,6 +4,7 @@ import { FX } from "./fx.js";
 import { GAMES } from "./games.js";
 import { $, $$, esc, fmt, icon, crown, cardHTML, colNames, colHue, ava, label, packArt, loadPhotos, toast, run, sheet, ask } from "./ui.js";
 import { tilt } from "./tilt.js";
+import { lines } from "./story.js";
 
 const EMOJI = ["🔥", "😂", "😮", "💀", "❤️"];
 const ago = (d) => {
@@ -146,7 +147,7 @@ export async function news(app, me, { head, refresh, drawNav }) {
   const admin = me.role === "admin";
   app.innerHTML = `${top}${admin ? `<button class="btn line" data-new>${icon("plus")} Publicar un anuncio</button>` : ""}
     ${list.map((n) => `<article class="news ${n.fresh ? "fresh" : ""}">${n.kind === "cards" ? `<div class="pk">${packArt(n.cover, n.collection, colHue.get(n.collection_id) ?? null)}</div>` : ""}<div><time>${ago(n.at)}</time><h2>${n.kind === "cards" ? (n.first ? `Colección nueva: ${esc(n.collection)}` : `${n.n === 1 ? "Una carta nueva" : `${n.n} cartas nuevas`} en ${esc(n.collection)}`) : esc(n.title)}</h2>
-      ${n.kind === "cards" ? `<p>${n.first ? `Con ${n.n} ${n.n === 1 ? "carta" : "cartas"}. ` : ""}Ya ${n.n === 1 ? "puede" : "pueden"} salir en los sobres.</p>` : n.body.split("\n").filter(Boolean).map((l) => `<p>${esc(l)}</p>`).join("")}${admin ? `<button class="link" data-h="${n.id}">Quitar</button>` : ""}</div></article>`).join("") || `<div class="empty">${crown()}<h2>Todavía no hay novedades</h2><p>Aquí saldrán las cartas nuevas y los cambios de la app.</p></div>`}`;
+      ${n.kind === "cards" ? `<p>${n.first ? `Con ${n.n} ${n.n === 1 ? "carta" : "cartas"}. ` : ""}Ya ${n.n === 1 ? "puede" : "pueden"} salir en los sobres.</p>` : lines(n).map((l) => (l.title ? `<h3>${esc(l.title)}</h3>` : "") + `<p>${esc(l.text)}</p>`).join("")}${admin ? `<button class="link" data-h="${n.id}">Quitar</button>` : ""}</div></article>`).join("") || `<div class="empty">${crown()}<h2>Todavía no hay novedades</h2><p>Aquí saldrán las cartas nuevas y los cambios de la app.</p></div>`}`;
   loadPhotos(app);
   $$("[data-h]").forEach((b) => (b.onclick = async () => { if (await ask("¿Quitar este anuncio?", "Dejará de verlo todo el grupo.", "Quitar", true)) run(b, async () => { await rpc("hide_news", { p_id: +b.dataset.h }); news(app, me, { head, refresh, drawNav }); }); }));
   $("[data-new]")?.addEventListener("click", () => {

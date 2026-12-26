@@ -373,15 +373,14 @@ begin
   end loop;
 end $$;
 
-insert into public.news (title, body) values ('Actualización grande', 'Mercado Negro: algunas cartas salen en negativo y con brillo holográfico. Son muy raras.
-Álbum nuevo: ahora es un archivador y se pasan las páginas con el dedo.
-3 minijuegos al día. Todas las partidas dan polvo, y más cuanto mejor lo hagas.
-Las misiones y la recompensa diaria dan para un sobre de colección cada día.
-El sobre general trae 5 cartas y el de colección 3.
-Ya puedes poner tu foto de perfil, proponer varias fotos a la vez y proponer colecciones enteras.
-La música va cambiando entre tres canciones del Comando.
-En el muro puedes tocar las cartas que saca la gente para verlas en grande.
-Cuando haya 4 colecciones con 10 cartas o más, saldrán dos sobres de colección a la vez.');
+insert into public.news (title, body) values ('Actualización grande', 'mercado|Mercado Negro|Algunas cartas salen en negativo, con marco negro y brillo holográfico. Una de cada 40.
+album|El álbum es un archivador|Pasa las páginas con el dedo y rellena todos los huecos.
+juegos|3 minijuegos al día|Cada partida da polvo, y más cuanto mejor lo hagas. Hay un ranking para cada juego.
+coronas|Un sobre de colección al día|Es lo que dan las tres misiones y la recompensa diaria si las haces todas.
+sobres|Más cartas por sobre|El general trae 5 cartas, y sigue siendo gratis cada 5 horas. El de colección trae 3.
+foto|Pon tu cara|Ya puedes elegir foto de perfil. También puedes proponer muchas fotos a la vez, o una colección entera.
+muro|Cotillea el muro|Toca cualquier carta que haya sacado alguien para verla en grande.
+musica|Suena el Comando|La música cambia entre tres canciones nuestras.');
 
 revoke all on function private.packs_at_once(), private.current_packs(int), private.sync_market(), private.can_avatar(text), private.games_of(date), private.news_cards() from public;
 grant execute on function private.can_avatar(text) to authenticated;

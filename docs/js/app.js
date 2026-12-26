@@ -362,7 +362,7 @@ async function boot() {
 }
 // Portada al abrir la app. El toque en Entrar es también el que permite que empiece la música.
 function welcome() {
-  try { if (sessionStorage.getItem("dentro")) return; } catch {}
+  try { if (sessionStorage.getItem("dentro")) return tellNews(); } catch {}
   const all = packs(), fan = [all[1], all[0], all[2]], n = packsLeft(), el = document.createElement("div");
   el.id = "welcome"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Bienvenida");
   el.innerHTML = `${logo("h1")}<div class="wfan">${fan.map((p, i) => (p ? `<div class="w${i}">${packArt(p.cover, p.name, p.hue)}</div>` : "")).join("")}</div>
@@ -371,8 +371,14 @@ function welcome() {
   const b = $(".btn", el); el.tabIndex = -1; el.focus({ preventScroll: true });
   b.onclick = () => {
     try { sessionStorage.setItem("dentro", "1"); } catch {}
-    sound.reveal(3); el.classList.add("bye"); setTimeout(() => el.remove(), 480);
+    sound.reveal(3); el.classList.add("bye"); setTimeout(() => el.remove(), 480); setTimeout(tellNews, 300);
   };
+}
+// Lo nuevo desde la última vez, en tarjetas
+async function tellNews() {
+  if (!me?.news_new || $("#story") || $("#overlay").children.length) return;
+  const { story } = await import("./story.js");
+  await story(async () => { await refresh(); if (!$("#overlay").children.length && !/panel|novedades/.test(location.hash)) route(); }, me.general_cover).catch(console.error);
 }
 autoplay(() => !!me);
 document.addEventListener("touchstart", () => {}, { passive: true });   // sin esto iOS no aplica :active
@@ -380,4 +386,13 @@ addEventListener("hashchange", () => { music.hush(0.3); music.fade(1); $$("#over
 document.addEventListener("visibilitychange", () => { if (!document.hidden && me && !$("#overlay").children.length && !/panel/.test(location.hash)) refresh().then(() => /^#?\/?$/.test(location.hash) && route()).catch(() => {}); });
 app.innerHTML = `<div class="load full"></div>`;
 boot();
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator) {
+  // Versión nueva con la app abierta: se ofrece actualizar, sin cortar lo que esté haciendo
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("sw.js").then((reg) => document.addEventListener("visibilitychange", () => !document.hidden && reg.update().catch(() => {}))).catch(() => {});
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!had || $("#fresh")) return;
+    document.body.insertAdjacentHTML("beforeend", `<div id="fresh" role="status">${icon("news")}<div><b>Hay una versión nueva</b><span>Actualiza para ver los cambios</span></div><button class="btn">Actualizar</button></div>`);
+    $("#fresh .btn").onclick = () => location.reload();
+  });
+}
