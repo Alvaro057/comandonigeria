@@ -175,7 +175,7 @@ function corona(k) {
   };
 }
 
-// ── 4. Salto de carta en carta ──
+// ── 4. De salto en salto ──
 function salto(k) {
   const GY = 430, MAXD = 270;
   let P = [{ x: 70, w: 96, i: 0 }], px = 70, py = 0, pow = 0, hold = false, j = null, cam = 0, n = 0, combo = 0, dead = 0, rot = 0, land = 0;
@@ -212,7 +212,7 @@ function salto(k) {
         const x = p.x - cam; if (x < -260 || x > W + 260) return;
         const [a, b] = FOIL[p.i % FOIL.length], dip = i === at ? land * 7 : 0, m = g.createLinearGradient(x - p.w / 2, 0, x + p.w / 2, 0); m.addColorStop(0, b); m.addColorStop(0.35, a); m.addColorStop(1, b);
         g.fillStyle = m; rr(g, x - p.w / 2, GY + dip, p.w, 560, 6); g.fill(); g.fillStyle = "#ffffff45"; for (let c = x - p.w / 2 + 4; c < x + p.w / 2 - 4; c += 7) g.fillRect(c, GY + dip + 3, 3, 11);
-        g.fillStyle = "#fff6d0"; rr(g, x - 9, GY + dip - 1, 18, 4, 2); g.fill(); g.save(); g.translate(x, GY + dip + 8 + (p.w - 8) * 0.667); mine(g, p.w - 8, (p.w - 8) * 1.333, p.i + 1); g.restore();
+        g.fillStyle = "#fff6d0"; rr(g, x - 9, GY + dip - 1, 18, 4, 2); g.fill(); if (p.w > 40) crown(g, x, GY + 60 + dip, p.w / 210, "#ffe9a8", null);
       });
       const sq = hold ? 1 - pow * 0.32 : 1 - land * 0.18;
       g.save(); g.translate(px - cam, GY - 30 * sq - py + (land * 7)); g.rotate(rot); g.scale(2 - sq, sq); g.shadowColor = "#c98bff"; g.shadowBlur = 16; mine(g, 45, 60); g.restore();
@@ -491,7 +491,7 @@ export const GAMES = {
   torre: { short: "Torre", name: "Torre de cartas", how: "Toca para soltar cada trozo y monta tus cartas. Lo que sobresale se corta. Si lo clavas, suma el doble.", make: torre, tint: "#a24bf5" },
   caja: { short: "Caja", name: "Caja fuerte", how: "Toca justo cuando la aguja pase por la marca dorada. Cada acierto cambia el sentido.", make: caja, tint: "#e0a93c" },
   corona: { short: "Corona", name: "Corona voladora", how: "Cada toque hace saltar la corona. Pasa entre las columnas sin rozarlas.", make: corona, tint: "#35a0ff" },
-  salto: { short: "Salto", name: "De carta en carta", how: "Mantén pulsado para coger fuerza y suelta para saltar. En el centro suma el doble.", make: salto, tint: "#2bd473" },
+  salto: { short: "Salto", name: "De salto en salto", how: "Mantén pulsado para coger fuerza y suelta para saltar. En el centro suma el doble.", make: salto, tint: "#2bd473" },
   trilero: { short: "Trilero", name: "El trilero", how: "Mira dónde está tu carta, síguela mientras se mezcla y tócala.", make: trilero, tint: "#3fae6a" },
   carril: { short: "Carril", name: "Cambio de carril", how: "Toca para cambiar de lado. Coge el polvo y esquiva las tijeras.", make: carril, tint: "#ff4d6a" },
   tajo: { short: "Tajo", name: "Corta cartas", how: "Desliza el dedo para cortar las cartas en el aire. Tres o más de un tajo suman el doble. No toques las bombas.", make: tajo, tint: "#ff7a3c" },
