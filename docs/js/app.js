@@ -19,7 +19,7 @@ export const refresh = async () => { [me] = await Promise.all([rpc("my_state"), 
 const level = () => { const n = me.packs_opened; return { lv: 1 + Math.floor(n / 5), pct: (n % 5) * 20 }; };
 const generalLeft = () => (me.free_ready ? 1 : 0) + me.bonus_packs, packsLeft = () => generalLeft() + me.special_packs;
 const timeLeft = (to = me.reset_at) => {
-  const s = Math.max(0, (new Date(to) - Date.now()) / 1000);
+  const s = Math.max(0, (new Date(to) - Date.now()) / 1000); if (s > 172800) return `${Math.floor(s / 86400)} días`;
   return `${Math.floor(s / 3600)} h ${String(Math.floor((s % 3600) / 60)).padStart(2, "0")} min`;
 };
 // El general lleva cartas de todo; de los de colección hay uno cada vez, que va rotando, más los eventos en marcha

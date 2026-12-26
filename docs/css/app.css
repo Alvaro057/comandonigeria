@@ -376,3 +376,6 @@ textarea { font: inherit; color: inherit; width: 100%; padding: 12px 14px; borde
 .cnt { margin-left: auto; min-width: 24px; height: 24px; padding: 0 7px; display: grid; place-items: center; border-radius: 12px; background: var(--gold); color: #241600; font: 600 14px Outfit; } .cnt + .i { margin-left: 8px !important; }
 /* Precios */
 .prices { display: grid; gap: 14px; } .prices table { width: 100%; border-collapse: collapse; } .prices th { text-align: left; font-weight: 400; color: var(--mute); font-size: 14px; padding-bottom: 6px; } .prices td { padding: 5px 0; } .prices td + td, .prices th + th { padding-left: 10px; width: 34%; } .prices td input { width: 100%; }
+.hero .btn em, .gm3 .btn em { font-style: normal; } .hero-t + h2 { margin-top: -4px; }
+.play[data-game=asedio] .hud { top: calc(env(safe-area-inset-top) + 16px); } .play[data-game=asedio] .hud b { font-size: 36px; } .play[data-game=asedio] .hud .hit { animation: none; }
+.rank .sec > span, .sec > span { white-space: nowrap; }

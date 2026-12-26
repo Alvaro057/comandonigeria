@@ -1,6 +1,7 @@
-// Los seis minijuegos. Todos usan un lienzo de 360 × 640 y 60 pasos por segundo,
+// Los minijuegos diarios (el fijo, Asedio, está en asedio.js). Todos usan un lienzo de 360 × 640 y 60 pasos por segundo,
 // así van igual en cualquier móvil. Cada uno recibe "k", con lo que comparten.
 import { sound } from "./ui.js";
+import { asedio } from "./asedio.js";
 
 export const W = 360, H = 640;
 const R = Math.random, PI2 = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
@@ -292,6 +293,182 @@ function carril(k) {
   };
 }
 
+// ── 7. Rasga sobres ──
+function bomb(g, r, t) {
+  g.fillStyle = "#17131f"; g.beginPath(); g.arc(0, 0, r, 0, PI2); g.fill(); g.strokeStyle = "#ff4d6a"; g.lineWidth = 3; g.stroke(); g.fillStyle = "#ffffff30"; g.beginPath(); g.arc(-r * 0.35, -r * 0.4, r * 0.22, 0, PI2); g.fill();
+  g.strokeStyle = "#c9a36a"; g.lineWidth = 3; g.beginPath(); g.moveTo(r * 0.5, -r * 0.8); g.quadraticCurveTo(r * 0.8, -r * 1.400, r * 1.200, -r * 1.200); g.stroke(); g.fillStyle = t % 8 < 4 ? "#ffe08a" : "#ff8a3c"; g.beginPath(); g.arc(r * 1.200, -r * 1.200, 5, 0, PI2); g.fill();
+  g.strokeStyle = "#ff4d6a"; g.lineWidth = 5; g.lineCap = "round"; const s = r * 0.32; g.beginPath(); g.moveTo(-s, -s); g.lineTo(s, s); g.moveTo(s, -s); g.lineTo(-s, s); g.stroke();
+}
+const lives = (g, n, max = 3) => { for (let i = 0; i < max; i++) crown(g, W / 2 + (i - (max - 1) / 2) * 34, 138, 0.24, i < n ? "#f0c968" : "#ffffff1c", null); };
+function tajo(k) {
+  let objs = [], cuts = [], trail = [], life = 3, t = 0, wait = 30, n = 0, dead = 0, swipe = 0, cx = 0, cy = 0, lastCut = 0;
+  const PW = 74, PH = 50;
+  const toss = (i, b) => { const x = 50 + R() * 260; objs.push({ x, y: H + 60 + i * 26, vx: (W / 2 - x) * 0.007 + (R() - 0.5) * 1.300, vy: -(15.200 + R() * 2.600), a: R() * PI2, va: (R() - 0.5) * 0.12, i: (R() * 6) | 0, b }); };
+  const wave = () => { const m = 1 + Math.min(4, (R() * (1.600 + n / 14)) | 0), bad = n > 5 && R() < Math.min(0.62, 0.22 + n / 170); for (let i = 0; i < m; i++) toss(i, false); if (bad) toss(R() * m, true); sound.whoosh(0.15); wait = Math.max(46, 104 - n * 0.55); };
+  const end = () => { dead = 1; k.slow(0.4); setTimeout(k.over, 1100); };
+  const slash = (x0, y0, x1, y1) => {
+    const L = Math.hypot(x1 - x0, y1 - y0) || 1;
+    for (const o of objs) {
+      if (o.cut || dead) continue;
+      const q = clamp(((o.x - x0) * (x1 - x0) + (o.y - y0) * (y1 - y0)) / (L * L), 0, 1);
+      if (Math.hypot(o.x - lerp(x0, x1, q), o.y - lerp(y0, y1, q)) > (o.b ? 23 : 37)) continue;
+      o.cut = 1;
+      if (o.b) { k.shake(20); k.flash("#ff5a3c"); k.burst(o.x, o.y, "#ff8a3c", 90, 12); sound.boom(1.200); k.buzz([90, 40, 160]); end(); return; }
+      const d = Math.atan2(y1 - y0, x1 - x0); n++; swipe++; cx = o.x; cy = o.y; lastCut = t; k.add(1);
+      for (const s of [-1, 1]) cuts.push({ x: o.x, y: o.y, s, d, a: o.a, va: o.va + s * 0.05, vx: o.vx + Math.cos(d + s * 1.570) * 2.600, vy: o.vy * 0.4 + Math.sin(d + s * 1.570) * 2.600, i: o.i, a0: o.a });
+      k.burst(o.x, o.y, FOIL[o.i][0], 14, 10); sound.noise(0.07, 3200, 0.22); sound.tone(note(Math.min(14, 2 + swipe * 2)), 0, 0.25, 0.1); k.buzz(10);
+    }
+  };
+  const bonus = () => { if (swipe >= 3) { k.add(swipe, cx, cy - 34, `¡${swipe} de un tajo!`); sound.reveal(3); } swipe = 0; };
+  return {
+    tap(x, y) { trail = [{ x, y, l: 1 }]; swipe = 0; },
+    move(x, y) { const p = trail.at(-1); if (p && !dead && Math.hypot(x - p.x, y - p.y) > 3) slash(p.x, p.y, x, y); trail.push({ x, y, l: 1 }); if (trail.length > 16) trail.shift(); },
+    release() { bonus(); },
+    update() {
+      t++; trail.forEach((p) => (p.l -= 0.09)); while (trail.length > 1 && trail[0].l <= 0) trail.shift(); if (swipe && t - lastCut > 16) bonus();
+      if (!dead && --wait <= 0) wave();
+      for (const o of [...objs, ...cuts]) { o.vy += 0.21; o.x += o.vx; o.y += o.vy; o.a += o.va; }
+      for (const o of objs) if (!o.cut && o.vy > 0 && o.y > H + 70) { o.cut = 1; if (!o.b && !dead) { life--; k.shake(7); sound.sweep(240, 90, 0.3, 0.2); k.buzz(40); if (life <= 0) end(); } }
+      objs = objs.filter((o) => !o.cut); cuts = cuts.filter((o) => o.y < H + 120);
+    },
+    draw(g) {
+      lives(g, life);
+      for (const o of objs) { g.save(); g.translate(o.x, o.y); g.rotate(o.a); if (o.b) bomb(g, 25, t); else pack(g, -PW / 2, -PH / 2, PW, PH, o.i); g.restore(); }
+      for (const c of cuts) { g.save(); g.translate(c.x, c.y); g.rotate(c.a - c.a0 + c.d); g.beginPath(); g.rect(-90, c.s > 0 ? 0 : -90, 180, 90); g.clip(); g.rotate(c.a0 - c.d); pack(g, -PW / 2, -PH / 2, PW, PH, c.i); g.restore(); }
+      if (trail.length > 1) { g.lineCap = "round"; g.shadowColor = "#d29bff"; g.shadowBlur = 14; for (let i = 1; i < trail.length; i++) { const p = trail[i], q = trail[i - 1]; g.globalAlpha = Math.max(0, p.l); g.strokeStyle = "#fff"; g.lineWidth = 1 + 7 * Math.max(0, p.l) * (i / trail.length); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(p.x, p.y); g.stroke(); } g.globalAlpha = 1; g.shadowBlur = 0; }
+      if (!n && t < 220) k.hint(g, "Desliza para cortar", 540);
+    },
+  };
+}
+
+// ── 8. Eco de colores ──
+function eco(k) {
+  const T = [[0, "#a24bf5", "#3d1a66"], [2, "#f0c14a", "#5c4010"], [4, "#3a8cff", "#12305e"], [7, "#2bd473", "#0c4a28"]], S = 142, G = 12, X0 = W / 2 - S - G / 2, Y0 = 190;
+  let seq = [], phase = "show", t = -30, i = 0, lit = [0, 0, 0, 0], at = 0, wrong = -1, wait = 0;
+  const beat = () => Math.max(15, 38 - seq.length * 1.500), tone = (q, d = 0.35) => sound.tone(262 * 2 ** (T[q][0] / 12) * (q === 3 ? 1 : 1), 0, d, 0.16, "triangle");
+  const more = () => { seq.push((R() * 4) | 0); phase = "show"; t = -26; i = 0; };
+  more();
+  return {
+    tap(x, y) {
+      if (phase !== "play") return;
+      const c = Math.floor((x - X0 + G / 2) / (S + G)), r = Math.floor((y - Y0 + G / 2) / (S + G)); if (c < 0 || c > 1 || r < 0 || r > 1) return;
+      const q = r * 2 + c; lit[q] = 1; wait = 0;
+      if (q !== seq[at]) { phase = "end"; wrong = seq[at]; t = 0; k.shake(12); k.flash("#ff3b5c"); sound.sweep(260, 60, 0.6, 0.3, "sawtooth"); k.buzz([60, 40, 90]); setTimeout(k.over, 1500); return; }
+      tone(q); k.buzz(10);
+      if (++at === seq.length) { phase = "ok"; t = 0; k.add(1, W / 2, Y0 - 22, seq.length % 5 ? null : `¡${seq.length} seguidas!`); k.burst(X0 + c * (S + G) + S / 2, Y0 + r * (S + G) + S / 2, T[q][1], seq.length % 5 ? 20 : 70, 30); if (seq.length % 5 === 0) setTimeout(() => sound.reveal(4), 200); }
+    },
+    update() {
+      t++; lit = lit.map((v) => Math.max(0, v - (phase === "show" ? 0.055 : 0.07)));
+      if (phase === "show" && t >= 0 && t % beat() === 0) { if (i < seq.length) { lit[seq[i]] = 1; tone(seq[i++]); } else { phase = "play"; at = 0; wait = 0; } }
+      if (phase === "ok" && t > 34) more();
+      if (phase === "play" && ++wait > 480) { phase = "end"; wrong = seq[at]; t = 0; sound.sweep(260, 60, 0.6, 0.3); setTimeout(k.over, 1500); }
+      if (phase === "end" && t % 18 === 1 && t < 70) lit[wrong] = 1;
+    },
+    draw(g) {
+      T.forEach(([, a, b], q) => {
+        const x = X0 + (q % 2) * (S + G), y = Y0 + (q >> 1) * (S + G), l = lit[q], z = l * 5, m = g.createRadialGradient(x + S / 2, y + S / 2, 8, x + S / 2, y + S / 2, S * 0.8);
+        m.addColorStop(0, l > 0.05 ? "#fff" : b); m.addColorStop(l > 0.05 ? 0.25 : 0.01, l > 0.05 ? a : b); m.addColorStop(1, l > 0.05 ? a : "#0d0818");
+        g.shadowColor = a; g.shadowBlur = l * 40; g.fillStyle = b; rr(g, x - z / 2, y - z / 2, S + z, S + z, 24); g.fill(); g.globalAlpha = 0.35 + l * 0.65; g.fillStyle = m; g.fill(); g.globalAlpha = 1; g.shadowBlur = 0; g.strokeStyle = a; g.lineWidth = 3; g.stroke();
+        crown(g, x + S / 2, y + S / 2, 0.5 + l * 0.08, l > 0.3 ? "#ffffff" : a, null);
+      });
+      if (phase === "play") for (let j = 0; j < seq.length && j < 24; j++) { g.fillStyle = j < at ? "#ffe08a" : "#ffffff2a"; g.beginPath(); g.arc(W / 2 + (j - (Math.min(24, seq.length) - 1) / 2) * 13, Y0 + S * 2 + 44, 4, 0, PI2); g.fill(); }
+      k.hint(g, phase === "show" ? "Mira y escucha" : phase === "play" ? "Te toca" : phase === "end" ? "Era esta" : "", 560, true);
+    },
+  };
+}
+
+// ── 9. Lluvia de coronas ──
+function lluvia(k) {
+  const PY = 540;
+  let x = W / 2, to = W / 2, objs = [], life = 3, t = 0, wait = 20, n = 0, combo = 0, dead = 0, squash = 0, mag = 0;
+  const hurt = (px, py) => { life--; combo = 0; k.shake(11); k.flash("#ff3b5c"); sound.sweep(260, 70, 0.4, 0.25, "sawtooth"); k.buzz([50, 30, 70]); if (life <= 0 && !dead) { dead = 1; k.burst(px, py, "#f0c968", 60, 20); setTimeout(k.over, 1000); } };
+  return {
+    tap(a) { to = a; }, move(a) { to = a; }, key(dx) { to = clamp(x + dx * 60, 34, W - 34); },
+    update() {
+      t++; squash = Math.max(0, squash - 0.09); mag = Math.max(0, mag - 1); x = lerp(x, clamp(to, 34, W - 34), 0.28);
+      if (dead) { objs.forEach((o) => (o.y += o.v)); return; }
+      if (--wait <= 0) {
+        const p = R(), sc = Math.min(0.42, 0.14 + n / 320), kind = p < sc ? "cut" : p > 0.965 && n > 12 ? "mag" : p > 0.9 ? "card" : "crown";
+        objs.push({ x: clamp(objs.at(-1) ? objs.at(-1).x + (R() - 0.5) * 300 : W / 2, 28, W - 28), y: -40, v: (2.900 + Math.min(4.200, n * 0.026)) * (0.88 + R() * 0.3), kind, a: R() * 6, va: (R() - 0.5) * 0.08 }); wait = Math.max(15, 46 - n * 0.2);
+      }
+      for (const o of objs) {
+        o.y += o.v; o.a += o.va; if (mag && o.kind !== "cut" && o.y > 120) o.x = lerp(o.x, x, 0.09);
+        if (o.y > PY - 22 && o.y < PY + 20 && Math.abs(o.x - x) < (o.kind === "cut" ? 32 : 46)) {
+          o.got = 1; squash = 1;
+          if (o.kind === "cut") hurt(x, PY); else if (o.kind === "mag") { mag = 360; k.pop(x, PY - 60, "¡Imán!"); sound.reveal(3); }
+          else { n++; combo++; const v = o.kind === "card" ? 3 : 1; k.add(v, o.x, PY - 50, v > 1 ? "+3" : combo % 20 === 0 ? `¡${combo} seguidas!` : null); k.burst(o.x, PY - 14, "#ffd968", v > 1 ? 26 : 8, 8); sound.tone(note(combo % 15), 0, 0.22, 0.1); k.buzz(6); }
+        } else if (o.y > PY + 60 && !o.lost) { o.lost = 1; if (o.kind === "crown") hurt(o.x, PY); }
+      }
+      objs = objs.filter((o) => !o.got && o.y < H + 160);
+    },
+    draw(g) {
+      lives(g, life); g.fillStyle = "#170d29"; g.fillRect(-200, PY + 30, W + 400, 500); g.fillStyle = "#a24bf5"; g.fillRect(-200, PY + 30, W + 400, 2);
+      for (const o of objs) {
+        g.save(); g.translate(o.x, o.y); g.rotate(o.kind === "cut" ? 0 : Math.sin(o.a) * 0.4);
+        if (o.kind === "crown") { g.shadowColor = "#ffc94a"; g.shadowBlur = 12; crown(g, 0, 0, 0.4); } else if (o.kind === "card") { g.shadowColor = "#ffe08a"; g.shadowBlur = 18; cardFront(g, 38, 50, true); }
+        else if (o.kind === "mag") { g.shadowColor = "#5cc8ff"; g.shadowBlur = 18; g.strokeStyle = "#ff4d6a"; g.lineWidth = 11; g.beginPath(); g.arc(0, 0, 13, 0, Math.PI, true); g.stroke(); g.fillStyle = "#ff4d6a"; g.fillRect(-18.500, 0, 11, 9); g.fillRect(7.500, 0, 11, 9); g.fillStyle = "#fff"; g.fillRect(-18.500, 9, 11, 7); g.fillRect(7.500, 9, 11, 7); }
+        else scissors(g, t, o.y);
+        g.restore();
+      }
+      if (mag) { g.strokeStyle = `rgba(92,200,255,${Math.min(1, mag / 60) * 0.6})`; g.lineWidth = 2; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(x, PY, 40 + ((t * 1.500 + i * 30) % 90), Math.PI, 0); g.stroke(); } }
+      if (dead && life <= 0) g.globalAlpha = 0.5;
+      g.save(); g.translate(x, PY + 28); g.rotate(clamp((to - x) * 0.003, -0.2, 0.2)); g.scale(1 + squash * 0.1, 1 - squash * 0.14);   // cofre
+      const m = g.createLinearGradient(0, -44, 0, 0); m.addColorStop(0, "#a3622a"); m.addColorStop(1, "#4b2509"); g.fillStyle = "#1a0b02"; rr(g, -40, -46, 80, 16, 6); g.fill(); g.fillStyle = "#ffd96855"; g.fillRect(-34, -43, 68, 8);
+      g.fillStyle = m; rr(g, -42, -36, 84, 36, 7); g.fill(); g.fillStyle = "#e0a93c"; for (const q of [-42, -5, 33]) g.fillRect(q, -36, 9, 36); g.fillRect(-42, -36, 84, 5); g.fillStyle = "#fff0b0"; g.beginPath(); g.arc(-0.5, -18, 6, 0, PI2); g.fill(); g.restore(); g.globalAlpha = 1;
+      if (!n && t < 240) k.hint(g, "Arrastra el cofre", 420);
+    },
+  };
+}
+export function scissors(g, t, seed = 0, s = 1) {
+  const a = 0.32 + Math.abs(Math.sin(t / 7 + seed / 90)) * 0.42;
+  g.save(); g.scale(s, s);
+  for (const q of [1, -1]) { g.save(); g.rotate(q * a); g.fillStyle = "#e8edf5"; g.beginPath(); g.moveTo(-5, 4); g.lineTo(0, 36); g.lineTo(5, 4); g.fill(); g.strokeStyle = "#ff4d6a"; g.lineWidth = 6; g.beginPath(); g.arc(0, -17, 9.500, 0, PI2); g.stroke(); g.fillStyle = "#ff4d6a"; g.fillRect(-3, -8, 6, 14); g.restore(); }
+  g.fillStyle = "#8b93a1"; g.beginPath(); g.arc(0, 4, 4, 0, PI2); g.fill(); g.restore();
+}
+
+// ── 10. Por el filo ──
+function zigzag(k) {
+  const S = 27, DEEP = 300, BY = 400;
+  let tiles = [], set = new Map(), u = 0, v = 0, dir = 0, on = false, dead = 0, fall = 0, n = 0, t = 0, roll = 0, cam = 0, gold = 0, trail = [], turns = 0;
+  const put = (a, b, gem) => { const q = { a, b, gem, drop: 0 }; tiles.push(q); set.set(`${a},${b}`, q); };
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) put(a, b);
+  let ea = 1, eb = 0, ed = 0; put(2, 0); ea = 2;
+  const grow = () => { const len = 1 + ((R() * 4) | 0); ed = 1 - ed; for (let i = 0; i < len; i++) { if ((ed ? -1 : 1) * (ea - eb) >= 3) break; ed ? eb++ : ea++; put(ea, eb, R() < 0.17); } };
+  while (tiles.length < 46) grow();
+  const P = (a, b, h = 0) => [W / 2 + (a - b) * S, BY - ((a + b) * S - cam) * 0.62 - h];
+  return {
+    tap() { if (dead) return; if (!on) { on = true; return; } dir = 1 - dir; sound.tone(note(++turns % 15), 0, 0.14, 0.08); k.buzz(6); },
+    update() {
+      t++; if (!on) return; const sp = Math.min(0.105, 0.05 + n * 0.00016);
+      if (dead) { fall += 0.5; u += dir ? 0 : 0.03; v += dir ? 0.03 : 0; gold += fall; return; }
+      dir ? (v += sp) : (u += sp); roll += sp; cam = lerp(cam, (u + v) * S, 0.12);
+      if (Math.floor(u + v) > n) { n = Math.floor(u + v); k.add(1); } trail.push([u, v]); if (trail.length > 16) trail.shift();
+      const q = set.get(`${Math.round(u)},${Math.round(v)}`);
+      if (!q) { dead = 1; trail = []; k.shake(9); sound.sweep(500, 60, 0.9, 0.28); k.buzz([40, 40, 90]); setTimeout(k.over, 950); return; }
+      if (q.gem) { q.gem = 0; const [x, y] = P(u, v, 20); k.add(2, x, y - 24); k.burst(x, y, "#8fdcff", 16, 6); sound.reveal(1); }
+      for (const w of tiles) if (w.a + w.b < u + v - 3.500) w.drop += 0.35 + w.drop * 0.08;
+      if (tiles[0].drop > 200) { const w = tiles.shift(); set.delete(`${w.a},${w.b}`); } while (tiles.length < 46) grow();
+    },
+    draw(g) {
+      for (const w of [...tiles].sort((p, q) => q.a + q.b - p.a - p.b)) {
+        const [x, y] = P(w.a, w.b, -w.drop), h = S * 0.62, D = DEEP, c = ((Math.floor((w.a + w.b) / 14) % 4) + 4) % 4, pal = [["#c98bff", "#6a2bb0", "#3b1766"], ["#ffd968", "#a8741c", "#5e3904"], ["#7ab8ff", "#1d5fc4", "#0d2f6b"], ["#6fe8a4", "#128a48", "#07482a"]][c];
+        if (y > H + 260) continue;
+        const bd = g.createLinearGradient(0, y, 0, y + D); bd.addColorStop(0, pal[1]); bd.addColorStop(1, "#08051000");
+        g.fillStyle = bd; g.beginPath(); g.moveTo(x - S, y); g.lineTo(x, y + h); g.lineTo(x, y + h + D); g.lineTo(x - S, y + D); g.fill();
+        const be = g.createLinearGradient(0, y, 0, y + D); be.addColorStop(0, pal[2]); be.addColorStop(1, "#08051000"); g.fillStyle = be; g.beginPath(); g.moveTo(x + S, y); g.lineTo(x, y + h); g.lineTo(x, y + h + D); g.lineTo(x + S, y + D); g.fill();
+        g.fillStyle = pal[0]; g.beginPath(); g.moveTo(x, y - h); g.lineTo(x + S, y); g.lineTo(x, y + h); g.lineTo(x - S, y); g.fill();
+        if (w.gem) dust(g, x, y - 15 + Math.sin(t / 12 + w.a) * 3, 12, t);
+      }
+      const coin = (a, b, r, al, dy = 0) => { const [x, y] = P(a, b, 13); g.globalAlpha = al; g.fillStyle = "#f0c14a"; g.beginPath(); g.ellipse(x, y + dy, r, r, 0, 0, PI2); g.fill(); return [x, y + dy]; };
+      trail.forEach(([a, b], i) => coin(a, b, 4 + i * 0.3, i / 60)); g.globalAlpha = 1;
+      if (dead) g.globalAlpha = Math.max(0, 1 - gold / 420); else { const [sx, sy] = P(u, v, 0); g.fillStyle = "#0006"; g.beginPath(); g.ellipse(sx, sy + 2, 11, 6, 0, 0, PI2); g.fill(); }
+      const [x, y] = P(u, v, 13 - gold), m = g.createRadialGradient(x - 4, y - 5, 1, x, y, 13); m.addColorStop(0, "#fff8d8"); m.addColorStop(0.5, "#f0c14a"); m.addColorStop(1, "#8a5a0c");
+      g.shadowColor = "#ffc94a"; g.shadowBlur = 14; g.fillStyle = m; g.beginPath(); g.arc(x, y, 12.500, 0, PI2); g.fill(); g.shadowBlur = 0; crown(g, x, y, 0.13 * Math.max(0.3, Math.abs(Math.cos(roll * 2))), "#7a4f0c", null); g.globalAlpha = 1;
+      if (!on) k.hint(g, "Toca para girar", 540);
+    },
+  };
+}
+
 export const GAMES = {
   torre: { short: "Torre", name: "Torre de sobres", how: "Toca para soltar cada sobre. Lo que sobresale se corta. Si lo clavas, suma el doble.", make: torre, tint: "#a24bf5" },
   caja: { short: "Caja", name: "Caja fuerte", how: "Toca justo cuando la aguja pase por la marca dorada. Cada acierto cambia el sentido.", make: caja, tint: "#e0a93c" },
@@ -299,6 +476,11 @@ export const GAMES = {
   salto: { short: "Salto", name: "De sobre en sobre", how: "Mantén pulsado para coger fuerza y suelta para saltar. En el centro suma el doble.", make: salto, tint: "#2bd473" },
   trilero: { short: "Trilero", name: "El trilero", how: "Mira dónde está la carta dorada, síguela mientras se mezcla y tócala.", make: trilero, tint: "#3fae6a" },
   carril: { short: "Carril", name: "Cambio de carril", how: "Toca para cambiar de lado. Coge el polvo y esquiva las tijeras.", make: carril, tint: "#ff4d6a" },
+  tajo: { short: "Tajo", name: "Rasga sobres", how: "Desliza el dedo para cortar los sobres en el aire. Tres o más de un tajo suman el doble. No toques las bombas.", make: tajo, tint: "#ff7a3c" },
+  eco: { short: "Eco", name: "Eco de colores", how: "Mira la secuencia y repítela. Cada ronda tiene un color más y va más rápido.", make: eco, tint: "#3a8cff" },
+  lluvia: { short: "Lluvia", name: "Lluvia de coronas", how: "Arrastra el cofre y coge las coronas. Las cartas doradas valen 3. Esquiva las tijeras.", make: lluvia, tint: "#e0a93c" },
+  zigzag: { short: "Filo", name: "Por el filo", how: "La moneda no para. Toca para girar y no te salgas del camino.", make: zigzag, tint: "#2bd473" },
+  asedio: { short: "Asedio", name: "Asedio al Comando", how: "Arrastra el dedo para moverte: las cartas se lanzan solas. Recoge el polvo, sube de nivel y elige mejoras. ¿Cuánto aguantas?", make: (k) => asedio(k, { W, H, R, PI2, clamp, lerp, rr, crown, cardFront, cardBack, dust, scissors, bomb, pack, note }), tint: "#ff3b5c" },
 };
 
 // ── Motor ──
@@ -317,9 +499,9 @@ export function play(canvas, key, { onScore, onOver }) {
   };
   const game = info.make(k);
   const at = (e) => { const r = canvas.getBoundingClientRect(), s = Math.min(r.width / W, r.height / H); return [(e.clientX - r.left - (r.width - W * s) / 2) / s, (e.clientY - r.top - (r.height - H * s) / 2) / s]; };
-  const down = (e) => { e.preventDefault(); if (!over) { sound.ctx(); game.tap?.(...at(e)); } }, up = () => game.release?.();
-  const key_ = (e) => { if (e.code !== "Space" || over) return; e.preventDefault(); if (e.repeat) return; e.type === "keydown" ? game.tap?.(W / 2, H / 2) : up(); };
-  canvas.addEventListener("pointerdown", down); addEventListener("pointerup", up); addEventListener("pointercancel", up); addEventListener("keydown", key_); addEventListener("keyup", key_);
+  const down = (e) => { e.preventDefault(); if (!over) { sound.ctx(); game.tap?.(...at(e)); } }, up = () => game.release?.(), move = (e) => { if (!over && (e.buttons || e.pointerType === "touch")) game.move?.(...at(e)); };
+  const key_ = (e) => { if (game.arrows && !over) game.arrows(e.code, e.type === "keydown"); if (e.type === "keydown" && !over && /^Arrow(Left|Right)$/.test(e.code)) game.key?.(e.code === "ArrowLeft" ? -1 : 1); if (e.code !== "Space" || over) return; e.preventDefault(); if (e.repeat) return; e.type === "keydown" ? game.tap?.(W / 2, H / 2) : up(); };
+  canvas.addEventListener("pointerdown", down); addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up); addEventListener("keydown", key_); addEventListener("keyup", key_);
 
   function step() {
     frame++; if (slowT && !--slowT) slow = 1;
@@ -346,7 +528,7 @@ export function play(canvas, key, { onScore, onOver }) {
     while (acc >= 1000 / 60) { acc -= 1000 / 60; step(); }
     paint();
   });
-  function stop() { cancelAnimationFrame(raf); ro.disconnect(); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); removeEventListener("keydown", key_); removeEventListener("keyup", key_); canvas.removeEventListener("pointerdown", down); }
+  function stop() { cancelAnimationFrame(raf); ro.disconnect(); removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); removeEventListener("keydown", key_); removeEventListener("keyup", key_); canvas.removeEventListener("pointerdown", down); }
   return { stop };
 }
 
@@ -362,6 +544,11 @@ const ART = {
   salto: () => `<rect x="14" y="138" width="54" height="80" rx="4" fill="url(#f0)"/><rect x="92" y="150" width="34" height="80" rx="4" fill="url(#f2)"/><rect x="150" y="126" width="44" height="90" rx="4" fill="url(#f3)"/><g fill="#fff6d0"><rect x="32" y="136" width="18" height="4" rx="2"/><rect x="101" y="148" width="16" height="4" rx="2"/><rect x="163" y="124" width="18" height="4" rx="2"/></g><path d="M41 112Q104 -14 170 98" stroke="#ffe08a" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round" fill="none"/>${cardS(108, 60, 24, 1, 0.95)}${spark(172, 108, 10, "#ffe08a")}`,
   trilero: () => `<ellipse cx="100" cy="122" rx="92" ry="66" fill="#12331f" stroke="#c9973a" stroke-width="3"/>${cardS(48, 116, -8, 0, 1.100)}${cardS(152, 116, 8, 0, 1.100)}${cardS(100, 98, 0, 1, 1.250)}<path d="M52 66Q100 22 148 66" stroke="#fff" stroke-opacity=".7" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M140 56L149 67 135 69" stroke="#fff" stroke-opacity=".7" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${spark(128, 60, 8, "#ffe08a")}`,
   carril: () => `<path d="M70 -5H130L178 205H22Z" fill="#130a22" stroke="#a24bf5" stroke-width="2.500"/><path d="M100 0V200" stroke="#fff" stroke-opacity=".35" stroke-width="4" stroke-dasharray="16 14"/><g transform="translate(124 66)rotate(8)"><g transform="rotate(22)"><path d="M-5 3L0 40 5 3Z" fill="#e8edf5"/><circle cy="-14" r="9" fill="none" stroke="#ff4d6a" stroke-width="6"/></g><g transform="rotate(-22)"><path d="M-5 3L0 40 5 3Z" fill="#e8edf5"/><circle cy="-14" r="9" fill="none" stroke="#ff4d6a" stroke-width="6"/></g></g>${cardS(68, 142, -7, 1, 1.100)}${spark(80, 78, 13, "#8fdcff")}${spark(84, 40, 9, "#8fdcff")}`,
+  tajo: () => `<g transform="rotate(-24 62 74)"><path d="M26 56H98V72L26 82Z" fill="url(#f0)"/>${cr(62, 66, 0.16, "#ffe9a8")}</g><g transform="rotate(-10 66 112)"><path d="M30 104L102 92V122H30Z" fill="url(#f0)"/></g><g transform="rotate(20 142 58)"><rect x="112" y="42" width="60" height="36" rx="4" fill="url(#f2)"/>${cr(142, 60, 0.18, "#ffe9a8")}</g><g transform="translate(142 142)"><circle r="25" fill="#17131f" stroke="#ff4d6a" stroke-width="3"/><path d="M-8 -8L8 8M8 -8L-8 8" stroke="#ff4d6a" stroke-width="5" stroke-linecap="round"/><path d="M12 -21Q20 -36 30 -30" stroke="#c9a36a" stroke-width="3" fill="none"/><circle cx="30" cy="-30" r="5" fill="#ffe08a"/></g><path d="M4 150Q80 96 196 14Q96 108 4 150Z" fill="#fff"/>${spark(64, 90, 13, "#ffe08a")}`,
+  eco: () => [[0, 0, "#a24bf5"], [1, 0, "#5c4010"], [0, 1, "#12305e"], [1, 1, "#0c4a28"]].map(([a, b, c]) => `<rect x="${28 + a * 76}" y="${28 + b * 76}" width="68" height="68" rx="14" fill="${c}" stroke="${["#d29bff", "#f0c14a", "#3a8cff", "#2bd473"][a + b * 2]}" stroke-width="3"/>${cr(62 + a * 76, 62 + b * 76, 0.3, ["#fff", "#f0c14a", "#3a8cff", "#2bd473"][a + b * 2])}`).join("") + `<circle cx="62" cy="62" r="46" fill="none" stroke="#d29bff" stroke-opacity=".6" stroke-width="3"/><circle cx="62" cy="62" r="58" fill="none" stroke="#d29bff" stroke-opacity=".3" stroke-width="3"/>`,
+  lluvia: () => `<g transform="rotate(-12 52 52)">${cr(52, 52, 0.42)}</g><g transform="rotate(14 146 40)">${cr(146, 40, 0.34)}</g>${cardS(104, 88, 10, 1, 0.8)}<g transform="translate(162 104)scale(.8)"><g transform="rotate(22)"><path d="M-5 3L0 36 5 3Z" fill="#e8edf5"/><circle cy="-14" r="9" fill="none" stroke="#ff4d6a" stroke-width="6"/></g><g transform="rotate(-22)"><path d="M-5 3L0 36 5 3Z" fill="#e8edf5"/><circle cy="-14" r="9" fill="none" stroke="#ff4d6a" stroke-width="6"/></g></g><rect x="48" y="138" width="92" height="14" rx="5" fill="#1a0b02"/><rect x="46" y="148" width="96" height="40" rx="7" fill="#7a4518"/><g fill="#e0a93c"><rect x="46" y="148" width="96" height="6"/><rect x="46" y="148" width="9" height="40"/><rect x="89" y="148" width="9" height="40"/><rect x="133" y="148" width="9" height="40"/></g><circle cx="93.500" cy="168" r="6" fill="#fff0b0"/>`,
+  zigzag: () => [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [2, 3], [3, 3], [4, 3]].reverse().map(([a, b]) => { const x = 82 + (a - b) * 26, y = 172 - (a + b) * 17; return `<path d="M${x - 26} ${y}L${x} ${y + 17}V${y + 90}L${x - 26} ${y + 73}Z" fill="#6a2bb0"/><path d="M${x + 26} ${y}L${x} ${y + 17}V${y + 90}L${x + 26} ${y + 73}Z" fill="#3b1766"/><path d="M${x} ${y - 17}L${x + 26} ${y} ${x} ${y + 17} ${x - 26} ${y}Z" fill="#c98bff"/>`; }).join("") + `<circle cx="134" cy="124" r="14" fill="url(#f1)" stroke="#fff0b0" stroke-width="2"/>${cr(134, 124, 0.15, "#7a4f0c")}${spark(108, 74, 10, "#8fdcff")}`,
+  asedio: () => `<circle cx="100" cy="104" r="62" fill="none" stroke="#f0c968" stroke-opacity=".35" stroke-width="3" stroke-dasharray="5 7"/>${cardS(100, 104, 0, 1, 1.150)}${[[30, 40, 130], [172, 44, 225], [26, 158, 50], [176, 160, -50], [100, 18, 180]].map(([x, y, r]) => `<g transform="translate(${x} ${y})rotate(${r + 180})scale(.8)"><g transform="rotate(22)"><path d="M-5 3L0 36 5 3Z" fill="#e8edf5"/><circle cy="-14" r="9" fill="none" stroke="#ff4d6a" stroke-width="6"/></g><g transform="rotate(-22)"><path d="M-5 3L0 36 5 3Z" fill="#e8edf5"/><circle cy="-14" r="9" fill="none" stroke="#ff4d6a" stroke-width="6"/></g></g>`).join("")}<g transform="rotate(20 60 78)"><rect x="52" y="66" width="14" height="20" rx="2" fill="#fff0b0"/></g><g transform="rotate(-30 144 82)"><rect x="137" y="72" width="14" height="20" rx="2" fill="#fff0b0"/></g>${cr(62, 144, 0.2)}${cr(138, 144, 0.2)}`,
 };
 let uid = 0;
 export function cover(key) {

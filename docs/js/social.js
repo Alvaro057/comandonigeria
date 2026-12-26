@@ -98,7 +98,7 @@ export async function suggest(app, me, { head, route }) {
   let mode = "fotos", pics = [], col = "";
   const paint = () => {
     app.innerHTML = `${top}<div class="seg two" role="group">${[["fotos", "Fotos"], ["col", "Colección nueva"]].map(([k, l]) => `<button data-m="${k}" ${k === mode ? 'aria-current="page"' : ""}>${l}</button>`).join("")}</div>
-      <p class="lead">${mode === "fotos" ? "Cada foto que se apruebe será una carta, y tú ganas un sobre de colección por cada una." : "Propón una colección entera. Si se aprueba, ganas 3 sobres de colección, y otro más por cada foto que acabe en carta."}</p>
+      <p class="lead">${mode === "fotos" ? "Cada foto que se apruebe será una carta, y tú ganas un sobre de colección por cada una, con un tope al día." : "Propón una colección entera. Si se aprueba, ganas 3 sobres de colección, y otro más por cada foto que acabe en carta, con un tope al día."}</p>
       <form class="stack">${mode === "col" ? `<label>Nombre de la colección<input name="idea" minlength="2" maxlength="40" autocomplete="off" required placeholder="Por ejemplo: Viaje a Lisboa"></label>` : ""}
         <div class="picks">${pics.map((p, i) => `<div><img alt="Foto ${i + 1}" src="${p.url}"><button type="button" data-x="${i}" aria-label="Quitar foto ${i + 1}">${icon("close")}</button></div>`).join("")}<label class="drop mini"><span>${icon("plus")}${pics.length ? "Más" : mode === "col" ? "Añadir fotos" : "Elegir fotos"}</span><input type="file" accept="image/*" multiple></label></div>
         ${mode === "fotos" ? `<label>¿Para qué colección?<select name="col"><option value="">La que tú veas</option>${me.collections.filter((c) => !c.secret).map((c) => `<option value="${c.id}" ${c.id === col ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>${pics.length === 1 ? `<label>Nombre para la carta<input name="nm" maxlength="40" autocomplete="off" placeholder="Opcional"></label>` : ""}` : ""}
@@ -113,14 +113,14 @@ export async function suggest(app, me, { head, route }) {
     $$("[data-x]").forEach((b) => (b.onclick = () => { URL.revokeObjectURL(pics[+b.dataset.x].url); pics.splice(+b.dataset.x, 1); paint(); }));
     f.querySelector("input[type=file]").onchange = async (e) => {
       const files = [...e.target.files]; let bad = 0; $(".drop span").textContent = "Leyendo";
-      for (const file of files.slice(0, 20 - pics.length)) {
+      for (const file of files.slice(0, 40 - pics.length)) {
         try {
           const bmp = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), cv = document.createElement("canvas");
           cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k); cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height); bmp.close();
           const blob = await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.88)); pics.push({ blob, url: URL.createObjectURL(blob) });
         } catch { bad++; }
       }
-      if (bad) toast(`${bad === 1 ? "Una foto no se ha podido leer" : `${bad} fotos no se han podido leer`}. Prueba en JPG o PNG.`, true); else if (files.length + 0 > 20) toast("Máximo 20 fotos por propuesta");
+      if (bad) toast(`${bad === 1 ? "Una foto no se ha podido leer" : `${bad} fotos no se han podido leer`}. Prueba en JPG o PNG.`, true); else if (files.length > 40) toast("Máximo 40 fotos por propuesta");
       if (f.isConnected) paint();
     };
     f.onsubmit = (e) => {

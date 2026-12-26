@@ -13,6 +13,7 @@ const L = {
   complete: ["book", "Álbum lleno", (n) => `Completa ${n1(n, "colección", "colecciones")}`],
   streak: ["check", "No falla un día", (n) => `Entra ${n} días seguidos y recoge la recompensa`],
   play: ["game", "Viciado", (n) => `Juega ${n} partidas a los juegos del día`],
+  siege: ["shield", "Resistente", (n) => `Haz ${fmt(n)} puntos en Asedio al Comando`],
   win: ["target", "Campeón del día", (n) => `Queda primero en un juego del día${n > 1 ? ` ${n} veces` : ""}`],
   trade: ["swap", "Mercader", (n) => `Cierra ${n1(n, "intercambio", "intercambios")}`],
   photo: ["camera", "Paparazzi", (n) => `Que te acepten ${n1(n, "foto", "fotos")}`],
