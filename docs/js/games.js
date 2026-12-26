@@ -138,7 +138,7 @@ function caja(k) {
   };
 }
 
-// ── 3. Corona voladora ──
+// ── 3. Carta voladora ──
 function corona(k) {
   let y = 270, vy = 0, on = false, dead = 0, cols = [], n = 0, t = 0, trail = [];
   const X = 105, FLOOR = H - 56, gap = () => Math.max(132, 194 - n * 1.800), v = () => Math.min(3.700, 2.350 + n * 0.035);
@@ -169,7 +169,7 @@ function corona(k) {
       }
       g.fillStyle = "#170d29"; g.fillRect(-200, FLOOR, W + 400, 400); g.fillStyle = "#f0c968"; g.fillRect(-200, FLOOR, W + 400, 2); g.fillStyle = "#ffffff12"; for (let i = 0; i < 12; i++) g.fillRect(((i * 40 - (dead ? 0 : t * (on ? v() : 1.500))) % 480 + 480) % 480 - 40, FLOOR + 10, 20, 5);
       for (const q of trail) { g.globalAlpha = q.l * 0.35; crown(g, q.x, q.y, 0.26 * q.l + 0.1, "#ffd968", null); } g.globalAlpha = 1;
-      g.save(); g.translate(X, y); g.rotate(clamp(vy * 0.06, -0.5, 1.300)); g.shadowColor = "#ffc94a"; g.shadowBlur = 18; crown(g, 0, 0, 0.42); g.restore();
+      g.save(); g.translate(X, y); g.rotate(clamp(vy * 0.06, -0.5, 1.300)); g.shadowColor = "#ffc94a"; g.shadowBlur = 18; mine(g, 33, 44, 0); g.restore();
       if (!on) k.hint(g, "Toca para volar", 400);
     },
   };
@@ -490,7 +490,7 @@ function zigzag(k) {
 export const GAMES = {
   torre: { short: "Torre", name: "Torre de cartas", how: "Toca para soltar cada trozo y monta tus cartas. Lo que sobresale se corta. Si lo clavas, suma el doble.", make: torre, tint: "#a24bf5" },
   caja: { short: "Caja", name: "Caja fuerte", how: "Toca justo cuando la aguja pase por la marca dorada. Cada acierto cambia el sentido.", make: caja, tint: "#e0a93c" },
-  corona: { short: "Corona", name: "Corona voladora", how: "Cada toque hace saltar la corona. Pasa entre las columnas sin rozarlas.", make: corona, tint: "#35a0ff" },
+  corona: { short: "Vuelo", name: "Carta voladora", how: "Cada toque hace saltar tu mejor carta. Pasa entre las columnas sin rozarlas.", make: corona, tint: "#35a0ff" },
   salto: { short: "Salto", name: "De salto en salto", how: "Mantén pulsado para coger fuerza y suelta para saltar. En el centro suma el doble.", make: salto, tint: "#2bd473" },
   trilero: { short: "Trilero", name: "El trilero", how: "Mira dónde está tu carta, síguela mientras se mezcla y tócala.", make: trilero, tint: "#3fae6a" },
   carril: { short: "Carril", name: "Cambio de carril", how: "Toca para cambiar de lado. Coge el polvo y esquiva las tijeras.", make: carril, tint: "#ff4d6a" },
@@ -558,7 +558,7 @@ const spark = (x, y, s, c = "#fff") => `<path d="M${x} ${y - s}Q${x} ${y} ${x + 
 const ART = {
   torre: () => pk(46, 158, 108, 0) + pk(48, 136, 104, 1) + pk(52, 114, 98, 2) + pk(52, 92, 92, 3) + pk(55, 70, 86, 4) + pk(74, 26, 82, 0, -7) + pk(150, 104, 24, 1, 38) + spark(40, 62, 9, "#ffe08a") + spark(166, 60, 6),
   caja: () => `<circle cx="100" cy="100" r="74" fill="#2a1d47" stroke="#a884e0" stroke-width="3"/><circle cx="100" cy="100" r="56" fill="none" stroke="#0b0615" stroke-width="17"/><path d="M137 58A56 56 0 0 1 155 90" stroke="#f0c968" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M100 100L144 72" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="100" r="31" fill="url(#f0)" stroke="#d8c0ff" stroke-width="2"/>${cr(100, 99, 0.34)}${Array.from({ length: 12 }, (_, i) => `<circle cx="${100 + 68 * Math.cos(i * 0.5236)}" cy="${100 + 68 * Math.sin(i * 0.5236)}" r="2" fill="#c9b2ee"/>`).join("")}${spark(158, 62, 11, "#ffe08a")}`,
-  corona: () => `<g fill="url(#f0)"><rect x="24" y="-10" width="32" height="66"/><rect x="24" y="142" width="32" height="70"/><rect x="142" y="-10" width="32" height="96"/><rect x="142" y="168" width="32" height="40"/></g><g fill="#c98bff"><rect x="19" y="48" width="42" height="12" rx="3"/><rect x="19" y="140" width="42" height="12" rx="3"/><rect x="137" y="78" width="42" height="12" rx="3"/><rect x="137" y="164" width="42" height="12" rx="3"/></g><path d="M20 118Q60 66 96 98" stroke="#ffe08a" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round" fill="none"/><g transform="rotate(-14 104 98)">${cr(104, 98, 0.52)}</g>${spark(84, 52, 7)}${spark(124, 138, 6, "#ffe08a")}`,
+  corona: () => `<g fill="url(#f0)"><rect x="24" y="-10" width="32" height="66"/><rect x="24" y="142" width="32" height="70"/><rect x="142" y="-10" width="32" height="96"/><rect x="142" y="168" width="32" height="40"/></g><g fill="#c98bff"><rect x="19" y="48" width="42" height="12" rx="3"/><rect x="19" y="140" width="42" height="12" rx="3"/><rect x="137" y="78" width="42" height="12" rx="3"/><rect x="137" y="164" width="42" height="12" rx="3"/></g><path d="M20 118Q60 66 96 98" stroke="#ffe08a" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round" fill="none"/>${cardS(104, 98, -14, 1, 0.9)}${spark(84, 52, 7)}${spark(124, 138, 6, "#ffe08a")}`,
   salto: () => `<rect x="14" y="138" width="54" height="80" rx="4" fill="url(#f0)"/><rect x="92" y="150" width="34" height="80" rx="4" fill="url(#f2)"/><rect x="150" y="126" width="44" height="90" rx="4" fill="url(#f3)"/><g fill="#fff6d0"><rect x="32" y="136" width="18" height="4" rx="2"/><rect x="101" y="148" width="16" height="4" rx="2"/><rect x="163" y="124" width="18" height="4" rx="2"/></g><path d="M41 112Q104 -14 170 98" stroke="#ffe08a" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round" fill="none"/>${cardS(108, 60, 24, 1, 0.95)}${spark(172, 108, 10, "#ffe08a")}`,
   trilero: () => `<ellipse cx="100" cy="122" rx="92" ry="66" fill="#12331f" stroke="#c9973a" stroke-width="3"/>${cardS(48, 116, -8, 0, 1.100)}${cardS(152, 116, 8, 0, 1.100)}${cardS(100, 98, 0, 1, 1.250)}<path d="M52 66Q100 22 148 66" stroke="#fff" stroke-opacity=".7" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M140 56L149 67 135 69" stroke="#fff" stroke-opacity=".7" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${spark(128, 60, 8, "#ffe08a")}`,
   carril: () => `<path d="M70 -5H130L178 205H22Z" fill="#130a22" stroke="#a24bf5" stroke-width="2.500"/><path d="M100 0V200" stroke="#fff" stroke-opacity=".35" stroke-width="4" stroke-dasharray="16 14"/><g transform="translate(124 66)rotate(8)"><g transform="rotate(22)"><path d="M-5 3L0 40 5 3Z" fill="#e8edf5"/><circle cy="-14" r="9" fill="none" stroke="#ff4d6a" stroke-width="6"/></g><g transform="rotate(-22)"><path d="M-5 3L0 40 5 3Z" fill="#e8edf5"/><circle cy="-14" r="9" fill="none" stroke="#ff4d6a" stroke-width="6"/></g></g>${cardS(68, 142, -7, 1, 1.100)}${spark(80, 78, 13, "#8fdcff")}${spark(84, 40, 9, "#8fdcff")}`,
