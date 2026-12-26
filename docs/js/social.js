@@ -94,6 +94,7 @@ export async function suggest(app, me, { head, route }) {
   app.innerHTML = `${top}<div class="load"></div>`;
   const [mine, ideas] = await Promise.all(["suggestions", "ideas"].map((t) => table(sb.from(t).select("*").eq("user_id", me.id).order("created_at", { ascending: false }).limit(40))));
   const st = { pending: "Pendiente", accepted: "Aceptada", rejected: "Descartada" };
+  const own = (s) => ideas.some((k) => k.id === s.idea_id), thumb = (s) => (s.status === "pending" ? `<div><img alt="" data-photo="${esc(s.photo_path)}"></div>` : `<div class="${s.status}">${icon(s.status === "accepted" ? "check" : "close")}</div>`);
   let mode = "fotos", pics = [], col = "";
   const paint = () => {
     app.innerHTML = `${top}<div class="seg two" role="group">${[["fotos", "Fotos"], ["col", "Colección nueva"]].map(([k, l]) => `<button data-m="${k}" ${k === mode ? 'aria-current="page"' : ""}>${l}</button>`).join("")}</div>
@@ -103,8 +104,8 @@ export async function suggest(app, me, { head, route }) {
         ${mode === "fotos" ? `<label>¿Para qué colección?<select name="col"><option value="">La que tú veas</option>${me.collections.map((c) => `<option value="${c.id}" ${c.id === col ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>${pics.length === 1 ? `<label>Nombre para la carta<input name="nm" maxlength="40" autocomplete="off" placeholder="Opcional"></label>` : ""}` : ""}
         <label>${mode === "col" ? "¿De qué va?" : "¿Qué está pasando?"}<input name="note" maxlength="300" autocomplete="off" placeholder="Opcional"></label>
         <button class="btn big">${mode === "col" ? "Proponer colección" : pics.length > 1 ? `Enviar ${pics.length} fotos` : "Enviar propuesta"}</button></form>
-      ${ideas.length ? `<h2>Tus colecciones</h2>${ideas.map((s) => `<div class="line"><div><b>${esc(s.name)}</b><span>${st[s.status]}</span></div></div>`).join("")}` : ""}
-      ${mine.length ? `<h2>Tus fotos</h2><div class="sent">${mine.map((s) => `<figure>${s.status === "pending" ? `<img alt="" data-photo="${esc(s.photo_path)}">` : `<i class="${s.status}">${icon(s.status === "accepted" ? "check" : "close")}</i>`}<figcaption>${st[s.status]}</figcaption></figure>`).join("")}</div>` : ""}`;
+      ${ideas.length ? `<h2>Tus colecciones</h2>${ideas.map((k) => { const pics = mine.filter((s) => s.idea_id === k.id); return `<article class="idea"><h3>${esc(k.name)}</h3><p>${st[k.status]}${k.note ? `. ${esc(k.note)}` : ""}</p>${pics.length ? `<div class="ipics">${pics.map(thumb).join("")}</div>` : ""}</article>`; }).join("")}` : ""}
+      ${mine.some((s) => !own(s)) ? `<h2>Tus fotos</h2><div class="sent">${mine.filter((s) => !own(s)).map((s) => `<figure>${s.status === "pending" ? `<img alt="" data-photo="${esc(s.photo_path)}">` : `<i class="${s.status}">${icon(s.status === "accepted" ? "check" : "close")}</i>`}<figcaption>${st[s.status]}</figcaption></figure>`).join("")}</div>` : ""}`;
     const f = $("form"); loadPhotos(app);
     if (keep.note) f.note.value = keep.note; if (keep.idea && f.idea) f.idea.value = keep.idea;
     f.oninput = () => { keep.note = f.note.value; if (f.idea) keep.idea = f.idea.value; if (f.col) col = f.col.value; };

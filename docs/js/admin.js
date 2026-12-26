@@ -42,12 +42,14 @@ export default async function panel(app, me, { refresh, route, head }) {
     if (view) last.col = view;
     const drafts = here.filter((c) => c.status === "draft");
     const pub = here.filter((c) => c.status === "published"), none = me.rarities.filter((r) => !pub.some((c) => c.tier === r.tier));
-    const list = here.filter((c) => state === "all" || c.status === state);
+    const list = here.filter((c) => state === "all" || c.status === state), loose = sugg.filter((g) => !ideas.some((k) => k.id === g.idea_id));
     el.innerHTML = `${cols.length > 1 || view ? `<label>Colección<select data-view><option value="">Todas las colecciones</option>${colOpts(view)}</select></label>` : ""}
       <label class="btn big up">${icon("plus")} <span>${view ? `Añadir fotos a ${esc(cols.find((c) => c.id === view).name)}` : "Subir fotos"}</span><input type="file" accept="image/*" multiple></label>
       <div id="queue"></div>
-      ${ideas.map((k) => `<div class="deal-auto" data-idea="${k.id}"><h3>Colección propuesta: ${esc(k.name)}</h3><p class="hint">${esc(k.who.display_name)}${k.note ? `: ${esc(k.note)}` : ""}. ${((n) => (n === 1 ? "Trae 1 foto" : n ? `Trae ${n} fotos` : "No trae fotos"))(sugg.filter((g) => g.idea_id === k.id).length)}. Si la aceptas se crea la colección y gana 3 sobres.</p><div class="row"><button class="btn line" data-ino>Descartar</button><button class="btn" data-iyes>Crear colección</button></div></div>`).join("")}
-      ${sugg.length ? `<div class="deal-auto"><h3>${sugg.length === 1 ? "Una foto propuesta" : `${sugg.length} fotos propuestas`}</h3>${sugg.map((g) => `<div class="sug" data-g="${g.id}"><img alt="" data-photo="${esc(g.photo_path)}"><div><b>${esc(g.name || "Sin nombre")}</b><span>${esc(g.who.display_name)}${g.note ? `: ${esc(g.note)}` : ""}</span>${g.collection_id || g.idea_id ? `<span>Para ${esc(colNames.get(g.collection_id) || ideas.find((k) => k.id === g.idea_id)?.name || "una colección descartada")}</span>` : ""}<div class="row"><button class="btn line" data-no>Descartar</button><button class="btn" data-yes ${queue.some((q) => q.sug === g.id) ? "disabled" : ""}>Usar</button></div></div></div>`).join("")}${sugg.length > 1 ? `<button class="btn line" data-useall>Usar todas</button>` : ""}<p class="hint">Al publicarla o guardarla, quien la propuso gana un sobre de colección.</p></div>` : ""}
+      ${ideas.map((k) => { const mine = sugg.filter((g) => g.idea_id === k.id), n = mine.length; return `<article class="idea" data-idea="${k.id}"><p class="ev">${esc(k.who.display_name)} propone una colección</p><h2>${esc(k.name)}</h2>${k.note ? `<p>${esc(k.note)}</p>` : ""}
+        ${n ? `<div class="ipics">${mine.map((g, i) => `<button data-pic="${g.id}" aria-label="Ver foto ${i + 1} de ${n}"><img alt="" data-photo="${esc(g.photo_path)}"></button>`).join("")}</div>` : `<p class="hint">No trae fotos. Si te gusta la idea, créala y luego añades las tuyas.</p>`}
+        <div class="row"><button class="btn line" data-ino>Descartar</button><button class="btn" data-iyes>Crear colección</button></div><p class="hint">${n ? "Las fotos entran como borradores para que las encuadres y les pongas nombre. " : ""}Gana 3 sobres de colección${n ? `, y ${n} más por las fotos` : ""}.</p></article>`; }).join("")}
+      ${loose.length ? `<div class="deal-auto"><h3>${loose.length === 1 ? "Una foto propuesta" : `${loose.length} fotos propuestas`}</h3>${loose.map((g) => `<div class="sug" data-g="${g.id}"><img alt="" data-photo="${esc(g.photo_path)}"><div><b>${esc(g.name || "Sin nombre")}</b><span>${esc(g.who.display_name)}${g.note ? `: ${esc(g.note)}` : ""}</span>${g.collection_id ? `<span>Para ${esc(colNames.get(g.collection_id) || "una colección que ya no está")}</span>` : ""}<div class="row"><button class="btn line" data-no>Descartar</button><button class="btn" data-yes ${queue.some((q) => q.sug === g.id) ? "disabled" : ""}>Usar</button></div></div></div>`).join("")}${loose.length > 1 ? `<button class="btn line" data-useall>Usar todas</button>` : ""}<p class="hint">Al publicarla o guardarla, quien la propuso gana un sobre de colección.</p></div>` : ""}
       ${pub.length && none.length ? `<p class="hint">Sin fotos publicadas: ${none.map((r) => esc(r.name.toLowerCase())).join(", ")}. Mientras tanto saldrá la rareza más cercana.</p>` : ""}
       ${here.length > 1 ? `<button class="btn line" data-pick aria-pressed="${!!sel}">${sel ? "Dejar de seleccionar" : "Seleccionar varias"}</button>` : ""}
       ${drafts.length && !sel ? `<button class="btn line" data-puball>${drafts.length === 1 ? "Publicar el borrador" : `Publicar los ${drafts.length} borradores`}</button>` : ""}
@@ -73,12 +75,7 @@ export default async function panel(app, me, { refresh, route, head }) {
     }));
     $$("[data-g]", el).forEach((d) => {
       const g = sugg.find((x) => x.id === d.dataset.g);
-      d.use = async () => {
-        const { data, error } = await sb.storage.from("fotos").download(g.photo_path);
-        if (error) return toast("Esa foto ya no está disponible", true);
-        const bmp = await createImageBitmap(data), c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height; c.getContext("2d").drawImage(bmp, 0, 0);
-        queue.push({ src: c, zoom: 1, x: 0.5, y: 0.4, name: g.name, tier: last.tier, col: cols.some((k) => k.id === g.collection_id) ? g.collection_id : last.col, fx: "", sug: g.id });
-      };
+      d.use = () => use(g);
       $("[data-yes]", d).onclick = (e) => run(e.target, async () => { await d.use(); fotos(el); $("#queue").scrollIntoView({ behavior: "smooth" }); });
       $("[data-no]", d).onclick = async (e) => {
         if (!(await ask("¿Descartar esta propuesta?", `La foto de ${g.who.display_name} se borrará.`, "Descartar", true))) return;
@@ -90,13 +87,42 @@ export default async function panel(app, me, { refresh, route, head }) {
       deal(); fotos(el); $("#queue").scrollIntoView({ behavior: "smooth" });
     }));
     $$("[data-idea]", el).forEach((d) => {
-      const end = (yes) => async (e) => {
-        if (!yes && !(await ask("¿Descartar esta colección?", "Sus fotos se quedan como propuestas sueltas.", "Descartar", true))) return;
-        run(e.target, async () => { const id = await rpc("resolve_idea", { p_id: d.dataset.idea, p_accept: yes }); if (id) last.col = id; await again(); toast(yes ? "Colección creada. Ahora usa sus fotos." : "Colección descartada"); });
+      const k = ideas.find((x) => x.id === d.dataset.idea), mine = sugg.filter((g) => g.idea_id === k.id);
+      $$("[data-pic]", d).forEach((b, i) => (b.onclick = () => look(k, mine, i)));
+      $("[data-iyes]", d).onclick = (e) => run(e.target, () => accept(k, mine, e.target));
+      $("[data-ino]", d).onclick = async (e) => {
+        const b = e.target; if (!(await ask(`¿Descartar «${k.name}»?`, mine.length ? "La colección no se crea. Sus fotos se quedan como propuestas sueltas, por si quieres usar alguna." : "La colección no se crea.", "Descartar", true))) return;
+        run(b, async () => { await rpc("resolve_idea", { p_id: k.id, p_accept: false }); await again(); toast("Colección descartada"); });
       };
-      $("[data-iyes]", d).onclick = end(true); $("[data-ino]", d).onclick = end(false);
     });
     paintQueue();
+  }
+
+  // Pasa una foto propuesta a la cola de publicar
+  async function use(g) {
+    const { data, error } = await sb.storage.from("fotos").download(g.photo_path);
+    if (error) return toast("Esa foto ya no está disponible", true);
+    const bmp = await createImageBitmap(data), c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height; c.getContext("2d").drawImage(bmp, 0, 0);
+    queue.push({ src: c, zoom: 1, x: 0.5, y: 0.4, name: g.name, tier: last.tier, col: cols.some((k) => k.id === g.collection_id) ? g.collection_id : last.col, fx: "", sug: g.id });
+    return true;
+  }
+  const discard = async (g) => { const p = await rpc("resolve_suggestion", { p_id: g.id, p_accept: false }); if (p) await removeFiles([p]); queue = queue.filter((q) => q.sug !== g.id); await again(); };
+  // Ver las fotos de una colección propuesta, una a una
+  function look(k, mine, i) {
+    const g = mine[i], s = sheet(`<h2>${esc(k.name)}</h2><img class="bigpic" alt="Foto ${i + 1}" data-photo="${esc(g.photo_path)}"><div class="bnav"><button data-d="-1" aria-label="Foto anterior" ${i ? "" : "disabled"}>${icon("back")}</button><span>${i + 1} de ${mine.length}</span><button data-d="1" aria-label="Foto siguiente" ${i < mine.length - 1 ? "" : "disabled"}>${icon("next")}</button></div><button class="link center" data-out>Quitar esta foto</button>`);
+    $$("[data-d]", s).forEach((b) => (b.onclick = () => { s.remove(); s.close(); look(k, mine, i + +b.dataset.d); }));
+    $("[data-out]", s).onclick = async (e) => { const b = e.target; if (await ask("¿Quitar esta foto?", "Se borrará y no entrará en la colección.", "Quitar", true)) run(b, async () => { await discard(g); s.close(); toast("Foto quitada"); }); };
+  }
+  // Crea la colección y mete dentro todas sus fotos como borradores
+  async function accept(k, mine, btn) {
+    const id = await rpc("resolve_idea", { p_id: k.id, p_accept: true }); if (!id) return again();
+    const before = queue; queue = []; view = last.col = id; state = "all";
+    try {
+      cols.unshift({ id, name: k.name }); colNames.set(id, k.name);
+      for (const g of mine) { btn.textContent = `Foto ${queue.length + 1} de ${mine.length}`; await use({ ...g, collection_id: id }); }
+      if (queue.length) { deal(); await save(document.createElement("button"), "draft"); } else await again();
+    } finally { queue = before.concat(queue); }
+    paint(); toast(mine.length ? `${k.name} creada con sus fotos` : `${k.name} creada`);
   }
 
   // Selección múltiple: publicar, cambiar o eliminar varias de golpe
