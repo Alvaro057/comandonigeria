@@ -337,3 +337,8 @@ textarea { font: inherit; color: inherit; width: 100%; padding: 12px 14px; borde
 #fresh { position: fixed; z-index: 18; left: 50%; translate: -50% 0; bottom: calc(env(safe-area-inset-bottom) + 112px); width: min(calc(100% - 28px), 440px); display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 20px; background: #1f1f23; border: 1px solid #a55cf0; box-shadow: 0 12px 34px #000b, 0 0 26px #9b3cf040; animation: rise .4s cubic-bezier(.2,1.2,.4,1); } #fresh > .i { color: var(--violet-hi); } #fresh > div { flex: 1; min-width: 0; display: grid; } #fresh b { font-weight: 500; } #fresh span { font-size: 14px; color: var(--mute); } #fresh .btn { min-height: 44px; padding: 8px 16px; }
 .news h3 { font-size: 17px; margin-top: 4px; }
 .wfan.duo { translate: 14% 0; } .wfan.duo .w1 { rotate: 5deg; } .wfan.duo .w0 { transform: translateX(-50%) rotate(-11deg) scale(.9); }
+
+/* Tapa: el dibujo del sobre sin sus bordes dentados, a sangre, bajo el plástico del archivador */
+.art-cover { position: relative; padding: 0; overflow: hidden; background: color-mix(in srgb, var(--k) 30%, #0b0b0d); } .art-cover .art { position: absolute; display: block; aspect-ratio: 2/3; }
+.cback .art { width: 190%; left: -45%; top: -45%; filter: blur(14px) brightness(.55); } .cart .art { width: 116.500%; left: -8.250%; top: -12.600%; }
+.vinyl { position: absolute; inset: 0; pointer-events: none; border-radius: inherit; background: linear-gradient(90deg, #000b 0, #0005 5%, #ffffff30 6.500%, #0003 8.500%, transparent 17%), linear-gradient(116deg, #ffffff3d 0, #ffffff12 24%, transparent 24.500%, transparent 66%, #ffffff17 66.500%, transparent 84%); box-shadow: inset 0 0 0 1px #ffffff38, inset 0 0 0 5px #00000038, inset 0 0 26px #0009; }

@@ -12,7 +12,7 @@ export function binder(host, { col, hue, cards, market, start = 0, onOpen, onPag
   const pocket = (c, i) => (c ? `<button class="pocket" data-id="${c.id}" aria-label="${c.owned ? esc(c.name) : `Te falta la número ${c.number}`}">${cardHTML(c)}${c.copies > 1 ? `<em class="x2">×${c.copies}</em>` : ""}${c.owned ? "" : `<span>${c.number}</span>`}</button>` : `<div class="pocket none"></div>`);
   const face = (p, i) => {
     if (!p) return "";
-    if (p.cover) return `<div class="bcover"><div class="bframe">${crown()}<h2>${esc(col.name)}</h2><div class="bpack">${packArt(col.cover_path, col.name, hue)}</div><p>${got(cards)} de ${cards.length} cartas</p></div></div>`;
+    if (p.cover) return `<div class="bcover art-cover" role="img" aria-label="Tapa de ${esc(col.name)}"><div class="cback">${packArt(col.cover_path, col.name, hue)}</div><div class="cart">${packArt(col.cover_path, col.name, hue)}</div><i class="vinyl"></i></div>`;
     if (p.divider) return `<div class="bcover black"><div class="bframe">${crown()}<h2>Mercado Negro</h2><p>Las mismas cartas, en negativo. Salen muy de vez en cuando en cualquier sobre.</p><p>${got(market)} de ${market.length}</p></div></div>`;
     return `<div class="bpage ${p.dark ? "black" : ""}">${Array.from({ length: PER }, (_, k) => pocket(p.cards[k], k)).join("")}</div>`;
   };
