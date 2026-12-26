@@ -32,7 +32,7 @@ export default async function trades(app, me, { refresh, route, head, arg, drawN
         const r = await rpc("answer_trade", { p_trade: t.id, p_accept: true });
         await refresh();
         if (r.status === "expired") { toast("Alguno de los dos ya no tiene una de las cartas", true); return route(); }
-        reveal({ cards: r.cards, mission: 0 }, me.rarities, route, { title: `De ${t.who}`, single: r.cards.length === 1 });
+        reveal({ cards: r.cards, mission: 0, completed: r.completed }, me.rarities, route, { title: `De ${t.who}`, single: r.cards.length === 1 });
       });
     });
   });

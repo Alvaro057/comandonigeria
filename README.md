@@ -7,6 +7,7 @@ App de sobres y cartas con las fotos del grupo. Es una web que se instala en el 
 - `docs/`: la app (HTML, CSS y JavaScript, sin compilación). Es la carpeta que publica GitHub Pages.
 - `supabase/migrations/`: tablas, permisos y sorteo.
 - `supabase/functions/acceso/`: registro con invitación, contraseñas nuevas y bajas.
+- `supabase/functions/avisos/`: avisos en el móvil. Los secretos se generan y guardan en la base de datos.
 
 **No subas fotos a este repositorio, porque es público.** Las fotos y el diseño del sobre van en el almacenamiento privado de Supabase, y se suben desde el panel de la app.
 
@@ -17,7 +18,9 @@ Settings → Pages → *Deploy from a branch* → `main` y carpeta `/docs`. Desp
 ## Reglas del juego
 
 - 1 sobre general gratis al día con 5 cartas de cualquier colección. Cambia a medianoche (hora de Madrid) y no se acumula.
-- Los sobres temáticos solo llevan cartas de su colección y se abren con sobres extra (códigos o regalos del administrador).
+- Los sobres de colección solo llevan cartas de la suya. Hay uno disponible cada vez y va rotando (3 días por defecto). Se abren con sobres extra: racha de 7 días, comprados con polvo, por fotos aceptadas, por completar una colección, códigos o regalos.
+- Un evento es una colección con fechas: su sobre solo existe entre ellas, sus cartas no salen en el general y el gratis del día también vale para él.
+- Un sobre cuesta 250 de polvo, con un máximo de 3 al día.
 - Por carta: común 59,65 %, poco común 25 %, rara 10 %, épica 4 %, legendaria 1 %, mítica 0,3 %, secreta 0,05 %.
 - Tras 30 sobres seguidos sin legendaria o mejor, el siguiente lleva una.
 - Las repetidas se guardan. Se pueden cambiar con otra persona (de 1 a 3 cartas por lado) o convertir en polvo para fabricar las que faltan (menos las secretas).

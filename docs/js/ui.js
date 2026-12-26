@@ -1,5 +1,6 @@
 import { photo } from "./api.js";
-import { FX, startFx } from "./fx.js";
+import { FX, FOILS, startFx } from "./fx.js";
+import "./foil.js";
 
 export const $ = (s, el = document) => el.querySelector(s);
 export const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -16,6 +17,10 @@ const I = {
   forge: '<path d="M4 9h11v2.500c2.500 0 4-1 5-2.500 0 4-2.500 6-6 6v2.500h2V20H7v-2.500h2V15c-3 0-5-2-5-6z"/><path d="M9 6l1-3M13 6l2-2.500"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4.500 21c.5-4.500 3.500-7 7.500-7s7 2.500 7.500 7"/>',
   ticket: '<path d="M3 6h18v4a2 2 0 000 4v4H3v-4a2 2 0 000-4z"/><path d="M12 9.500v5M9.500 12h5"/>',
+  wall: '<path d="M4 4h16v12H10l-4 4v-4H4z"/><path d="M8 8.500h8M8 12h5"/>',
+  people: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.4-4 2.800-6 6.500-6s6.100 2 6.500 6M15.500 4.800a3.500 3.500 0 010 6.400M18 14.500c2.200.8 3.300 2.700 3.500 5.500"/>',
+  camera: '<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',
+  bell: '<path d="M6 17V11a6 6 0 0112 0v6l2 2H4zM10 21h4M12 3v2"/>',
   target: '<circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="4"/><path d="M11 13l8-8M17 3v4h4"/>',
   back: '<path d="M15 4l-8 8 8 8"/>', next: '<path d="M9 5l7 7-7 7"/>', close: '<path d="M5 5l14 14M19 5L5 19"/>',
   swap: '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>',
@@ -30,31 +35,6 @@ const CROWN = "M12 62L2 18l27 17L50 2l21 33 27-17-10 44c-25-7-51-7-76 0z";
 export const crown = (cls = "") => `<svg class="crown ${cls}" viewBox="0 0 100 66" aria-hidden="true"><path d="${CROWN}"/></svg>`;
 export const logo = (tag = "div") => `<${tag} class="logo" aria-label="Comando Nigeria TCG">${crown()}<span class="l1">COMANDO</span><span class="l2">NIGERIA</span><span class="l3">TCG</span></${tag}>`;
 
-// ── Marcos: un SVG por rareza, guardado como variable CSS (--frame-N) ──
-const METAL = {
-  1: ["#f4f6f8", "#7d848c", "#c9ced4", "#4d5258", "#ffffff"],
-  2: ["#7dffb0", "#0c7a3a", "#2fd673", "#07491f", "#d8ffe6"],
-  3: ["#8cc4ff", "#0f4fc4", "#3b8dff", "#082a75", "#e2f1ff"],
-  4: ["#dcb0ff", "#6a2bb8", "#a45cf0", "#3b1170", "#fbeaff"],
-  5: ["#ffe9a0", "#a86f12", "#f3c14a", "#6b4207", "#fffbe0"],
-  6: ["#ff6a5e", "#7a0410", "#d5121f", "#3a0006", "#ffd8d0"],
-  7: ["#ff5fd0", "#7a5cff", "#35c8ff", "#4dffb0", "#ffffff"],
-};
-function frame(t) {
-  const [a, b, c, d, hot] = METAL[t];
-  const stops = t === 7
-    ? ["#7a5cff", "#35d6ff", "#4dffb0", "#ffe45c", "#ff8a4d", "#ff4fc3", "#8a5cff", "#35d6ff", "#58ffa8", "#ffe45c", "#ff4fc3"]
-    : [a, b, c, d, a, c, b, d, c, a, b];
-  const grad = (id, x1, y1, x2, y2) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${stops.map((s, i) => `<stop offset="${i / (stops.length - 1)}" stop-color="${s}"/>`).join("")}</linearGradient>`;
-  const corner = `<g><path d="M19 19H61L19 61Z" fill="#0b0910"/><g fill="none" stroke="url(#h)" stroke-linecap="round"><path d="M62 18L18 62" stroke-width="3"/><path d="M54 18L18 54" stroke-width="1.300"/><path d="M22 44C24 32 32 24 44 22M22 34C30 34 34 30 34 22M22 22L36 36M27 41C27 33 33 27 41 27" stroke-width="1.700"/></g></g>`;
-  const glint = (x, y, rx, ry) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#k)"/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><defs>${grad("g", 0, 0, 300, 400)}${grad("h", 300, 0, 0, 400)}<radialGradient id="k"><stop offset="0" stop-color="${hot}"/><stop offset=".35" stop-color="${hot}" stop-opacity=".65"/><stop offset="1" stop-color="${hot}" stop-opacity="0"/></radialGradient></defs>` +
-    `<g fill="none"><rect x="9" y="9" width="282" height="382" rx="19" stroke="#08060c" stroke-width="18"/><rect x="2.500" y="2.500" width="295" height="395" rx="24" stroke="url(#g)" stroke-width="4"/><rect x="8.500" y="8.500" width="283" height="383" rx="19" stroke="url(#h)" stroke-width="2.500"/><rect x="17" y="17" width="266" height="366" rx="10" stroke="url(#g)" stroke-width="3"/></g>` +
-    corner + `<g transform="translate(300)scale(-1 1)">${corner}</g><g transform="translate(0 400)scale(1 -1)">${corner}</g><g transform="translate(300 400)scale(-1 -1)">${corner}</g>` +
-    glint(196, 3, 46, 4) + glint(3, 262, 4, 56) + glint(297, 132, 4, 50) + glint(96, 397, 44, 4) + `</svg>`;
-}
-for (const t in METAL) document.documentElement.style.setProperty(`--frame-${t}`, `url("data:image/svg+xml,${encodeURIComponent(frame(t))}")`);
-
 // ── Carta ──
 const SIL = `<svg class="sil" viewBox="0 0 300 400" aria-hidden="true"><path d="M150 92c36 0 60 28 60 66 0 28-11 51-28 64v22c0 10 8 15 22 20 44 16 68 42 72 136H24c4-94 28-120 72-136 14-5 22-10 22-20v-22c-17-13-28-36-28-64 0-38 24-66 60-66z"/></svg>`;
 // Nombre de cada colección, para la placa de las cartas en grande
@@ -62,9 +42,11 @@ export const colNames = new Map();
 const plate = (c) => { const n = colNames.get(c.collection_id); return n ? `<span class="plate ${n.length > 17 ? "long" : ""}"><b>${esc(n)}</b></span>` : ""; };
 export function cardHTML(c, { full = false } = {}) {
   const has = c.owned !== false;
+  // Acabado holográfico: el del efecto o, si no lleva, el propio de su rareza
+  const foil = !has ? "" : FOILS.has(c.effect) ? c.effect : !c.effect && (c.tier >= 5 || (full && c.tier >= 3)) ? `t${c.tier}` : "";
   return `<div class="card t${c.tier} ${has ? "" : "missing"} ${has && c.effect ? `fx-${c.effect}` : ""} ${full ? "live" : ""}"><div class="ph">${has
-    ? `<img alt="${esc(c.name)}" data-photo="${esc(full ? c.photo_path : c.thumb_path)}">${c.effect ? `<canvas class="fx" data-fx="${c.effect}"></canvas>` : ""}`
-    : SIL}</div>${has && c.tier >= 5 && !c.effect ? '<i class="holo"></i>' : ""}<i class="fr"></i>${full ? plate(c) : ""}${has && c.tier >= 4 ? '<i class="sheen"></i>' : ""}</div>`;
+    ? `<img alt="${esc(c.name)}" data-photo="${esc(full ? c.photo_path : c.thumb_path)}">${c.effect && !FOILS.has(c.effect) ? `<canvas class="fx" data-fx="${c.effect}"></canvas>` : ""}`
+    : SIL}${foil ? `<i class="foil f-${foil}"></i>` : ""}${has && full ? '<i class="glare"></i>' : ""}</div><i class="fr"></i>${full ? plate(c) : ""}${has && c.tier >= 4 ? '<i class="sheen"></i>' : ""}</div>`;
 }
 export const label = (c, rarity) => `<p class="rar t${c.tier}">${esc(rarity)}</p>${c.effect ? `<p class="fxn">${FX[c.effect]}</p>` : ""}`;
 export const backHTML = () => `<div class="card back t4"><div class="ph">${crown()}</div><i class="fr"></i></div>`;

@@ -1,6 +1,7 @@
 // Apertura: rasgar el sobre, carga de energía, explosión y cartas una a una.
 import { rpc, photo } from "./api.js";
 import { FX_COLOR } from "./fx.js";
+import { tilt } from "./tilt.js";
 import { $, $$, esc, fmt, icon, cardHTML, backHTML, label, packArt, loadPhotos, toast, wait, calm, sound } from "./ui.js";
 
 const SEAM = 8.4; // % de altura donde acaba el cierre del sobre
@@ -186,6 +187,7 @@ export function reveal(result, rarities, done, { single = false, title = "Tu sob
     <div class="info" aria-live="polite"><p class="tip">Toca para girar</p></div></div>${single ? "" : `<button class="skip">Ver todas</button>`}`);
   if (!host) $("#overlay").append(el);
   loadPhotos(el);
+  $$(".ft", el).forEach((x) => tilt(x, { rotate: 7 }));
   fx ??= sparks($("canvas", el));
   const world = $(".world", el), slots = $$(".slot", el), info = $(".info", el), stage = $(".stage", el);
   let i = 0, up = false, busy = false, side = 1;
@@ -207,7 +209,7 @@ export function reveal(result, rarities, done, { single = false, title = "Tu sob
 
   async function flip() {
     const c = cards[i], s = slots[i], f = $(".flip", s), hot = Math.max(c.tier, c.effect ? 4 : 0), color = c.effect ? FX_COLOR[c.effect] : COLORS[c.tier];
-    const many = c.tier === 7 || c.effect === "holo" ? RAINBOW : color;
+    const many = c.tier === 7 || ["holo", "cosmos", "prisma", "arcoiris", "diamante"].includes(c.effect) ? RAINBOW : color;
     busy = true; el.style.setProperty("--c", color); el.dataset.tier = c.tier; info.innerHTML = "";
     if (hot >= 4 && !quick) {
       s.classList.add("charge"); el.classList.add("dark");
@@ -277,11 +279,11 @@ export function reveal(result, rarities, done, { single = false, title = "Tu sob
 
   function finish() { el.remove(); done?.(); }
   function summary() {
-    const gained = result.mission;
+    const gained = result.mission, wins = [result.streak_pack && `Racha de ${result.streak} días: +1 sobre extra`, ...(result.completed || []).map((n) => `Has completado ${n}: +3 sobres extra`)].filter(Boolean);
     el.className = "reveal sum"; el.style.removeProperty("--c");
     el.innerHTML = `<h1>${esc(title)}</h1><div class="grid five">${cards.map((c, k) => `<figure style="--d:${k * 90}ms">${cardHTML(c)}<figcaption><b>${esc(c.name)}</b><span class="${c.is_new ? "new" : "dup"}">${c.is_new ? "Nueva" : `Tienes ${c.copies}`}</span></figcaption></figure>`).join("")}</div>
       ${gained ? `<p class="gain">${icon("dust")} +${fmt(gained)} de polvo por la misión diaria</p>` : ""}
-      <button class="btn big">Continuar</button>`;
+      ${wins.map((w) => `<p class="win">${esc(w)}</p>`).join("")}<button class="btn big">Continuar</button>`;
     if (!quick) cards.forEach((c, k) => setTimeout(() => sound.tone(330 * 2 ** (k * 2 / 12), 0, 0.25, 0.05), k * 90));
     loadPhotos(el); $(".btn", el).onclick = finish; $(".btn", el).focus({ preventScroll: true });
   }

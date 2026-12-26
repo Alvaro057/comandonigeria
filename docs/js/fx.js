@@ -1,7 +1,10 @@
 // Efectos de las cartas especiales. En grande se animan; en miniatura
 // se dibuja un solo fotograma para no gastar batería.
-export const FX = { holo: "Holográfica", fuego: "En llamas", hielo: "Congelada", galaxia: "Galaxia", oro: "Baño de oro", glitch: "Glitch" };
-export const FX_COLOR = { holo: "#7fe9ff", fuego: "#ff8a2b", hielo: "#a8e8ff", galaxia: "#b48bff", oro: "#ffd25e", glitch: "#ff3df0" };
+export const FX = { holo: "Holográfica", cosmos: "Cosmos", prisma: "Prisma", arcoiris: "Arcoíris", diamante: "Diamante", inversa: "Holo inversa",
+  rayo: "Eléctrica", fuego: "En llamas", hielo: "Congelada", galaxia: "Galaxia", oro: "Baño de oro", glitch: "Glitch" };
+export const FOILS = new Set(["holo", "cosmos", "prisma", "arcoiris", "diamante", "inversa"]);   // acabados de brillo (CSS); el resto se dibuja
+export const FX_COLOR = { holo: "#7fe9ff", cosmos: "#9d8bff", prisma: "#8ff0ff", arcoiris: "#ff8be6", diamante: "#e8f6ff", inversa: "#c9d6ff",
+  rayo: "#ffe94d", fuego: "#ff8a2b", hielo: "#a8e8ff", galaxia: "#b48bff", oro: "#ffd25e", glitch: "#ff3df0" };
 
 const W = 240, H = 320, R = Math.random;
 const sprites = {};
@@ -17,7 +20,28 @@ const dot = (g, color, x, y, s, a) => { g.globalAlpha = Math.max(0, Math.min(1, 
 const star = (g, x, y, s) => { g.beginPath(); g.moveTo(x, y - s); g.quadraticCurveTo(x, y, x + s, y); g.quadraticCurveTo(x, y, x, y + s); g.quadraticCurveTo(x, y, x - s, y); g.quadraticCurveTo(x, y, x, y - s); g.fill(); };
 
 const make = {
-  holo: () => () => {},
+  rayo(g) {
+    let bolts = [], next = 0;
+    const bolt = () => {
+      const e = (R() * 4) | 0, p = [[R() * W, 0], [W, R() * H], [R() * W, H], [0, R() * H]], a = p[e], b = p[(e + 1 + ((R() * 3) | 0)) % 4], pts = [a], n = 11;
+      for (let i = 1; i < n; i++) { const k = i / n; pts.push([a[0] + (b[0] - a[0]) * k + (R() - 0.5) * 44, a[1] + (b[1] - a[1]) * k + (R() - 0.5) * 44]); }
+      pts.push(b); const forks = [3, 6].map((i) => { const f = [pts[i]]; for (let j = 0; j < 4; j++) { const l = f[j]; f.push([l[0] + (R() - 0.5) * 48, l[1] + (R() - 0.3) * 38]); } return f; });
+      return { lines: [pts, ...forks], l: 1 };
+    };
+    const ps = Array.from({ length: 34 }, () => ({ x: R() * W, y: R() * H, w: R() * 6 }));
+    return (t) => {
+      g.globalCompositeOperation = "lighter"; g.lineJoin = "round";
+      if (t >= next) { bolts.push(bolt()); if (R() > 0.5) bolts.push(bolt()); next = t + 14 + R() * 60; }
+      if (t === 0 || (t > 39 && t < 61 && !bolts.length)) bolts.push(bolt());
+      bolts = bolts.filter((b) => b.l > 0);
+      for (const b of bolts) {
+        const a = b.l * (0.6 + R() * 0.4); b.l -= 0.055;
+        for (const [w, c, k] of [[11, "#3a6bff", 0.25], [5, "#7fb4ff", 0.5], [1.800, "#fffde0", 1]]) { g.strokeStyle = c; b.lines.forEach((l, i) => { g.globalAlpha = a * k * (i ? 0.6 : 1); g.lineWidth = i ? w * 0.55 : w; g.beginPath(); l.forEach((q, j) => (j ? g.lineTo(...q) : g.moveTo(...q))); g.stroke(); }); }
+        if (b.l > 0.85) { g.globalAlpha = 0.16; g.fillStyle = "#9ec4ff"; g.fillRect(0, 0, W, H); }
+      }
+      for (const p of ps) { p.x += (R() - 0.5) * 3; p.y += (R() - 0.5) * 3; dot(g, "#ffe94d", p.x, p.y, 2.400, Math.abs(Math.sin(t / 7 + p.w)) ** 3); }
+    };
+  },
   fuego(g) {
     const born = (p = {}) => { const e = R() < 0.42, side = R() < 0.5; return Object.assign(p, { x: e ? (side ? R() * 22 : W - R() * 22) : R() * W, y: H + 14 - (e ? R() * H * 0.45 : 0), v: 1 + R() * 1.8, s: 12 + R() * 22, l: 1, d: 0.013 + R() * 0.016, w: R() * 6 }); };
     const ps = Array.from({ length: 120 }, () => { const p = born(); p.l = R(); p.y -= (1 - p.l) * 80; return p; });
@@ -90,7 +114,6 @@ function cover(g, s) {
 }
 
 export function startFx(cv, live) {
-  if (cv.dataset.fx === "holo") return;
   cv.width = W; cv.height = H;
   const g = cv.getContext("2d");
   const src = () => { const i = cv.parentElement.querySelector("img, canvas:not(.fx)"); return i && (i.tagName === "CANVAS" || (i.complete && i.naturalWidth)) ? i : null; };

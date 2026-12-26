@@ -1,6 +1,6 @@
 // Panel de administrador: fotos, colecciones, gente y códigos.
 import { sb, table, rpc, upload, removeFiles, resetPassword, removeMember } from "./api.js";
-import { FX } from "./fx.js";
+import { FX, FOILS } from "./fx.js";
 import { $, $$, esc, fmt, icon, cardHTML, colNames, packArt, loadPhotos, toast, run, sheet, ask, shareText } from "./ui.js";
 
 const W = 900, H = 1200;
@@ -8,12 +8,14 @@ let tab = "fotos", state = "all", view = null, queue = [], sel = null;   // view
 const last = { tier: 1, col: null };
 
 export default async function panel(app, me, { refresh, route, head }) {
-  let cols, cards, me2 = me;
+  let cols, cards, sugg, conf, me2 = me;
   const rar = (t) => me.rarities.find((r) => r.tier === t);
   const load = async () => {
-    [cols, cards] = await Promise.all([
+    [cols, cards, sugg, conf] = await Promise.all([
       table(sb.from("collections").select("*").order("created_at", { ascending: false })),
-      table(sb.from("cards").select("*").order("number", { ascending: false }).limit(1000))]);
+      table(sb.from("cards").select("*").order("number", { ascending: false }).limit(1000)),
+      table(sb.from("suggestions").select("*, who:profiles(display_name)").eq("status", "pending").order("created_at")),
+      table(sb.from("settings").select("*").single())]);
     cols.forEach((k) => colNames.set(k.id, k.name));
     if (!cols.some((c) => c.id === view)) view = null;
     if (!cols.some((c) => c.id === last.col)) last.col = cols[0]?.id;
@@ -42,6 +44,7 @@ export default async function panel(app, me, { refresh, route, head }) {
     el.innerHTML = `${cols.length > 1 || view ? `<label>Colección<select data-view><option value="">Todas las colecciones</option>${colOpts(view)}</select></label>` : ""}
       <label class="btn big up">${icon("plus")} <span>${view ? `Añadir fotos a ${esc(cols.find((c) => c.id === view).name)}` : "Subir fotos"}</span><input type="file" accept="image/*" multiple></label>
       <div id="queue"></div>
+      ${sugg.length ? `<div class="deal-auto"><h3>${sugg.length === 1 ? "Una foto propuesta" : `${sugg.length} fotos propuestas`}</h3>${sugg.map((g) => `<div class="sug" data-g="${g.id}"><img alt="" data-photo="${esc(g.photo_path)}"><div><b>${esc(g.name || "Sin nombre")}</b><span>${esc(g.who.display_name)}${g.note ? `: ${esc(g.note)}` : ""}</span><div class="row"><button class="btn line" data-no>Descartar</button><button class="btn" data-yes ${queue.some((q) => q.sug === g.id) ? "disabled" : ""}>Usar</button></div></div></div>`).join("")}<p class="hint">Al publicarla o guardarla, quien la propuso gana un sobre extra.</p></div>` : ""}
       ${pub.length && none.length ? `<p class="hint">Sin fotos publicadas: ${none.map((r) => esc(r.name.toLowerCase())).join(", ")}. Mientras tanto saldrá la rareza más cercana.</p>` : ""}
       ${here.length > 1 ? `<button class="btn line" data-pick aria-pressed="${!!sel}">${sel ? "Dejar de seleccionar" : "Seleccionar varias"}</button>` : ""}
       ${drafts.length && !sel ? `<button class="btn line" data-puball>${drafts.length === 1 ? "Publicar el borrador" : `Publicar los ${drafts.length} borradores`}</button>` : ""}
@@ -65,6 +68,20 @@ export default async function panel(app, me, { refresh, route, head }) {
       sel.has(b.dataset.id) ? sel.delete(b.dataset.id) : sel.add(b.dataset.id);
       b.setAttribute("aria-pressed", sel.has(b.dataset.id)); el.bar();
     }));
+    $$("[data-g]", el).forEach((d) => {
+      const g = sugg.find((x) => x.id === d.dataset.g);
+      $("[data-yes]", d).onclick = (e) => run(e.target, async () => {
+        const { data, error } = await sb.storage.from("fotos").download(g.photo_path);
+        if (error) return toast("Esa foto ya no está disponible", true);
+        const bmp = await createImageBitmap(data), c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height; c.getContext("2d").drawImage(bmp, 0, 0);
+        queue.push({ src: c, zoom: 1, x: 0.5, y: 0.4, name: g.name, tier: last.tier, col: last.col, fx: "", sug: g.id });
+        fotos(el); $("#queue").scrollIntoView({ behavior: "smooth" });
+      });
+      $("[data-no]", d).onclick = async (e) => {
+        if (!(await ask("¿Descartar esta propuesta?", `La foto de ${g.who.display_name} se borrará.`, "Descartar", true))) return;
+        run(e.target, async () => { const p = await rpc("resolve_suggestion", { p_id: g.id, p_accept: false }); if (p) await removeFiles([p]); queue = queue.filter((q) => q.sug !== g.id); await again(); });
+      };
+    });
     paintQueue();
   }
 
@@ -163,9 +180,10 @@ export default async function panel(app, me, { refresh, route, head }) {
     $$(".draft", el).forEach((d) => {
       const q = queue[+d.dataset.i], cv = $("canvas", d), draw = () => drawCrop(q, cv, 360, 480);
       const fx = () => {
-        const card = $(".card", d); $(".fx", card)?.remove();
+        const card = $(".card", d); $(".fx, .foil", card)?.remove();
         card.className = `card live t${q.tier} ${q.fx ? `fx-${q.fx}` : ""}`;
-        if (q.fx) { cv.insertAdjacentHTML("afterend", `<canvas class="fx" data-fx="${q.fx}"></canvas>`); loadPhotos(card); }
+        if (FOILS.has(q.fx)) cv.insertAdjacentHTML("afterend", `<i class="foil f-${q.fx}"></i>`);
+        else if (q.fx) { cv.insertAdjacentHTML("afterend", `<canvas class="fx" data-fx="${q.fx}"></canvas>`); loadPhotos(card); }
       };
       draw(); fx();
       $("[data-e]", d).onchange = (e) => { q.fx = e.target.value; fx(); };
@@ -203,6 +221,7 @@ export default async function panel(app, me, { refresh, route, head }) {
           await Promise.all([upload(photo_path, await blob(q, W, H, 0.86)), upload(thumb_path, await blob(q, 360, 480, 0.8))]);
           try { await table(sb.from("cards").insert({ collection_id: q.col, tier: q.tier, effect: q.fx || null, name: q.name.trim(), photo_path, thumb_path, status })); }
           catch (e) { await removeFiles([photo_path, thumb_path]).catch(() => {}); throw e; }
+          if (q.sug) { const p = await rpc("resolve_suggestion", { p_id: q.sug, p_accept: true }); if (p) await removeFiles([p]).catch(() => {}); }
           queue.shift(); done++;
         }
         toast(status === "published" ? `${done === 1 ? "Publicada" : `${done} publicadas`}. Ya pueden salir en los sobres` : "Guardado como borrador");
@@ -233,12 +252,20 @@ export default async function panel(app, me, { refresh, route, head }) {
     if (old) await removeFiles([old]);
     toast("Diseño del sobre cambiado");
   }
+  const when = (d) => new Date(d).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   function colecciones(el) {
+    const live = (k) => k.active && !k.ends_at && cards.some((c) => c.collection_id === k.id && c.status === "published");
+    const turns = cols.filter(live).length, now = (cols.find((k) => k.id === conf.current_collection && live(k)) || cols.find(live))?.id;
+    const setConf = async (v) => { await table(sb.from("settings").update(v).eq("id", true)); await again(); };
     el.innerHTML = `<div class="colrow" data-g><div class="pk">${packArt(me2.general_cover, "Sobre del Comando")}</div><div><h3>Sobre del Comando</h3><p>El gratis de cada día. Lleva cartas de todas las colecciones.</p><div class="acts"><label class="link">Diseño del sobre<input type="file" accept="image/*"></label></div></div></div>
+      <div class="deal-auto"><h3>Rotación</h3><p class="hint">Cada vez hay un solo sobre de colección. Al acabar el plazo pasa al de la siguiente.</p><label>Cada sobre dura<select data-days>${[1, 2, 3, 5, 7, 14, 30].concat([1, 2, 3, 5, 7, 14, 30].includes(conf.rotation_days) ? [] : conf.rotation_days).map((d) => `<option value="${d}" ${d === conf.rotation_days ? "selected" : ""}>${d === 1 ? "1 día" : `${d} días`}</option>`).join("")}</select></label></div>
       <form class="inline"><label>Colección nueva<input name="nm" maxlength="40" required autocomplete="off"></label><button class="btn">Crear</button></form>
-      ${cols.map((k) => `<div class="colrow" data-k="${k.id}"><div class="pk">${packArt(k.cover_path, k.name)}</div><div><h3>${esc(k.name)}</h3><p>${cards.filter((c) => c.collection_id === k.id && c.status === "published").length} publicadas${k.active ? "" : ", oculta"}</p>
-        <div class="acts"><label class="link">Añadir fotos<input type="file" accept="image/*" multiple data-add></label><button class="link" data-a="see">Ver fotos</button><button class="link" data-a="name">Cambiar nombre</button><label class="link">Diseño del sobre<input type="file" accept="image/*"></label><button class="link" data-a="hide">${k.active ? "Ocultar" : "Mostrar"}</button>${cards.some((c) => c.collection_id === k.id) ? "" : `<button class="link" data-a="del">Eliminar</button>`}</div></div></div>`).join("")}
-      <p class="hint">El diseño del sobre queda mejor en vertical (2:3) y con fondo transparente. El sobre de una colección aparece cuando tiene cartas publicadas y le pones diseño, o cuando hay varias colecciones. Se abre con sobres extra. Al ocultar una colección, sus cartas dejan de verse en sobres y álbumes.</p>`;
+      ${cols.map((k) => `<div class="colrow" data-k="${k.id}"><div class="pk">${packArt(k.cover_path, k.name)}</div><div><h3>${esc(k.name)}</h3><p>${cards.filter((c) => c.collection_id === k.id && c.status === "published").length} publicadas${k.active ? "" : ", oculta"}</p>${!k.ends_at && now === k.id ? `<p class="ev">Disponible ahora${conf.rotates_at && conf.current_collection === k.id && turns > 1 ? `, hasta el ${when(conf.rotates_at)}` : ""}</p>` : ""}${k.ends_at ? `<p class="ev">Evento: ${when(k.starts_at)} a ${when(k.ends_at)}</p>` : ""}
+        <div class="acts"><label class="link">Añadir fotos<input type="file" accept="image/*" multiple data-add></label><button class="link" data-a="see">Ver fotos</button><button class="link" data-a="name">Cambiar nombre</button><label class="link">Diseño del sobre<input type="file" accept="image/*"></label>${!k.ends_at && turns > 1 && now !== k.id && live(k) ? `<button class="link" data-a="now">Poner ahora</button>` : ""}<button class="link" data-a="event">Evento</button><button class="link" data-a="hide">${k.active ? "Ocultar" : "Mostrar"}</button>${cards.some((c) => c.collection_id === k.id) ? "" : `<button class="link" data-a="del">Eliminar</button>`}</div></div></div>`).join("")}
+      <p class="hint">El diseño del sobre queda mejor en vertical (2:3) y con fondo transparente. Una colección entra en la rotación en cuanto tiene cartas publicadas. Al ocultar una colección, sus cartas dejan de verse en sobres y álbumes.</p>
+      <button class="btn line" data-zip>Descargar copia de todo</button><p class="hint">Un ZIP con todas las fotos, los diseños de sobre y los datos. Guárdalo en un sitio privado.</p>`;
+    $("[data-days]", el).onchange = (e) => run(null, async () => { const d = +e.target.value; await setConf({ rotation_days: d, ...(now && { current_collection: now, rotates_at: new Date(Date.now() + d * 864e5).toISOString() }) }); toast("Rotación cambiada"); });
+    $("[data-zip]", el).onclick = (e) => { const b = e.currentTarget; run(b, async () => { try { const { backup } = await import("./backup.js"); const r = await backup((n, t) => (b.textContent = `Descargando ${n} de ${t}`)); toast(r.lost ? `Copia lista, pero faltan ${r.lost} fotos` : `Copia lista: ${r.photos} imágenes`, !!r.lost); } finally { b.textContent = "Descargar copia de todo"; } }); };
     loadPhotos(el);
     $("[data-g] input", el).onchange = (e) => e.target.files[0] && run(null, () => changeCover(e.target.files[0], me2.general_cover, async (p) => { await table(sb.from("settings").update({ general_cover: p }).eq("id", true)); await again(); }));
     $("form", el).onsubmit = (e) => { e.preventDefault(); run($("form button", el), async () => { await table(sb.from("collections").insert({ name: e.target.nm.value.trim() })); await again(); toast("Colección creada"); }); };
@@ -247,6 +274,13 @@ export default async function panel(app, me, { refresh, route, head }) {
       $('[data-a="name"]', d).onclick = () => {
         const s = sheet(`<h2>Cambiar nombre</h2><form><label>Nombre<input name="nm" maxlength="40" value="${esc(k.name)}" required></label><button class="btn big">Guardar</button></form>`);
         $("form", s).onsubmit = (e) => { e.preventDefault(); run($("form button", s), async () => { await upd({ name: e.target.nm.value.trim() }); s.close(); }); };
+      };
+      $('[data-a="now"]', d)?.addEventListener("click", (e) => run(e.target, async () => { await setConf({ current_collection: k.id, rotates_at: new Date(Date.now() + conf.rotation_days * 864e5).toISOString() }); toast(`${k.name} ya está disponible`); }));
+      $('[data-a="event"]', d).onclick = () => {
+        const local = (x) => { const t = new Date(x); return new Date(t - t.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
+        const s = sheet(`<h2>Sobre por evento</h2><p class="hint">Su sobre solo existirá entre estas fechas y sus cartas no saldrán en el general. Durante el evento, el sobre gratis del día también vale para él. Lo que os toque se queda para siempre.</p><form><label>Empieza<input name="a" type="datetime-local" value="${local(k.starts_at || Date.now())}" required></label><label>Termina<input name="b" type="datetime-local" value="${local(k.ends_at || Date.now() + 864e5)}" required></label><button class="btn big">Guardar evento</button></form>${k.ends_at ? `<button class="btn line" data-off>Que deje de ser evento</button>` : ""}`);
+        $("form", s).onsubmit = (e) => { e.preventDefault(); const a = new Date(e.target.a.value), b = new Date(e.target.b.value); if (!(a < b)) return toast("Tiene que terminar después de empezar", true); run($("form button", s), async () => { await upd({ starts_at: a.toISOString(), ends_at: b.toISOString(), announced: false }); s.close(); toast("Evento guardado"); }); };
+        $("[data-off]", s)?.addEventListener("click", (e) => run(e.target, async () => { await upd({ starts_at: null, ends_at: null }); s.close(); }));
       };
       $('[data-a="hide"]', d).onclick = (e) => run(e.target, () => upd({ active: !k.active }));
       $('[data-a="del"]', d)?.addEventListener("click", (e) => run(e.target, async () => { await table(sb.from("collections").delete().eq("id", k.id)); if (k.cover_path) await removeFiles([k.cover_path]); await again(); }));

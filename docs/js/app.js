@@ -1,6 +1,8 @@
 import { sb, rpc, login, join, logout, changePassword } from "./api.js";
-import { $, $$, esc, fmt, icon, logo, crown, cardHTML, colNames, label, packArt, loadPhotos, toast, run, sheet, ask, sound, calm } from "./ui.js";
+import { $, $$, esc, fmt, icon, logo, crown, cardHTML, colNames, label, packArt, loadPhotos, toast, run, sheet, ask, sound } from "./ui.js";
 import { mountPack, reveal } from "./pack.js";
+import { tilt, needsMotionPermission, askMotion } from "./tilt.js";
+import { canPush, pushOn, enablePush, disablePush, isApp, isIOS } from "./push.js";
 
 const app = $("#app"), nav = $("#nav");
 let me = null, installEvent = null;
@@ -15,12 +17,20 @@ const timeLeft = () => {
   const s = Math.max(0, (new Date(me.reset_at) - Date.now()) / 1000);
   return `${Math.floor(s / 3600)} h ${String(Math.floor((s % 3600) / 60)).padStart(2, "0")} min`;
 };
-// El general lleva cartas de todo; los temáticos salen si hay varias colecciones o si la única tiene diseño propio
+// El general lleva cartas de todo; de los de colección hay uno cada vez, que va rotando, más los eventos en marcha
 const packs = () => {
-  const cols = me.collections.filter((c) => c.cards > 0), total = cols.reduce((n, c) => n + c.cards, 0);
-  return [{ id: null, name: "Sobre del Comando", short: "General", cover: me.general_cover, cards: total, ready: packsLeft() > 0 },
-    ...cols.filter((c) => cols.length > 1 || c.cover_path).map((c) => ({ id: c.id, name: c.name, short: c.name, cover: c.cover_path, cards: c.cards, ready: me.bonus_packs > 0 }))];
+  const full = me.collections.filter((c) => c.cards > 0), cols = full.filter((c) => c.open), normal = cols.filter((c) => !c.event), total = full.filter((c) => !c.event).reduce((n, c) => n + c.cards, 0);
+  const one = (c) => ({ id: c.id, name: c.name, short: c.name, cover: c.cover_path, cards: c.cards, event: c.event, ends: c.until, free: c.event && me.free_ready, ready: me.bonus_packs > 0 || (c.event && me.free_ready) });
+  return [{ id: null, name: "Sobre del Comando", short: "General", cover: me.general_cover, cards: total, free: me.free_ready, ready: packsLeft() > 0 },
+    ...cols.filter((c) => c.event).map(one), ...normal.filter((c) => full.length > 1 || c.cover_path).map(one)];
 };
+const until = (d) => { const h = Math.max(0, (new Date(d) - Date.now()) / 36e5); return h >= 48 ? `${Math.floor(h / 24)} días` : h >= 1 ? `${Math.floor(h)} h` : `${Math.ceil(h * 60)} min`; };
+const streakDots = () => { const n = me.streak % 7 || (me.streak && !me.free_ready ? 7 : 0); return `<div class="dots" role="img" aria-label="Racha: ${n} de 7 días">${Array.from({ length: 7 }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</div>`; };
+async function buy(btn) {
+  if (!(await ask("¿Comprar un sobre?", `Cuesta ${fmt(me.pack_price)} de polvo y tienes ${fmt(me.dust)}. Hoy puedes comprar ${me.buys_left} más.`, "Comprar"))) return;
+  run(btn, async () => { await rpc("buy_pack"); await refresh(); toast("Tienes un sobre extra"); route(); });
+}
+const buyLabel = () => (me.buys_left < 1 ? "Mañana podrás comprar más" : `Comprar un sobre por ${fmt(me.pack_price)}`);
 const spare = (cards) => cards.reduce((n, c) => n + (c.owned ? (c.copies - 1) * rar(c.tier).dust_value : 0), 0);
 
 // ── Piezas comunes ──
@@ -61,11 +71,28 @@ function home() {
   app.innerHTML = `<header class="who"><a href="#/perfil" class="ava" aria-label="Tu perfil">${esc(me.display_name[0].toUpperCase())}</a><div class="nm"><b>${esc(me.display_name)}</b><span>Nivel ${lv}</span><div class="bar" role="progressbar" aria-label="Progreso de nivel" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div>${pills()}</header>
   ${logo("h1")}
   ${me.trades_in || me.trades_news ? `<a class="alert good" href="#/intercambiar">${icon("swap")} ${me.trades_in ? (me.trades_in === 1 ? "Te han propuesto un intercambio" : `Te han propuesto ${me.trades_in} intercambios`) : "Han respondido a tu intercambio"}</a>` : ""}
+  ${packs().filter((p) => p.event).map((p) => `<a class="alert good" href="#/sobre" data-ev="${p.id}">${icon("pack")} Evento: ${esc(p.name)}. Termina en ${until(p.ends)}</a>`).join("")}
+  ${me.role === "admin" && me.suggestions_in ? `<a class="alert good" href="#/panel">${icon("camera")} ${me.suggestions_in === 1 ? "Hay una foto propuesta" : `Hay ${me.suggestions_in} fotos propuestas`} por revisar</a>` : ""}
   ${`<a class="banner" href="#/sobre"><div><h2>${esc(k.name)}</h2><p>${k.cards} ${k.cards == 1 ? "carta" : "cartas"}</p><span class="btn line">${packsLeft() ? "Abrir sobre" : "Ver sobre"}</span></div><div class="pk">${packArt(k.cover, k.name)}</div></a>`}
-  <div class="tiles"><a href="#/sobre" class="hot">${icon("pack")}Sobres</a><a href="#/coleccion">${icon("cards")}Colección</a><a href="#/intercambiar">${icon("swap")}Cambiar${me.trades_in ? `<em>${me.trades_in}</em>` : ""}</a><button data-code>${icon("ticket")}Código</button></div>
+  <div class="tiles"><a href="#/sobre" class="hot">${icon("pack")}Sobres</a><a href="#/coleccion">${icon("cards")}Colección</a><a href="#/intercambiar">${icon("swap")}Cambiar${me.trades_in ? `<em>${me.trades_in}</em>` : ""}</a><button data-code>${icon("ticket")}Código</button>
+    <a href="#/muro">${icon("wall")}Muro${me.feed_new ? `<em>${me.feed_new > 99 ? 99 : me.feed_new}</em>` : ""}</a><a href="#/grupo">${icon("people")}Grupo</a><a href="#/proponer">${icon("camera")}Proponer</a><button data-buy ${me.buys_left < 1 || me.dust < me.pack_price ? "data-off" : ""}>${icon("dust")}Comprar</button></div>
+  <div class="mission streak">${icon("pack")}<div><h3>${me.streak ? `Racha de ${me.streak} ${me.streak === 1 ? "día" : "días"}` : "Empieza tu racha"}</h3><p>Abre tu sobre 7 días seguidos y gana uno extra</p>${streakDots()}</div></div>
   <a class="mission" href="#/sobre">${icon(me.free_ready ? "target" : "check")}<div><h3>Misión diaria</h3><p>${me.free_ready ? "Abre el sobre de hoy y gana 10 de polvo" : `Hecha. Otro sobre en <span data-time>${timeLeft()}</span>`}</p><div class="bar"><i style="width:${me.free_ready ? 0 : 100}%"></i></div></div><span class="num">${me.free_ready ? 0 : 1}/1</span></a>
   ${me.role === "admin" ? `<a class="mission" href="#/panel">${icon("shield")}<div><h3>Panel de administrador</h3><p>Subir fotos, invitar y crear códigos</p></div>${icon("next")}</a>` : ""}`;
   $("[data-code]").onclick = codeSheet;
+  $$("[data-ev]").forEach((a) => (a.onclick = () => (picked = a.dataset.ev)));
+  $("[data-buy]").onclick = (e) => (me.buys_left < 1 ? toast("Ya has comprado 3 sobres hoy. Mañana puedes comprar más.", true) : me.dust < me.pack_price ? toast(`Un sobre cuesta ${fmt(me.pack_price)} de polvo. Te faltan ${fmt(me.pack_price - me.dust)}.`, true) : buy(e.currentTarget));
+  offerPush();
+}
+
+// Invita una sola vez a activar los avisos, cuando de verdad pueden funcionar
+async function offerPush() {
+  let no; try { no = localStorage.getItem("noPush"); } catch {}
+  if (no || !me.vapid || !canPush() || Notification.permission !== "default" || (isIOS() && !isApp())) return;
+  $(".mission").insertAdjacentHTML("beforebegin", `<div class="mission offer">${icon("bell")}<div><h3>¿Te avisamos?</h3><p>Cuando tu sobre esté listo o te propongan un cambio.</p><div class="row"><button class="btn line" data-no>Ahora no</button><button class="btn" data-yes>Activar</button></div></div></div>`);
+  const bye = () => { try { localStorage.setItem("noPush", "1"); } catch {} $(".offer")?.remove(); };
+  $(".offer [data-no]").onclick = bye;
+  $(".offer [data-yes]").onclick = (e) => run(e.target, async () => { const ok = await enablePush(me.vapid); bye(); toast(ok ? "Avisos activados" : "No has dado permiso para los avisos", !ok); });
 }
 
 function codeSheet() {
@@ -83,21 +110,23 @@ function codeSheet() {
 
 // ── Abrir sobre ──
 function packScreen() {
-  const all = packs(), k = all.find((p) => p.id === picked) || all[0];
+  const all = packs(), k = all.find((p) => p.id === picked) || all.find((p) => p.cards) || all[0];
   if (!k.cards) {
     app.innerHTML = `${head("Abrir sobre")}<div class="empty">${crown()}<h2>Aún no hay cartas</h2><p>${me.role === "admin" ? "Sube y publica las primeras fotos para que se puedan abrir sobres." : "El administrador todavía no ha publicado fotos. Tu sobre de hoy sigue esperándote."}</p>${me.role === "admin" ? `<a class="btn" href="#/panel">Subir fotos</a>` : ""}</div>`;
     return;
   }
-  const n = k.ready, free = !k.id && me.free_ready, left = 30 - me.pity;
+  const n = k.ready, free = k.free, left = 30 - me.pity;
   app.classList.add("packing");
   app.innerHTML = `${head("Abrir sobre")}
-    ${all.length > 1 ? `<div class="chips" role="group" aria-label="Sobre">${all.map((c) => `<button data-k="${c.id || ""}" aria-pressed="${c.id === k.id}">${esc(c.short)}</button>`).join("")}</div>` : ""}
+    ${all.filter((c) => c.cards).length > 1 ? `<div class="chips" role="group" aria-label="Sobre">${all.filter((c) => c.cards).map((c) => `<button data-k="${c.id || ""}" aria-pressed="${c.id === k.id}">${esc(c.short)}</button>`).join("")}</div>` : ""}
     <div class="packhost"></div>
-    <p class="tip">${n ? "Desliza de izquierda a derecha para rasgarlo" : k.id ? "Este sobre se abre con sobres extra" : `Próximo sobre gratis en <span data-time>${timeLeft()}</span>`}</p>
-    <button class="btn big" data-open ${n ? "" : "disabled"}>${icon("pack")} ${free ? "Abrir el sobre de hoy" : n ? `Usar un sobre extra (${me.bonus_packs})` : k.id ? "Sin sobres extra" : "Sin sobres"}</button>
+    <p class="tip">${n ? `Desliza de izquierda a derecha para rasgarlo${k.ends ? `. ${k.event ? "Termina" : "Cambia"} en ${until(k.ends)}` : ""}` : k.id && !k.event ? "El gratis de cada día es para el general. Este se abre con los sobres que ganes, compres o te regalen" : `Próximo sobre gratis en <span data-time>${timeLeft()}</span>`}</p>
+    <button class="btn big" data-open ${n ? "" : "disabled"}>${icon("pack")} ${free ? (k.event ? "Usar el sobre gratis de hoy" : "Abrir el sobre de hoy") : n ? `Abrir sobre (te ${me.bonus_packs === 1 ? "queda 1" : `quedan ${me.bonus_packs}`})` : "No te quedan sobres"}</button>
+    ${n && !(k.id && me.dust >= me.pack_price) ? "" : `<button class="btn line wide" data-buy ${me.buys_left < 1 || me.dust < me.pack_price ? "disabled" : ""}>${icon("dust")} ${buyLabel()}</button>`}
     <div class="row"><button class="btn line" data-code>${icon("ticket")} Canjear código</button><button class="btn line" data-odds>Probabilidades</button></div>`;
   const pack = mountPack($(".packhost"), k, { ready: n, rarities: me.rarities, onOpened: async () => { await run(null, refresh); route(); } });
   $("[data-open]").onclick = () => pack.open();
+  $("[data-buy]")?.addEventListener("click", (e) => buy(e.currentTarget));
   $("[data-code]").onclick = codeSheet;
   $$("[data-k]").forEach((b) => (b.onclick = () => { picked = b.dataset.k || null; route(); }));
   $("[data-odds]").onclick = () => sheet(`<h2>Probabilidad por carta</h2><table class="odds">${me.rarities.map((r) => `<tr><td class="rar t${r.tier}">${esc(r.name)}</td><td>${Number(r.weight).toLocaleString("es-ES")} %</td></tr>`).join("")}</table><p>${left > 0 ? `Legendaria o mejor garantizada si abres ${left} ${left === 1 ? "sobre" : "sobres"} más sin ninguna.` : "Tu próximo sobre lleva una legendaria o mejor garantizada."}</p><p class="hint">Si en la colección no hay cartas de la rareza que toca, sale una de la más cercana.</p>`);
@@ -128,14 +157,7 @@ async function albumScreen() {
 
 function detail(c) {
   const s = sheet(`<div class="tilt">${cardHTML(c, { full: true })}</div>${label(c, rar(c.tier).name)}<h2>${esc(c.name)}</h2><p class="meta">N.º ${c.number}${colNames.has(c.collection_id) ? ` de ${esc(colNames.get(c.collection_id))}` : ""}. ${c.copies === 1 ? "Tienes una" : `Tienes ${c.copies}`}</p>${c.copies > 1 ? `<div class="row"><a class="btn line" href="#/intercambiar/nuevo">Cambiar</a><button class="btn line" data-r>${icon("dust")} ${c.copies === 2 ? "Repetida" : "Repetidas"} por ${fmt(spare([c]))}</button></div>` : ""}`, { cls: "detail" });
-  const t = $(".tilt", s), card = $(".card", t);
-  if (!calm()) {
-    t.onpointermove = (e) => {
-      const r = t.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-      card.style.transform = `rotateY(${x * 26}deg) rotateX(${-y * 26}deg)`; card.style.setProperty("--x", `${50 + x * 90}%`); card.style.setProperty("--y", `${50 + y * 90}%`);
-    };
-    t.onpointerleave = t.onpointerup = () => (card.style.transform = "");
-  }
+  tilt($(".tilt", s));
   $("[data-r]", s)?.addEventListener("click", (e) => run(e.currentTarget, async () => { const g = await rpc("recycle", { p_card: c.id }); await refresh(); s.close(); toast(`+${fmt(g)} de polvo`); route(); }));
 }
 
@@ -146,6 +168,7 @@ function craftSheet(c) {
   if (b) b.onclick = () => run(b, async () => {
     const card = await rpc("craft_card", { p_card: c.id });
     await refresh(); s.close();
+    card.completed.forEach((n) => toast(`Has completado ${n}: +3 sobres extra`));
     reveal({ cards: [card], mission: 0 }, me.rarities, route, { single: true });
   });
 }
@@ -157,8 +180,9 @@ async function forge() {
   const extra = spare(album);
   const miss = album.filter((c) => !c.owned && rar(c.tier).craft_cost !== null).sort((a, b) => a.tier - b.tier || a.number - b.number);
   app.innerHTML = `${head("Taller")}<div class="dustbox">${icon("dust", "gem")}<b>${fmt(me.dust)}</b><span>de polvo</span></div>
-    ${extra ? `<button class="btn big" data-all>${icon("dust")} Convertir repetidas: +${fmt(extra)}</button>` : ""}<p class="lead">${extra ? "Te quedas siempre con una de cada. Si prefieres cambiarlas con alguien, no las conviertas." : "Convierte tus repetidas en polvo y fabrica las que te faltan. Ahora mismo no tienes ninguna repetida."}</p>
+    ${extra ? `<button class="btn big" data-all>${icon("dust")} Convertir repetidas: +${fmt(extra)}</button>` : ""}<button class="btn line wide" data-buy ${me.buys_left < 1 || me.dust < me.pack_price ? "disabled" : ""}>${icon("pack")} ${buyLabel()}</button><p class="lead">${extra ? "Te quedas siempre con una de cada. Si prefieres cambiarlas con alguien, no las conviertas." : "Convierte tus repetidas en polvo y fabrica las que te faltan. Ahora mismo no tienes ninguna repetida."}</p>
     ${miss.length ? me.rarities.filter((r) => miss.some((c) => c.tier === r.tier)).map((r) => `<section><div class="sec"><h2 class="rar t${r.tier}">${esc(r.name)}</h2><span>${icon("dust")} ${fmt(r.craft_cost)}</span></div><div class="grid ${me.dust < r.craft_cost ? "poor" : ""}">${miss.filter((c) => c.tier === r.tier).map((c) => `<button class="cell" data-id="${c.id}" aria-label="Fabricar la número ${c.number}">${cardHTML(c)}<span>N.º ${c.number}</span></button>`).join("")}</div></section>`).join("") : `<div class="empty">${crown()}<h2>${album.length ? "No te falta ninguna" : "Nada que fabricar todavía"}</h2><p>${album.length ? "Tienes todas las cartas que se pueden fabricar." : "Cuando se publiquen fotos, aquí verás las que te falten."}</p></div>`}`;
+  $("[data-buy]").onclick = (e) => buy(e.currentTarget);
   $("[data-all]")?.addEventListener("click", async (e) => {
     const b = e.currentTarget;
     if (await ask("¿Convertir todas las repetidas?", `Ganarás ${fmt(extra)} de polvo y te quedarás con una de cada.`, "Convertir")) run(b, async () => { const g = await rpc("recycle", { p_card: null }); await refresh(); toast(`+${fmt(g)} de polvo`); route(); });
@@ -167,7 +191,6 @@ async function forge() {
 }
 
 // ── Perfil ──
-const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone;
 async function profile() {
   app.innerHTML = `${head("Perfil")}<div class="load"></div>`;
   album = await rpc("album");
@@ -176,13 +199,22 @@ async function profile() {
     <dl class="stats"><div><dt>Sobres abiertos</dt><dd>${fmt(me.packs_opened)}</dd></div><div><dt>Cartas</dt><dd>${got.length} de ${album.length}</dd></div><div><dt>Mejor rareza</dt><dd class="rar t${best}">${best ? esc(rar(best).name) : "Ninguna"}</dd></div></dl>
     <div class="menu">
       ${me.role === "admin" ? `<a href="#/panel">${icon("shield")}Panel de administrador${icon("next")}</a>` : ""}
-      ${standalone() ? "" : `<button data-i>${icon("plus")}Instalar en el móvil${icon("next")}</button>`}
+      ${isApp() ? "" : `<button data-i>${icon("plus")}Instalar en el móvil${icon("next")}</button>`}
       <label>${icon("sound")}Sonido<input type="checkbox" role="switch" ${sound.on ? "checked" : ""}></label>
+      <label>${icon("bell")}Avisos en el móvil<input type="checkbox" role="switch" data-push></label>
+      ${needsMotionPermission() ? `<button data-gyro>${icon("cards")}Brillo al mover el móvil${icon("next")}</button>` : ""}
       <button data-p>${icon("user")}Cambiar contraseña${icon("next")}</button>
       <button data-o>${icon("back")}Cerrar sesión</button></div>`;
+  const bell = $("[data-push]"); pushOn().then((v) => (bell.checked = v));
+  bell.onchange = async () => {
+    const want = bell.checked; bell.checked = !want;
+    if (want && (!canPush() || !me.vapid)) return isIOS() && !isApp() ? (toast("En iPhone, instala primero la app y actívalos desde el icono.", true), install()) : toast("Este navegador no permite avisos.", true);
+    await run(null, async () => { if (want) { bell.checked = await enablePush(me.vapid); toast(bell.checked ? "Avisos activados" : "Permite las notificaciones en los ajustes del móvil", !bell.checked); } else { await disablePush(); bell.checked = false; } });
+  };
+  $("[data-gyro]")?.addEventListener("click", async () => toast((await askMotion().catch(() => false)) ? "Listo. Abre una carta y mueve el móvil" : "No has dado permiso"));
   $("input[role=switch]").onchange = (e) => { sound.on = e.target.checked; if (sound.on) sound.reveal(3); };
   $("[data-i]")?.addEventListener("click", install);
-  $("[data-o]").onclick = async () => { await logout(); me = null; location.hash = "#/"; route(); };
+  $("[data-o]").onclick = async () => { await disablePush().catch(() => {}); await logout(); me = null; location.hash = "#/"; route(); };
   $("[data-p]").onclick = () => {
     const s = sheet(`<h2>Cambiar contraseña</h2><form><input hidden autocomplete="username" value="${esc(me.username)}"><label>Contraseña nueva<input name="pass" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></label><p class="hint">Mínimo 8 caracteres.</p><button class="btn big">Cambiar contraseña</button></form>`);
     $("form", s).onsubmit = (e) => { e.preventDefault(); run($("form button", s), async () => { await changePassword(e.target.pass.value); s.close(); toast("Contraseña cambiada"); }); };
@@ -190,13 +222,12 @@ async function profile() {
 }
 async function install() {
   if (installEvent) { installEvent.prompt(); installEvent = null; return; }
-  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /mac/i.test(navigator.userAgent));
-  sheet(`<h2>Instalar en el móvil</h2>${ios ? `<ol><li>Abre esta página en Safari.</li><li>Toca Compartir ${icon("share")}.</li><li>Elige «Añadir a pantalla de inicio».</li></ol><p class="hint">La primera vez que abras el icono tendrás que entrar con tu nombre y contraseña.</p>` : `<ol><li>Abre esta página en Chrome desde el móvil.</li><li>Toca el menú de tres puntos.</li><li>Elige «Añadir a pantalla de inicio» o «Instalar aplicación».</li></ol>`}`);
+  sheet(`<h2>Instalar en el móvil</h2>${isIOS() ? `<ol><li>Abre esta página en Safari.</li><li>Toca Compartir ${icon("share")}.</li><li>Elige «Añadir a pantalla de inicio».</li></ol><p class="hint">La primera vez que abras el icono tendrás que entrar con tu nombre y contraseña.</p>` : `<ol><li>Abre esta página en Chrome desde el móvil.</li><li>Toca el menú de tres puntos.</li><li>Elige «Añadir a pantalla de inicio» o «Instalar aplicación».</li></ol>`}`);
 }
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = e; });
 
 // ── Rutas ──
-const screens = { "": home, sobre: packScreen, coleccion: albumScreen, taller: forge, perfil: profile, intercambiar: async (arg) => (await import("./trade.js")).default(app, me, { refresh, route, head, arg, drawNav }), panel: async () => (await import("./admin.js")).default(app, me, { refresh, route, head }) };
+const screens = { "": home, sobre: packScreen, coleccion: albumScreen, taller: forge, perfil: profile, ...Object.fromEntries([["muro", "wall"], ["grupo", "group"], ["proponer", "suggest"]].map(([r, f]) => [r, async () => (await import("./social.js"))[f](app, me, { refresh, route, head, drawNav })])), intercambiar: async (arg) => (await import("./trade.js")).default(app, me, { refresh, route, head, arg, drawNav }), panel: async () => (await import("./admin.js")).default(app, me, { refresh, route, head }) };
 let turn = 0;
 export async function route() {
   const [, r = "", arg] = location.hash.split("/"), mine = ++turn;
