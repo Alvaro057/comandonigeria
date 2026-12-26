@@ -148,6 +148,10 @@ let track, fader, level = 1, hit, hitGain;
 export const music = {
   get on() { try { return localStorage.getItem("nomusic") !== "1"; } catch { return true; } },
   set on(v) { try { localStorage.setItem("nomusic", v ? "0" : "1"); } catch {} v ? this.play() : this.stop(); },
+  // Volumen de 0 a 1. En 0,7 suena como siempre; la curva imita al oído
+  get volume() { try { const v = parseFloat(localStorage.getItem("musicvol")); return v >= 0 && v <= 1 ? v : 0.7; } catch { return 0.7; } },
+  set volume(v) { try { localStorage.setItem("musicvol", v); } catch {} this.fade(level, 0.05); if (hit) hitGain.gain.setTargetAtTime(this.gain(0.95), ac.currentTime, 0.05); },
+  gain(base) { return Math.min(1, base * (this.volume / 0.7) ** 2); },
   context() { if (!ac) boot(); if (ac.state !== "running" && !document.hidden) ac.resume(); return ac; },
   async play() {
     if (!this.on || track) return;
@@ -162,12 +166,12 @@ export const music = {
   },
   stop() { const s = track; track = null; if (s?.stop) { fader.gain.cancelScheduledValues(ac.currentTime); fader.gain.setTargetAtTime(0, ac.currentTime, 0.12); s.stop(ac.currentTime + 0.8); } },
   // 1 = normal, 0 = callada (mientras se abre un sobre)
-  fade(to, secs = 0.4) { level = to; if (track?.stop) { fader.gain.cancelScheduledValues(ac.currentTime); fader.gain.setTargetAtTime(to * VOL, ac.currentTime, secs); } },
+  fade(to, secs = 0.4) { level = to; if (track?.stop) { fader.gain.cancelScheduledValues(ac.currentTime); fader.gain.setTargetAtTime(to * this.gain(VOL), ac.currentTime, secs); } },
   async ready() { if (this.on) { this.context(); this.buf = await load("hit"); if (this.buf) { const d = this.buf.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 0.02) i++; this.skip = i / this.buf.sampleRate; } } },
   // El estribillo cantado. Devuelve false si no se puede y entonces suena la fanfarria
   anthem() {
     if (!this.on || !this.buf) return false;
-    this.hush(0.05); hit = ac.createBufferSource(); hitGain = ac.createGain(); hitGain.gain.value = 0.95; hit.buffer = this.buf; hit.connect(hitGain).connect(bus); hit.start(0, this.skip); return true;
+    this.hush(0.05); hit = ac.createBufferSource(); hitGain = ac.createGain(); hitGain.gain.value = this.gain(0.95); hit.buffer = this.buf; hit.connect(hitGain).connect(bus); hit.start(0, this.skip); return true;
   },
   hush(secs = 0.5) { if (!hit) return; try { hitGain.gain.setTargetAtTime(0, ac.currentTime, secs); hit.stop(ac.currentTime + secs * 5); } catch {} hit = null; },
 };

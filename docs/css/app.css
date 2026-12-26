@@ -436,3 +436,5 @@ body:has(> #nav[hidden]) > .garland { opacity: .9; } .navidad #app:not(.auth) { 
 .over h3 { color: var(--bad); }
 @media (prefers-reduced-motion: reduce) { .wb, .wheel.jackpot, .swheel { animation: none; } }
 .evprizes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 14px; } .evprizes button { display: grid; gap: 4px; justify-items: center; text-align: center; position: relative; align-content: start; } .evprizes .card { width: 100%; margin-bottom: 6px; } .evprizes b { font: 400 18px/1.2 Marcellus, serif; } .evprizes span { font-size: 15px; } .evprizes .have { display: flex; align-items: center; gap: 5px; font-style: normal; font-size: 14px; color: #ffe08a; } .evprizes .have .i { width: 16px; height: 16px; }
+.menu > .vol { display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; padding: 10px 0 12px; align-items: center; } .menu > .vol[hidden] { display: none; } .vol output { color: var(--mute); font-variant-numeric: tabular-nums; } .vol input { grid-column: 1 / -1; touch-action: pan-y; }
+.vol output { grid-row: 1; grid-column: 2; }
