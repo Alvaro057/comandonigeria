@@ -1,0 +1,82 @@
+// Conexión con Supabase. La clave "publishable" es pública por diseño:
+// los permisos los imponen las reglas de la base de datos.
+const URL_ = "https://ipaoxyjwkdcayoiufeyz.supabase.co";
+const KEY = "sb_publishable_xxOVm-GUMagtvrlkLC_Aug_aNXVOx_e";
+export const sb = window.supabase.createClient(URL_, KEY, { auth: { detectSessionInUrl: false } });
+
+const MSG = {
+  NO_MEMBER: "Tu cuenta ya no está en el grupo. Pide otra invitación.",
+  NO_PACKS: "No te quedan sobres. Mañana tienes otro gratis.",
+  EMPTY_COLLECTION: "Esta colección todavía no tiene cartas publicadas.",
+  NO_CARD: "Esa carta ya no está disponible.",
+  ALREADY_OWNED: "Ya tienes esa carta.",
+  NOT_CRAFTABLE: "Las secretas no se pueden fabricar.",
+  NO_DUST: "Te falta polvo para fabricarla.",
+  BAD_CODE: "Ese código no existe o ha caducado.",
+  CODE_USED: "Ya has canjeado ese código.",
+  NO_ADMIN: "Solo el administrador puede hacer eso.",
+  BAD_NAME: "El nombre debe tener entre 2 y 20 caracteres, con letras o números.",
+  BAD_PASSWORD: "La contraseña debe tener al menos 8 caracteres. Prueba con una menos fácil.",
+  BAD_INVITE: "La invitación ya se ha usado o ha caducado. Pide otra al administrador.",
+  NAME_TAKEN: "Ese nombre ya está cogido. Prueba con otro.",
+  SELF: "No puedes quitarte a ti mismo.",
+  "Invalid login credentials": "El nombre o la contraseña no coinciden.",
+};
+export class AppError extends Error {
+  constructor(code) {
+    const offline = /fetch|network|load failed/i.test(code);
+    super(MSG[code] || (offline ? "Sin conexión. Comprueba internet y vuelve a probar." : "Algo ha fallado. Vuelve a probar en un momento."));
+    this.code = code;
+    if (!MSG[code]) console.error(code);
+  }
+}
+const ok = ({ data, error }) => { if (error) throw new AppError(error.message); return data; };
+
+export const rpc = async (fn, args) => ok(await sb.rpc(fn, args));
+export const table = async (query) => ok(await query);
+
+async function access(body) {
+  const { data: { session } } = await sb.auth.getSession();
+  let res;
+  try {
+    res = await fetch(`${URL_}/functions/v1/acceso`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: KEY, ...(session && { Authorization: `Bearer ${session.access_token}` }) },
+      body: JSON.stringify(body),
+    });
+  } catch { throw new AppError("network"); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new AppError(data.error || "SERVER");
+  return data;
+}
+
+// Debe coincidir con slug() en supabase/functions/acceso
+const slug = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+export const login = async (name, password) =>
+  ok(await sb.auth.signInWithPassword({ email: `${slug(name) || "x"}@jugadores.comando-tcg.app`, password }));
+export async function join(token, name, password) {
+  await access({ action: "join", token, name, password });
+  await login(name, password);
+}
+export const logout = async () => { photos.forEach((p) => p.then((u) => u && URL.revokeObjectURL(u))); photos.clear(); await sb.auth.signOut({ scope: "local" }); };
+export const changePassword = async (password) => ok(await sb.auth.updateUser({ password }));
+export const resetPassword = (user) => access({ action: "reset_password", user });
+export const removeMember = (user) => access({ action: "remove_member", user });
+
+// Las fotos se bajan con tu sesión y viven solo en memoria: no hay enlaces
+// que se puedan copiar y mandar fuera del grupo.
+const photos = new Map();
+export function photo(path) {
+  if (!path) return Promise.resolve(null);
+  if (!photos.has(path)) {
+    photos.set(path, sb.storage.from("fotos").download(path).then(({ data, error }) => {
+      if (error) { photos.delete(path); return null; }
+      return URL.createObjectURL(data);
+    }));
+  }
+  return photos.get(path);
+}
+export const upload = async (path, blob) =>
+  ok(await sb.storage.from("fotos").upload(path, blob, { contentType: blob.type, cacheControl: "300" }));
+export const removeFiles = async (paths) => ok(await sb.storage.from("fotos").remove(paths.filter(Boolean)));

@@ -1,0 +1,213 @@
+// Panel de administrador: fotos, colecciones, gente y códigos.
+import { sb, table, rpc, upload, removeFiles, resetPassword, removeMember } from "./api.js";
+import { $, $$, esc, fmt, icon, cardHTML, packArt, loadPhotos, toast, run, sheet, ask, shareText } from "./ui.js";
+
+const W = 900, H = 1200;
+let tab = "fotos", state = "all", queue = [];
+const last = { tier: 1, col: null };
+
+export default async function panel(app, me, { refresh, route, head }) {
+  let cols, cards;
+  const rar = (t) => me.rarities.find((r) => r.tier === t);
+  const load = async () => {
+    [cols, cards] = await Promise.all([
+      table(sb.from("collections").select("*").order("created_at", { ascending: false })),
+      table(sb.from("cards").select("*, who:profiles!cards_withdrawn_by_fkey(display_name)").order("number", { ascending: false }).limit(1000))]);
+    if (!cols.some((c) => c.id === last.col)) last.col = cols[0]?.id;
+  };
+  const again = async () => { await Promise.all([load(), refresh()]); paint(); };
+  const rarOpts = (t) => me.rarities.map((r) => `<option value="${r.tier}" ${r.tier === t ? "selected" : ""}>${esc(r.name)}</option>`).join("");
+  const colOpts = (id) => cols.map((c) => `<option value="${c.id}" ${c.id === id ? "selected" : ""}>${esc(c.name)}</option>`).join("");
+  const tabs = { fotos, colecciones, gente, codigos };
+  const names = { fotos: "Fotos", colecciones: "Colecciones", gente: "Gente", codigos: "Códigos" };
+
+  function paint() {
+    if (!/panel/.test(location.hash)) return;
+    app.innerHTML = `${head("Panel", "#/perfil")}<div class="tabs" role="group" aria-label="Secciones">${Object.keys(tabs).map((t) => `<button data-t="${t}" aria-pressed="${t === tab}">${names[t]}</button>`).join("")}</div><div id="tab"></div>`;
+    $$("[data-t]").forEach((b) => (b.onclick = () => { tab = b.dataset.t; paint(); }));
+    return tabs[tab]($("#tab"));
+  }
+
+  // ── Fotos ──
+  function fotos(el) {
+    const n = (s) => cards.filter((c) => s === "all" || c.status === s).length;
+    const asked = cards.filter((c) => c.status === "withdrawn" && c.withdrawn_by);
+    const pub = cards.filter((c) => c.status === "published"), none = me.rarities.filter((r) => !pub.some((c) => c.tier === r.tier));
+    const list = cards.filter((c) => state === "all" || c.status === state);
+    el.innerHTML = `<label class="btn big up">${icon("plus")} Subir fotos<input type="file" accept="image/*" multiple></label>
+      <div id="queue"></div>
+      ${asked.length ? `<div class="alert">${icon("shield")} ${asked.map((c) => `«${esc(c.name)}» la retiró ${esc(c.who?.display_name || "alguien")}`).join(". ")}.</div>` : ""}
+      ${pub.length && none.length ? `<p class="hint">Sin fotos publicadas: ${none.map((r) => esc(r.name.toLowerCase())).join(", ")}. Mientras tanto saldrá la rareza más cercana.</p>` : ""}
+      <div class="chips" role="group" aria-label="Estado">${[["all", "Todas"], ["published", "Publicadas"], ["draft", "Borradores"], ["withdrawn", "Retiradas"]].map(([k, l]) => `<button data-s="${k}" aria-pressed="${state === k}">${l} ${n(k)}</button>`).join("")}</div>
+      <div class="grid">${list.map((c) => `<button class="cell ${c.status}" data-id="${c.id}">${cardHTML(c)}<span>${esc(c.name)}</span>${c.status === "published" ? "" : `<em>${c.status === "draft" ? "Borrador" : "Retirada"}</em>`}</button>`).join("")}</div>
+      ${cards.length ? "" : `<div class="empty"><h2>Sube la primera foto</h2><p>Elige una o varias. Luego les pones nombre, rareza y colección.</p></div>`}`;
+    loadPhotos(el);
+    $("input[type=file]", el).onchange = (e) => { addFiles([...e.target.files]); e.target.value = ""; };
+    $$("[data-s]", el).forEach((b) => (b.onclick = () => { state = b.dataset.s; fotos(el); }));
+    $$("[data-id]", el).forEach((b) => (b.onclick = () => edit(cards.find((c) => c.id === b.dataset.id))));
+    paintQueue();
+  }
+
+  async function addFiles(files) {
+    let bad = 0;
+    $("#queue").innerHTML = `<div class="load"></div>`;
+    for (const f of files.slice(0, 40)) {
+      try {
+        // Se redibuja en un lienzo: gira bien, pesa menos y se borra la ubicación GPS
+        const bmp = await createImageBitmap(f), k = Math.min(1, 2200 / Math.max(bmp.width, bmp.height));
+        const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+        c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
+        queue.push({ src: c, zoom: 1, x: 0.5, y: 0.4, name: "", tier: last.tier, col: last.col });
+      } catch { bad++; }
+    }
+    if (bad) toast(`${bad === 1 ? "Una foto no se ha podido leer" : `${bad} fotos no se han podido leer`}. Prueba en JPG o PNG.`, true);
+    if (files.length > 40) toast("De 40 en 40, por favor. He cogido las primeras 40.");
+    paintQueue();
+  }
+  function drawCrop(q, canvas, w, h) {
+    canvas.width = w; canvas.height = h;
+    const s = Math.max(w / q.src.width, h / q.src.height) * q.zoom, sw = w / s, sh = h / s;
+    const g = canvas.getContext("2d"); g.imageSmoothingQuality = "high";
+    g.drawImage(q.src, (q.src.width - sw) * q.x, (q.src.height - sh) * q.y, sw, sh, 0, 0, w, h);
+  }
+  function paintQueue() {
+    const el = $("#queue"); if (!el) return;
+    if (!queue.length) { el.innerHTML = ""; return; }
+    el.innerHTML = `<h2>${queue.length === 1 ? "1 foto por publicar" : `${queue.length} fotos por publicar`}</h2><p class="hint">Arrastra la foto para encuadrarla.</p>
+      ${queue.map((q, i) => `<div class="draft" data-i="${i}"><div class="card t${q.tier}"><div class="ph"><canvas></canvas></div><i class="fr"></i></div><div class="f">
+        <label>Nombre<input data-n maxlength="40" value="${esc(q.name)}" autocomplete="off"></label>
+        <label>Rareza<select data-r>${rarOpts(q.tier)}</select></label>
+        <label>Colección<select data-c>${colOpts(q.col)}</select></label>
+        <label>Zoom<input data-z type="range" min="1" max="3" step="0.02" value="${q.zoom}"></label>
+        <button class="link" data-x>Quitar</button></div></div>`).join("")}
+      <div class="row"><button class="btn line" data-save="draft">Guardar borrador</button><button class="btn" data-save="published">Publicar</button></div>`;
+    $$(".draft", el).forEach((d) => {
+      const q = queue[+d.dataset.i], cv = $("canvas", d), draw = () => drawCrop(q, cv, 360, 480);
+      draw();
+      $("[data-n]", d).oninput = (e) => (q.name = e.target.value);
+      $("[data-r]", d).onchange = (e) => { last.tier = q.tier = +e.target.value; $(".card", d).className = `card t${q.tier}`; };
+      $("[data-c]", d).onchange = (e) => (last.col = q.col = e.target.value);
+      $("[data-z]", d).oninput = (e) => { q.zoom = +e.target.value; draw(); };
+      $("[data-x]", d).onclick = () => { queue.splice(queue.indexOf(q), 1); paintQueue(); };
+      let at = null;
+      cv.onpointerdown = (e) => { at = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); };
+      cv.onpointerup = cv.onpointercancel = () => (at = null);
+      cv.onpointermove = (e) => {
+        if (!at) return;
+        const s = Math.max(cv.clientWidth / q.src.width, cv.clientHeight / q.src.height) * q.zoom;
+        const rx = q.src.width * s - cv.clientWidth, ry = q.src.height * s - cv.clientHeight, cl = (v) => Math.max(0, Math.min(1, v));
+        if (rx > 1) q.x = cl(q.x - (e.clientX - at[0]) / rx);
+        if (ry > 1) q.y = cl(q.y - (e.clientY - at[1]) / ry);
+        at = [e.clientX, e.clientY]; draw();
+      };
+    });
+    $$("[data-save]", el).forEach((b) => (b.onclick = () => save(b, b.dataset.save)));
+  }
+  const blob = (q, w, h, k) => new Promise((ok, no) => { const c = document.createElement("canvas"); drawCrop(q, c, w, h); c.toBlob((b) => (b ? ok(b) : no(new Error("blob"))), "image/jpeg", k); });
+  function save(btn, status) {
+    const empty = queue.findIndex((q) => !q.name.trim());
+    if (empty >= 0) { $$("[data-n]")[empty].focus(); return toast("Ponle nombre a cada foto", true); }
+    return run(btn, async () => {
+      let done = 0;
+      try {
+        while (queue.length) {
+          const q = queue[0], id = crypto.randomUUID(), photo_path = `cartas/${id}.jpg`, thumb_path = `cartas/${id}_m.jpg`;
+          btn.textContent = `Subiendo ${done + 1} de ${done + queue.length}`;
+          await Promise.all([upload(photo_path, await blob(q, W, H, 0.86)), upload(thumb_path, await blob(q, 360, 480, 0.8))]);
+          try { await table(sb.from("cards").insert({ collection_id: q.col, tier: q.tier, name: q.name.trim(), photo_path, thumb_path, status })); }
+          catch (e) { await removeFiles([photo_path, thumb_path]).catch(() => {}); throw e; }
+          queue.shift(); done++;
+        }
+        toast(status === "published" ? `${done === 1 ? "Publicada" : `${done} publicadas`}. Ya pueden salir en los sobres` : "Guardado como borrador");
+      } finally { await again(); }
+    });
+  }
+
+  function edit(c) {
+    const s = sheet(`<div class="tilt">${cardHTML(c, { full: true })}</div>
+      ${c.withdrawn_by ? `<p class="alert">${icon("shield")} La retiró ${esc(c.who?.display_name || "alguien")}. Háblalo antes de volver a publicarla.</p>` : ""}
+      <form><label>Nombre<input name="nm" maxlength="40" value="${esc(c.name)}" required></label><label>Rareza<select name="tier">${rarOpts(c.tier)}</select></label><label>Colección<select name="col">${colOpts(c.collection_id)}</select></label><button class="btn big">Guardar cambios</button></form>
+      <div class="row">${c.status === "published" ? `<button class="btn line" data-st="withdrawn">Retirar</button>` : `<button class="btn line" data-st="published">Publicar</button>`}<button class="btn danger" data-del>Eliminar</button></div>`, { cls: "detail" });
+    const upd = (v) => table(sb.from("cards").update(v).eq("id", c.id));
+    $("form", s).onsubmit = (e) => { e.preventDefault(); const f = e.target; run($("form .btn", s), async () => { await upd({ name: f.nm.value.trim(), tier: +f.tier.value, collection_id: f.col.value }); s.close(); toast("Cambios guardados"); await again(); }); };
+    $("[data-st]", s).onclick = (e) => run(e.target, async () => { const st = e.target.dataset.st; await upd({ status: st, withdrawn_by: null }); s.close(); toast(st === "published" ? "Publicada" : "Retirada de sobres y álbumes"); await again(); });
+    $("[data-del]", s).onclick = async (e) => {
+      if (!(await ask("¿Eliminar esta foto?", "Se borra para siempre, también de los álbumes de quien la tenga.", "Eliminar", true))) return;
+      run(e.target, async () => { await removeFiles([c.photo_path, c.thumb_path]); await table(sb.from("cards").delete().eq("id", c.id)); s.close(); toast("Foto eliminada"); await again(); });
+    };
+  }
+
+  // ── Colecciones ──
+  function colecciones(el) {
+    el.innerHTML = `<form class="inline"><label>Colección nueva<input name="nm" maxlength="40" required autocomplete="off"></label><button class="btn">Crear</button></form>
+      ${cols.map((k) => `<div class="colrow" data-k="${k.id}"><div class="pk">${packArt(k.cover_path, k.name)}</div><div><h3>${esc(k.name)}</h3><p>${cards.filter((c) => c.collection_id === k.id && c.status === "published").length} publicadas${k.active ? "" : ", oculta"}</p>
+        <div class="acts"><button class="link" data-a="name">Cambiar nombre</button><label class="link">Diseño del sobre<input type="file" accept="image/*"></label><button class="link" data-a="hide">${k.active ? "Ocultar" : "Mostrar"}</button>${cards.some((c) => c.collection_id === k.id) ? "" : `<button class="link" data-a="del">Eliminar</button>`}</div></div></div>`).join("")}
+      <p class="hint">El diseño del sobre queda mejor en vertical (2:3) y con fondo transparente. Al ocultar una colección, sus cartas dejan de verse en sobres y álbumes.</p>`;
+    loadPhotos(el);
+    $("form", el).onsubmit = (e) => { e.preventDefault(); run($("form button", el), async () => { await table(sb.from("collections").insert({ name: e.target.nm.value.trim() })); await again(); toast("Colección creada"); }); };
+    $$("[data-k]", el).forEach((d) => {
+      const k = cols.find((x) => x.id === d.dataset.k), upd = async (v) => { await table(sb.from("collections").update(v).eq("id", k.id)); await again(); };
+      $('[data-a="name"]', d).onclick = () => {
+        const s = sheet(`<h2>Cambiar nombre</h2><form><label>Nombre<input name="nm" maxlength="40" value="${esc(k.name)}" required></label><button class="btn big">Guardar</button></form>`);
+        $("form", s).onsubmit = (e) => { e.preventDefault(); run($("form button", s), async () => { await upd({ name: e.target.nm.value.trim() }); s.close(); }); };
+      };
+      $('[data-a="hide"]', d).onclick = (e) => run(e.target, () => upd({ active: !k.active }));
+      $('[data-a="del"]', d)?.addEventListener("click", (e) => run(e.target, async () => { await table(sb.from("collections").delete().eq("id", k.id)); if (k.cover_path) await removeFiles([k.cover_path]); await again(); }));
+      $("input[type=file]", d).onchange = (e) => e.target.files[0] && run(null, async () => {
+        toast("Subiendo diseño");
+        const bmp = await createImageBitmap(e.target.files[0]), c = document.createElement("canvas"), w = 800, h = 1200, r = Math.min(w / bmp.width, h / bmp.height);
+        c.width = w; c.height = h; c.getContext("2d").drawImage(bmp, (w - bmp.width * r) / 2, (h - bmp.height * r) / 2, bmp.width * r, bmp.height * r);
+        const b = await new Promise((ok) => c.toBlob(ok, "image/webp", 0.88)), path = `sobres/${crypto.randomUUID()}`;
+        await upload(path, b); await upd({ cover_path: path });
+        if (k.cover_path) await removeFiles([k.cover_path]);
+        toast("Diseño del sobre cambiado");
+      });
+    });
+  }
+
+  // ── Gente ──
+  async function gente(el) {
+    el.innerHTML = `<div class="load"></div>`;
+    const [people, invites] = await Promise.all([rpc("admin_members"), table(sb.from("invites").select("*").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }))]);
+    const link = (t) => `${location.origin}${location.pathname}#/invitacion/${t}`, live = invites.filter((i) => i.uses < i.max_uses);
+    el.innerHTML = `<form class="inline"><label>¿Para cuántas personas?<input name="n" type="number" inputmode="numeric" min="1" max="50" value="1" required></label><button class="btn">Crear invitación</button></form><p class="hint">El enlace caduca en 7 días. Quien lo tenga puede entrar hasta agotar los usos, así que mándalo solo al grupo.</p>
+      ${live.map((i) => `<div class="line"><div><b>${i.max_uses - i.uses} ${i.max_uses - i.uses === 1 ? "uso libre" : "usos libres"}${i.role === "admin" ? ", para administrador" : ""}</b><span>Caduca el ${new Date(i.expires_at).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}</span></div><button class="link" data-sh="${i.token}">Compartir</button><button class="link" data-rm="${i.token}">Anular</button></div>`).join("")}
+      <h2>${people.length === 1 ? "1 persona" : `${people.length} personas`}</h2>
+      ${people.map((p) => `<div class="line"><div class="ava sm">${esc(p.display_name[0].toUpperCase())}</div><div><b>${esc(p.display_name)}${p.role === "admin" ? " (admin)" : ""}</b><span>${fmt(p.cards)} cartas, ${fmt(p.packs_opened)} sobres abiertos</span></div><button class="link" data-u="${p.id}">Gestionar</button></div>`).join("")}`;
+    $("form", el).onsubmit = (e) => { e.preventDefault(); run($("form button", el), async () => { const r = await table(sb.from("invites").insert({ max_uses: +e.target.n.value }).select().single()); await gente(el); await shareText("Entra en Comando Nigeria TCG", link(r.token)); }); };
+    $$("[data-sh]", el).forEach((b) => (b.onclick = () => shareText("Entra en Comando Nigeria TCG", link(b.dataset.sh))));
+    $$("[data-rm]", el).forEach((b) => (b.onclick = () => run(b, async () => { await table(sb.from("invites").delete().eq("token", b.dataset.rm)); await gente(el); toast("Invitación anulada"); })));
+    $$("[data-u]", el).forEach((b) => (b.onclick = () => {
+      const p = people.find((x) => x.id === b.dataset.u);
+      const s = sheet(`<h2>${esc(p.display_name)}</h2><form class="inline"><label>Regalar sobres<input name="n" type="number" inputmode="numeric" min="1" max="20" value="1" required></label><button class="btn">Regalar</button></form><div class="menu"><button data-r>${icon("shield")}Darle una contraseña nueva</button>${p.id === me.id ? "" : `<button data-k>${icon("close")}Quitar del grupo</button>`}</div>`);
+      $("form", s).onsubmit = (e) => { e.preventDefault(); run($("form button", s), async () => { const n = +e.target.n.value; await rpc("admin_give_packs", { p_user: p.id, p_packs: n }); await refresh(); s.close(); toast(`${n} ${n === 1 ? "sobre" : "sobres"} para ${p.display_name}`); }); };
+      $("[data-r]", s).onclick = async (e) => {
+        if (!(await ask("¿Cambiar su contraseña?", `La contraseña actual de ${p.display_name} dejará de valer.`, "Cambiar"))) return;
+        run(e.target, async () => { const r = await resetPassword(p.id); s.close(); sheet(`<h2>Contraseña de ${esc(p.display_name)}</h2><p class="copy">${esc(r.password)}</p><p>Pásasela en privado. Podrá cambiarla desde su perfil. Al cerrar esto no se vuelve a mostrar.</p>`); });
+      };
+      $("[data-k]", s)?.addEventListener("click", async (e) => {
+        if (!(await ask(`¿Quitar a ${p.display_name}?`, "Se borran su cuenta y su álbum. No se puede deshacer.", "Quitar", true))) return;
+        run(e.target, async () => { await removeMember(p.id); s.close(); toast(`${p.display_name} ya no está en el grupo`); await gente(el); });
+      });
+    }));
+  }
+
+  // ── Códigos ──
+  async function codigos(el) {
+    el.innerHTML = `<div class="load"></div>`;
+    const codes = await table(sb.from("codes").select("*").order("created_at", { ascending: false }));
+    el.innerHTML = `<form class="stack"><label>Código<input name="code" maxlength="20" minlength="4" pattern="[A-Za-z0-9]{4,20}" title="De 4 a 20 letras sin tilde o números" autocapitalize="characters" autocomplete="off" required></label><div class="row"><label>Sobres<input name="packs" type="number" inputmode="numeric" min="0" max="20" value="1" required></label><label>Polvo<input name="dust" type="number" inputmode="numeric" min="0" max="10000" value="0" required></label><label>Horas<input name="h" type="number" inputmode="numeric" min="1" max="720" value="24" required></label></div><button class="btn big">Crear código</button></form><p class="hint">Cada persona puede canjearlo una vez.</p>
+      ${codes.map((c) => `<div class="line"><div><b>${esc(c.code)}</b><span>${[c.packs && `${c.packs} ${c.packs === 1 ? "sobre" : "sobres"}`, c.dust && `${fmt(c.dust)} de polvo`].filter(Boolean).join(" y ")}. ${new Date(c.expires_at) < new Date() ? "Caducado" : `Hasta el ${new Date(c.expires_at).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`}</span></div><button class="link" data-d="${esc(c.code)}">Borrar</button></div>`).join("")}`;
+    $("form", el).onsubmit = (e) => {
+      e.preventDefault(); const f = e.target;
+      if (!+f.packs.value && !+f.dust.value) return toast("Pon algún sobre o algo de polvo", true);
+      if (codes.some((c) => c.code === f.code.value.trim().toUpperCase())) return toast("Ese código ya existe", true);
+      run($("form button", el), async () => { await table(sb.from("codes").insert({ code: f.code.value.trim().toUpperCase(), packs: +f.packs.value, dust: +f.dust.value, expires_at: new Date(Date.now() + f.h.value * 36e5).toISOString() })); await codigos(el); toast("Código creado"); });
+    };
+    $$("[data-d]", el).forEach((b) => (b.onclick = () => run(b, async () => { await table(sb.from("codes").delete().eq("code", b.dataset.d)); await codigos(el); })));
+  }
+
+  app.innerHTML = `${head("Panel", "#/perfil")}<div class="load"></div>`;
+  await load();
+  await paint();
+}

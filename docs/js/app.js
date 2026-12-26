@@ -1,0 +1,233 @@
+import { sb, rpc, login, join, logout, changePassword } from "./api.js";
+import { $, $$, esc, fmt, icon, logo, crown, cardHTML, packArt, loadPhotos, toast, run, sheet, ask, sound, calm } from "./ui.js";
+import { mountPack, reveal } from "./pack.js";
+
+const app = $("#app"), nav = $("#nav");
+let me = null, installEvent = null;
+let picked = null;            // colección elegida para abrir
+let ticking;
+
+export const rar = (t) => me.rarities.find((r) => r.tier === t);
+export const refresh = async () => (me = await rpc("my_state"));
+const level = () => { const n = me.packs_opened; return { lv: 1 + Math.floor(n / 5), pct: (n % 5) * 20 }; };
+const packsLeft = () => (me.free_ready ? 1 : 0) + me.bonus_packs;
+const timeLeft = () => {
+  const s = Math.max(0, (new Date(me.reset_at) - Date.now()) / 1000);
+  return `${Math.floor(s / 3600)} h ${String(Math.floor((s % 3600) / 60)).padStart(2, "0")} min`;
+};
+const collection = () => me.collections.find((c) => c.id === picked) || me.collections.find((c) => c.cards > 0) || me.collections[0];
+
+// ── Piezas comunes ──
+const head = (title, back = "#/") => `<header class="top"><a class="ib" href="${back}" aria-label="Volver">${icon("back")}</a><h1>${esc(title)}</h1><span class="ib"></span></header>`;
+const pills = () => `<div class="pills"><a href="#/taller" class="pill" aria-label="${fmt(me.dust)} de polvo">${icon("dust", "gem")}<b>${fmt(me.dust)}</b></a><a href="#/sobre" class="pill" aria-label="${packsLeft()} sobres para abrir">${icon("pack", "gold")}<b>${fmt(packsLeft())}</b></a></div>`;
+
+function drawNav(route) {
+  const items = [["", "home", "Inicio"], ["coleccion", "cards", "Colección"], ["sobre", "pack", "Abrir sobre"], ["taller", "forge", "Taller"], ["perfil", "user", "Perfil"]];
+  nav.innerHTML = items.map(([r, i, l]) => `<a href="#/${r}" class="${r === "sobre" ? "mid" : ""}" ${r === route ? 'aria-current="page"' : ""} ${r === "sobre" ? `aria-label="${l}"` : ""}>${icon(i)}${r === "sobre" ? (packsLeft() ? `<em>${packsLeft()}</em>` : "") : `<span>${l}</span>`}</a>`).join("");
+}
+
+// ── Entrar ──
+function auth(token) {
+  nav.hidden = true;
+  app.className = "auth";
+  app.innerHTML = `${logo("h1")}<form class="box">
+    <h2>${token ? "Únete al Comando" : "Entra"}</h2>
+    <label>Nombre<input name="name" autocomplete="username" autocapitalize="words" maxlength="20" required></label>
+    <label>Contraseña<input name="pass" type="password" autocomplete="${token ? "new-password" : "current-password"}" minlength="${token ? 8 : 1}" maxlength="72" required></label>
+    ${token ? `<p class="hint">Mínimo 8 caracteres. Guárdala: la necesitarás al instalar la app.</p>` : ""}
+    <button class="btn big">${token ? "Crear mi cuenta" : "Entrar"}</button></form>
+    <p class="hint">${token ? `¿Ya tienes cuenta? <a href="#/">Entra aquí</a>` : "Solo se entra con invitación. Si has olvidado la contraseña, el administrador puede darte una nueva."}</p>`;
+  $("form").onsubmit = (e) => {
+    e.preventDefault();
+    const f = e.target;
+    run($("button", f), async () => {
+      token ? await join(token, f.name.value, f.pass.value) : await login(f.name.value, f.pass.value);
+      await refresh();
+      if (token) history.replaceState(null, "", "#/");
+      route();
+    });
+  };
+}
+
+// ── Inicio ──
+function home() {
+  const { lv, pct } = level(), k = collection();
+  app.innerHTML = `<header class="who"><a href="#/perfil" class="ava" aria-label="Tu perfil">${esc(me.display_name[0].toUpperCase())}</a><div class="nm"><b>${esc(me.display_name)}</b><span>Nivel ${lv}</span><div class="bar" role="progressbar" aria-label="Progreso de nivel" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div>${pills()}</header>
+  ${logo("h1")}
+  ${me.role === "admin" && me.pending_withdrawals ? `<a class="alert" href="#/panel">${icon("shield")} ${me.pending_withdrawals === 1 ? "Alguien ha retirado una foto" : `Se han retirado ${me.pending_withdrawals} fotos`}. Revísalo</a>` : ""}
+  ${k ? `<a class="banner" href="#/sobre"><div><h2>${esc(k.name)}</h2><p>${k.cards} ${k.cards == 1 ? "carta" : "cartas"}</p><span class="btn line">${packsLeft() ? "Abrir sobre" : "Ver sobre"}</span></div><div class="pk">${packArt(k.cover_path, k.name)}</div></a>` : ""}
+  <div class="tiles"><a href="#/sobre" class="hot">${icon("pack")}Sobres</a><a href="#/coleccion">${icon("cards")}Colección</a><a href="#/taller">${icon("forge")}Taller</a><button data-code>${icon("ticket")}Código</button></div>
+  <a class="mission" href="#/sobre">${icon(me.free_ready ? "target" : "check")}<div><h3>Misión diaria</h3><p>${me.free_ready ? "Abre el sobre de hoy y gana 10 de polvo" : `Hecha. Otro sobre en <span data-time>${timeLeft()}</span>`}</p><div class="bar"><i style="width:${me.free_ready ? 0 : 100}%"></i></div></div><span class="num">${me.free_ready ? 0 : 1}/1</span></a>
+  ${me.role === "admin" ? `<a class="mission" href="#/panel">${icon("shield")}<div><h3>Panel de administrador</h3><p>Subir fotos, invitar y crear códigos</p></div>${icon("next")}</a>` : ""}`;
+  $("[data-code]").onclick = codeSheet;
+}
+
+function codeSheet() {
+  const s = sheet(`<h2>Canjear código</h2><form><label>Código<input name="code" autocapitalize="characters" autocomplete="off" maxlength="20" required></label><button class="btn big">Canjear</button></form>`);
+  $("input", s).focus();
+  $("form", s).onsubmit = (e) => {
+    e.preventDefault();
+    run($("form button", s), async () => {
+      const r = await rpc("redeem_code", { p_code: e.target.code.value });
+      await refresh(); s.close(); route();
+      toast(`Has ganado ${[r.packs && `${r.packs} ${r.packs === 1 ? "sobre" : "sobres"}`, r.dust && `${fmt(r.dust)} de polvo`].filter(Boolean).join(" y ")}`);
+    });
+  };
+}
+
+// ── Abrir sobre ──
+function packScreen() {
+  const k = collection();
+  if (!k || !k.cards) {
+    app.innerHTML = `${head("Abrir sobre")}<div class="empty">${crown()}<h2>Aún no hay cartas</h2><p>${me.role === "admin" ? "Sube y publica las primeras fotos para que se puedan abrir sobres." : "El administrador todavía no ha publicado fotos. Tu sobre de hoy sigue esperándote."}</p>${me.role === "admin" ? `<a class="btn" href="#/panel">Subir fotos</a>` : ""}</div>`;
+    return;
+  }
+  const n = packsLeft(), left = 30 - me.pity;
+  app.classList.add("packing");
+  app.innerHTML = `${head("Abrir sobre")}
+    ${me.collections.filter((c) => c.cards > 0).length > 1 ? `<div class="chips" role="group" aria-label="Colección">${me.collections.filter((c) => c.cards > 0).map((c) => `<button data-k="${c.id}" aria-pressed="${c.id === k.id}">${esc(c.name)}</button>`).join("")}</div>` : ""}
+    <div class="packhost"></div>
+    <p class="tip">${n ? "Desliza de izquierda a derecha para rasgarlo" : `Próximo sobre gratis en <span data-time>${timeLeft()}</span>`}</p>
+    <button class="btn big" data-open ${n ? "" : "disabled"}>${icon("pack")} ${me.free_ready ? "Abrir el sobre de hoy" : n ? `Abrir sobre extra (${me.bonus_packs})` : "Sin sobres"}</button>
+    <div class="row"><button class="btn line" data-code>${icon("ticket")} Canjear código</button><button class="btn line" data-odds>Probabilidades</button></div>`;
+  const pack = mountPack($(".packhost"), k, { ready: n > 0, rarities: me.rarities, onOpened: async () => { await run(null, refresh); route(); } });
+  $("[data-open]").onclick = () => pack.open();
+  $("[data-code]").onclick = codeSheet;
+  $$("[data-k]").forEach((b) => (b.onclick = () => { picked = b.dataset.k; route(); }));
+  $("[data-odds]").onclick = () => sheet(`<h2>Probabilidad por carta</h2><table class="odds">${me.rarities.map((r) => `<tr><td class="rar t${r.tier}">${esc(r.name)}</td><td>${Number(r.weight).toLocaleString("es-ES")} %</td></tr>`).join("")}</table><p>${left > 0 ? `Legendaria o mejor garantizada si abres ${left} ${left === 1 ? "sobre" : "sobres"} más sin ninguna.` : "Tu próximo sobre lleva una legendaria o mejor garantizada."}</p><p class="hint">Si en la colección no hay cartas de la rareza que toca, sale una de la más cercana.</p>`);
+}
+
+// ── Álbum ──
+let album = [], filter = 0, albumCol = null;
+async function albumScreen() {
+  app.innerHTML = `${head("Colección")}<div class="load"></div>`;
+  album = await rpc("my_album");
+  const cols = me.collections.filter((c) => album.some((x) => x.collection_id === c.id));
+  if (!cols.some((c) => c.id === albumCol)) albumCol = cols[0]?.id;
+  const paint = () => {
+    const all = album.filter((c) => c.collection_id === albumCol), got = all.filter((c) => c.owned).length;
+    const list = all.filter((c) => !filter || c.tier === filter);
+    app.innerHTML = `${head("Colección")}${!all.length ? `<div class="empty">${crown()}<h2>El álbum está vacío</h2><p>Aquí aparecerán los huecos en cuanto se publiquen fotos.</p></div>` : `
+      ${cols.length > 1 ? `<div class="chips" role="group" aria-label="Colección">${cols.map((c) => `<button data-c="${c.id}" aria-pressed="${c.id === albumCol}">${esc(c.name)}</button>`).join("")}</div>` : ""}
+      <div class="prog"><span><b>${got}</b> de ${all.length}</span><div class="bar"><i style="width:${(100 * got) / all.length}%"></i></div></div>
+      <div class="chips" role="group" aria-label="Rareza"><button data-f="0" aria-pressed="${!filter}">Todas</button>${me.rarities.filter((r) => all.some((c) => c.tier === r.tier)).map((r) => `<button data-f="${r.tier}" class="t${r.tier}" aria-pressed="${filter === r.tier}">${esc(r.name)}</button>`).join("")}</div>
+      <div class="grid">${list.map((c) => `<button class="cell" data-id="${c.id}" aria-label="${c.owned ? esc(c.name) : `Te falta la número ${c.number}`}, ${esc(rar(c.tier).name)}">${cardHTML(c)}<span>${c.owned ? esc(c.name) : `N.º ${c.number}`}</span></button>`).join("")}</div>`}`;
+    loadPhotos(app);
+    $$("[data-f]").forEach((b) => (b.onclick = () => { filter = +b.dataset.f; paint(); }));
+    $$("[data-c]").forEach((b) => (b.onclick = () => { albumCol = b.dataset.c; filter = 0; paint(); }));
+    $$("[data-id]").forEach((b) => (b.onclick = () => { const c = album.find((x) => x.id === b.dataset.id); c.owned ? detail(c) : craftSheet(c); }));
+  };
+  paint();
+}
+
+function detail(c) {
+  const s = sheet(`<div class="tilt">${cardHTML(c, { full: true })}</div><p class="rar t${c.tier}">${esc(rar(c.tier).name)}</p><h2>${esc(c.name)}</h2><p class="meta">N.º ${c.number}. ${c.times === 1 ? "Te ha salido una vez" : `Te ha salido ${c.times} veces`}</p><button class="link" data-w>No quiero salir en esta foto</button>`, { cls: "detail" });
+  const t = $(".tilt", s), card = $(".card", t);
+  if (!calm()) {
+    t.onpointermove = (e) => {
+      const r = t.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+      card.style.transform = `rotateY(${x * 26}deg) rotateX(${-y * 26}deg)`; card.style.setProperty("--x", `${50 + x * 90}%`); card.style.setProperty("--y", `${50 + y * 90}%`);
+    };
+    t.onpointerleave = t.onpointerup = () => (card.style.transform = "");
+  }
+  $("[data-w]", s).onclick = async (e) => {
+    if (!(await ask("¿Retirar esta foto?", "Desaparecerá ya de los sobres y de todos los álbumes. El administrador verá que lo has pedido tú.", "Retirar foto", true))) return;
+    run(e.target, async () => { await rpc("withdraw_card", { p_card: c.id }); s.close(); toast("Foto retirada"); route(); });
+  };
+}
+
+function craftSheet(c) {
+  const r = rar(c.tier), can = r.craft_cost !== null, short = r.craft_cost - me.dust;
+  const s = sheet(`<div class="tilt">${cardHTML(c)}</div><p class="rar t${c.tier}">${esc(r.name)}</p><h2>Te falta la n.º ${c.number}</h2>${can ? `<p class="meta">${short > 0 ? `Tienes ${fmt(me.dust)} de polvo. Te faltan ${fmt(short)}.` : `Tienes ${fmt(me.dust)} de polvo.`}</p><button class="btn big" ${short > 0 ? "disabled" : ""}>${icon("dust")} Fabricar por ${fmt(r.craft_cost)}</button>` : ""}`, { cls: "detail" });
+  const b = $(".btn", s);
+  if (b) b.onclick = () => run(b, async () => {
+    const card = await rpc("craft_card", { p_card: c.id });
+    await refresh(); s.close();
+    reveal({ cards: [card], dust: 0, mission: 0 }, me.rarities, route, { single: true });
+  });
+}
+
+// ── Taller ──
+async function forge() {
+  app.innerHTML = `${head("Taller")}<div class="load"></div>`;
+  album = await rpc("my_album");
+  const miss = album.filter((c) => !c.owned && rar(c.tier).craft_cost !== null).sort((a, b) => a.tier - b.tier || a.number - b.number);
+  app.innerHTML = `${head("Taller")}<div class="dustbox">${icon("dust", "gem")}<b>${fmt(me.dust)}</b><span>de polvo</span></div>
+    <p class="lead">Las repetidas se convierten en polvo al abrir el sobre. Úsalo para fabricar las que te faltan.</p>
+    ${miss.length ? me.rarities.filter((r) => miss.some((c) => c.tier === r.tier)).map((r) => `<section><div class="sec"><h2 class="rar t${r.tier}">${esc(r.name)}</h2><span>${icon("dust")} ${fmt(r.craft_cost)}</span></div><div class="grid ${me.dust < r.craft_cost ? "poor" : ""}">${miss.filter((c) => c.tier === r.tier).map((c) => `<button class="cell" data-id="${c.id}" aria-label="Fabricar la número ${c.number}">${cardHTML(c)}<span>N.º ${c.number}</span></button>`).join("")}</div></section>`).join("") : `<div class="empty">${crown()}<h2>${album.length ? "No te falta ninguna" : "Nada que fabricar todavía"}</h2><p>${album.length ? "Tienes todas las cartas que se pueden fabricar." : "Cuando se publiquen fotos, aquí verás las que te falten."}</p></div>`}`;
+  $$("[data-id]").forEach((b) => (b.onclick = () => craftSheet(album.find((x) => x.id === b.dataset.id))));
+}
+
+// ── Perfil ──
+const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+async function profile() {
+  app.innerHTML = `${head("Perfil")}<div class="load"></div>`;
+  album = await rpc("my_album");
+  const got = album.filter((c) => c.owned), best = Math.max(0, ...got.map((c) => c.tier));
+  app.innerHTML = `${head("Perfil")}<div class="pf"><div class="ava xl">${esc(me.display_name[0].toUpperCase())}</div><h2>${esc(me.display_name)}</h2><p>Nivel ${level().lv}${me.role === "admin" ? ", administrador" : ""}</p></div>
+    <dl class="stats"><div><dt>Sobres abiertos</dt><dd>${fmt(me.packs_opened)}</dd></div><div><dt>Cartas</dt><dd>${got.length} de ${album.length}</dd></div><div><dt>Mejor rareza</dt><dd class="rar t${best}">${best ? esc(rar(best).name) : "Ninguna"}</dd></div></dl>
+    <div class="menu">
+      ${me.role === "admin" ? `<a href="#/panel">${icon("shield")}Panel de administrador${icon("next")}</a>` : ""}
+      ${standalone() ? "" : `<button data-i>${icon("plus")}Instalar en el móvil${icon("next")}</button>`}
+      <label>${icon("dust")}Sonido<input type="checkbox" role="switch" ${sound.on ? "checked" : ""}></label>
+      <button data-p>${icon("user")}Cambiar contraseña${icon("next")}</button>
+      <button data-o>${icon("back")}Cerrar sesión</button></div>`;
+  $("input[role=switch]").onchange = (e) => { sound.on = e.target.checked; if (sound.on) sound.reveal(3); };
+  $("[data-i]")?.addEventListener("click", install);
+  $("[data-o]").onclick = async () => { await logout(); me = null; location.hash = "#/"; route(); };
+  $("[data-p]").onclick = () => {
+    const s = sheet(`<h2>Cambiar contraseña</h2><form><input hidden autocomplete="username" value="${esc(me.username)}"><label>Contraseña nueva<input name="pass" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></label><p class="hint">Mínimo 8 caracteres.</p><button class="btn big">Cambiar contraseña</button></form>`);
+    $("form", s).onsubmit = (e) => { e.preventDefault(); run($("form button", s), async () => { await changePassword(e.target.pass.value); s.close(); toast("Contraseña cambiada"); }); };
+  };
+}
+async function install() {
+  if (installEvent) { installEvent.prompt(); installEvent = null; return; }
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /mac/i.test(navigator.userAgent));
+  sheet(`<h2>Instalar en el móvil</h2>${ios ? `<ol><li>Abre esta página en Safari.</li><li>Toca Compartir ${icon("share")}.</li><li>Elige «Añadir a pantalla de inicio».</li></ol><p class="hint">La primera vez que abras el icono tendrás que entrar con tu nombre y contraseña.</p>` : `<ol><li>Abre esta página en Chrome desde el móvil.</li><li>Toca el menú de tres puntos.</li><li>Elige «Añadir a pantalla de inicio» o «Instalar aplicación».</li></ol>`}`);
+}
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = e; });
+
+// ── Rutas ──
+const screens = { "": home, sobre: packScreen, coleccion: albumScreen, taller: forge, perfil: profile, panel: async () => (await import("./admin.js")).default(app, me, { refresh, route, head }) };
+let turn = 0;
+export async function route() {
+  const [, r = "", arg] = location.hash.split("/"), mine = ++turn;
+  clearInterval(ticking);
+  if (r === "invitacion" && !me) return auth(arg);
+  if (!me) return auth();
+  if (r === "invitacion") return (location.hash = "#/");
+  if (r === "panel" && me.role !== "admin") return (location.hash = "#/");
+  const name = r in screens ? r : "";
+  app.className = `s-${name || "inicio"}`; nav.hidden = false; drawNav(name); scrollTo(0, 0);
+  try { await screens[name](); }
+  catch (e) {
+    if (mine !== turn) return;
+    if (e.code === "NO_MEMBER") { await logout(); me = null; toast(e.message, true); return auth(); }
+    app.innerHTML = `${head("Comando")}<div class="empty"><h2>No se ha podido cargar</h2><p>${esc(e.code ? e.message : "Algo ha fallado.")}</p><button class="btn">Reintentar</button></div>`;
+    $(".empty .btn").onclick = route; console.error(e);
+  }
+  loadPhotos(app);
+  ticking = setInterval(() => {
+    $$("[data-time]").forEach((x) => (x.textContent = timeLeft()));
+    if (me && !me.free_ready && new Date(me.reset_at) < Date.now() && !$("#overlay").children.length) boot();
+  }, 20000);
+}
+async function boot() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) {
+    try { await refresh(); }
+    catch (e) {
+      if (e.code === "NO_MEMBER") { await logout(); toast(e.message, true); }
+      else if (!me) {
+        app.className = "auth"; app.innerHTML = `${logo("h1")}<div class="empty"><h2>Sin conexión</h2><p>${esc(e.message)}</p><button class="btn">Reintentar</button></div>`;
+        $(".btn").onclick = boot; return;
+      }
+    }
+  }
+  route();
+}
+addEventListener("hashchange", () => { $$("#overlay .sheet").forEach((s) => s.close()); $$("#overlay .reveal").forEach((s) => s.remove()); route(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && me && !$("#overlay").children.length && !/panel/.test(location.hash)) refresh().then(() => /^#?\/?$/.test(location.hash) && route()).catch(() => {}); });
+app.innerHTML = `<div class="load full"></div>`;
+boot();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
