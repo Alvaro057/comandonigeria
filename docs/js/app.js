@@ -183,7 +183,7 @@ function packScreen(from = 0) {
   $("[data-open]").onclick = () => pack.open();
   $("[data-buy]").onclick = (e) => buy(e.currentTarget, !!k.id);
   $("[data-code]").onclick = codeSheet;
-  $("[data-odds]").onclick = () => sheet(`<h2>Probabilidad por carta</h2><table class="odds">${me.rarities.filter((r) => +r.weight).map((r) => `<tr><td class="rar t${r.tier}">${esc(r.name)}</td><td>${Number(r.weight).toLocaleString("es-ES")} %</td></tr>`).join("")}</table><p>${left > 0 ? `Legendaria o mejor garantizada si abres ${left} ${left === 1 ? "sobre" : "sobres"} más sin ninguna.` : "Tu próximo sobre lleva una legendaria o mejor garantizada."}</p><p class="hint">Si en la colección no hay cartas de la rareza que toca, sale una de la más cercana.</p>`);
+  $("[data-odds]").onclick = () => sheet(`<h2>Probabilidad por carta</h2><table class="odds">${me.rarities.filter((r) => +r.weight).map((r) => `<tr><td class="rar t${r.tier}">${esc(r.name)}</td><td>${Number(r.weight).toLocaleString("es-ES")} %</td></tr>`).join("")}</table>${me.market_pct > 0 ? `<p>Además, cada carta tiene un ${Number(me.market_pct).toLocaleString("es-ES")} % de salir en su versión del Mercado Negro.</p>` : ""}<p>${left > 0 ? `Legendaria o mejor garantizada si abres ${left} ${left === 1 ? "sobre" : "sobres"} más sin ninguna.` : "Tu próximo sobre lleva una legendaria o mejor garantizada."}</p><p class="hint">Si en la colección no hay cartas de la rareza que toca, sale una de la más cercana.</p>`);
 }
 
 // Qué puede tocar en un sobre de colección: las tuyas a la vista y las que faltan en silueta
