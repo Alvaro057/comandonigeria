@@ -1,7 +1,7 @@
 // Sala de juegos: portada del día, ranking, récords y la pantalla de partida.
 import { rpc } from "./api.js";
-import { $, $$, esc, fmt, icon, ava, loadPhotos, toast, colHue, cardHTML } from "./ui.js";
-import { GAMES, play, cover, loadSkins, loadCards, setHero } from "./games.js";
+import { $, $$, esc, fmt, icon, ava, loadPhotos, toast, cardHTML } from "./ui.js";
+import { GAMES, play, cover, loadCards, setHero } from "./games.js";
 
 const left = (d) => { const s = Math.max(0, (new Date(d) - Date.now()) / 1000); if (s > 172800) return `${Math.floor(s / 86400)} días`; return `${Math.floor(s / 3600)} h ${String(Math.floor((s % 3600) / 60)).padStart(2, "0")} min`; };
 const pts = (n) => `${fmt(n)} ${n === 1 ? "punto" : "puntos"}`;
@@ -25,8 +25,6 @@ async function myDeck() {
 export async function arcade(app, me, { head, refresh, route }) {
   app.innerHTML = `${head("Juegos")}<div class="load"></div>`;
   const ready = myDeck().catch(console.error);
-  // Los sobres de los juegos son los del grupo
-  loadSkins([{ cover: me.general_cover, hue: null }, ...me.collections.filter((c) => !c.base && !c.secret && c.cover_path).map((c) => ({ cover: c.cover_path, hue: colHue.get(c.id) ?? null }))].filter((p) => p.cover)).catch(console.error);
   const s = await rpc("games_state"), fixed = s.always || []; if (![...fixed, ...s.games].includes(shown)) shown = fixed[0] || s.games[0];
   const best = (k) => `${s.best[k] ? `Tu récord: <b>${fmt(s.best[k])}</b>` : "Aún no has jugado"}${s.tops[k] ? `. Del grupo: <b>${fmt(s.tops[k].best)}</b>, de ${esc(s.tops[k].who)}` : ""}`;
   const mine = (k) => ((fixed.includes(k) ? s.week : s.rankings[k]) || []).findIndex((r) => r.me);

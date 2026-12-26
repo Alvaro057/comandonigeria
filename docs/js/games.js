@@ -1,6 +1,6 @@
 // Los minijuegos diarios (el fijo, Asedio, está en asedio.js). Todos usan un lienzo de 360 × 640 y 60 pasos por segundo,
 // así van igual en cualquier móvil. Cada uno recibe "k", con lo que comparten.
-import { sound, coverURL } from "./ui.js";
+import { sound } from "./ui.js";
 import { photo } from "./api.js";
 import { asedio } from "./asedio.js";
 
@@ -13,33 +13,6 @@ const note = (i) => 262 * 2 ** ([0, 2, 4, 7, 9][i % 5] / 12 + Math.floor(i / 5))
 // ── Piezas dibujadas ──
 function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); }
 function crown(g, x, y, s, fill = "#f0c968", stroke = "#7a4f0c") { g.save(); g.translate(x - 50 * s, y - 33 * s); g.scale(s, s); g.fillStyle = fill; g.fill(CROWN); if (stroke) { g.strokeStyle = stroke; g.lineWidth = 5; g.lineJoin = "round"; g.stroke(CROWN); } g.restore(); }
-// Los sobres de verdad del grupo, recortados y listos para dibujar. Sin ellos se usan los de colores.
-let SKINS = [], skinKey = "";
-export async function loadSkins(list) {
-  const key = list.map((p) => `${p.cover}|${p.hue}`).join(); if (key === skinKey) return; skinKey = key;
-  const out = await Promise.all(list.map(async (p) => {
-    try {
-      const u = await coverURL(p.cover, p.hue); if (!u) return null;
-      const img = new Image(); img.src = u; await img.decode();
-      const a = document.createElement("canvas"), n = 240 / img.naturalWidth; a.width = 240; a.height = Math.round(img.naturalHeight * n); const g = a.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0, a.width, a.height);
-      const d = g.getImageData(0, 0, a.width, a.height).data; let x0 = a.width, x1 = 0, y0 = a.height, y1 = 0;
-      for (let y = 0; y < a.height; y += 2) for (let x = 0; x < a.width; x += 2) if (d[(y * a.width + x) * 4 + 3] > 60) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-      if (x1 - x0 < 40 || y1 - y0 < 40) return null;
-      const c = document.createElement("canvas"); c.width = 220; c.height = 330; c.getContext("2d").drawImage(a, x0, y0, x1 - x0 + 2, y1 - y0 + 2, 0, 0, 220, 330); return c;
-    } catch { return null; }
-  }));
-  SKINS = out.filter(Boolean); if (SKINS.length < list.length) skinKey = "";
-}
-const skin = (i) => (SKINS.length ? SKINS[((i % SKINS.length) + SKINS.length) % SKINS.length] : null);
-// Un sobre de pie, centrado en el origen; ancho w
-function packUp(g, w, i) { const s = skin(i); s ? g.drawImage(s, -w / 2, -w * 0.75, w, w * 1.500) : pack(g, -w * 0.65, -w * 0.45, w * 1.300, w * 0.9, i); }
-// Una loncha del sobre: la torre va montando el dibujo entero, de abajo arriba
-const ROWS = 9;
-function slab(g, x, y, w, h, n, o) {
-  const s = skin(Math.floor(n / ROWS)); if (!s) return pack(g, x, y, w, h, n); if (w < 1) return;
-  const sh = 330 / ROWS, k = 220 / 180, a = clamp(o * k, 0, 219), b = Math.min(220 - a, w * k); g.save(); rr(g, x, y, w, h, 4); g.clip(); g.fillStyle = "#1a0d2e"; g.fillRect(x, y, w, h); g.drawImage(s, a, 330 - sh * ((n % ROWS) + 1), b, sh, x, y, w, h);
-  g.fillStyle = "#ffffff38"; g.fillRect(x, y, w, 2); g.fillStyle = "#0005"; g.fillRect(x, y + h - 3, w, 3); g.restore(); g.strokeStyle = "#ffffff40"; g.lineWidth = 1; rr(g, x, y, w, h, 4); g.stroke();
-}
 // Las cartas del jugador, con su foto y su marco. La elegida es la protagonista.
 let CARDS = [], HERO = null, frames = {};
 const picture = async (u) => { const i = new Image(); i.src = u; await i.decode(); return i; };
@@ -62,19 +35,14 @@ export async function loadCards(list) {
 export const setHero = (id) => (HERO = id);
 // Carta del jugador centrada en el origen. Sin número, la protagonista; con número, otra cualquiera de las suyas
 function mine(g, w, h, n) { const c = n === undefined ? CARDS.find((x) => x.id === HERO) || CARDS[0] : CARDS[n % (CARDS.length || 1)]; c ? g.drawImage(c.c, -w / 2, -h / 2, w, h) : cardFront(g, w, h, true); }
-const FOIL = [["#a24bf5", "#5b1fa0"], ["#f0c14a", "#9a6410"], ["#3a8cff", "#0d3f9e"], ["#2bd473", "#0a6a35"], ["#ff4d6a", "#8c0f28"], ["#35c8ff", "#0f6590"]];
-function pack(g, x, y, w, h, i) {                      // sobre tumbado
-  if (w < 1) return;
-  const [a, b] = FOIL[i % FOIL.length], k = g.createLinearGradient(0, y, 0, y + h);
-  k.addColorStop(0, a); k.addColorStop(0.5, b); k.addColorStop(1, a);
-  g.fillStyle = k; rr(g, x, y, w, h, 4); g.fill();
-  g.fillStyle = "#ffffff30"; g.fillRect(x + 2, y + 3, Math.max(0, w - 4), 3);
-  g.save(); rr(g, x, y, w, h, 4); g.clip();
-  const c = Math.min(11, w / 4); g.fillStyle = "#0003"; g.fillRect(x, y, c, h); g.fillRect(x + w - c, y, c, h);
-  g.fillStyle = "#ffffff38"; for (let j = y + 3; j < y + h; j += 6) { g.fillRect(x, j, c, 2); g.fillRect(x + w - c, j, c, 2); }
-  g.restore();
-  if (w > 46) crown(g, x + w / 2, y + h / 2, 0.19, "#ffe9a8", null);
+// Una loncha de carta: la torre va montando la foto entera, de abajo arriba
+const ROWS = 8;
+function slab(g, x, y, w, h, n, o) {
+  if (w < 1) return; const s = CARDS.length && CARDS[Math.floor(n / ROWS) % CARDS.length].c, sh = 240 / ROWS; g.save(); rr(g, x, y, w, h, 4); g.clip(); g.fillStyle = "#1a0d2e"; g.fillRect(x, y, w, h);
+  if (s) { const a = clamp(o, 0, 179); g.drawImage(s, a, 240 - sh * ((n % ROWS) + 1), Math.max(1, Math.min(180 - a, w)), sh, x, y, w, h); } else { const [a, b] = FOIL[n % FOIL.length], k = g.createLinearGradient(0, y, 0, y + h); k.addColorStop(0, a); k.addColorStop(1, b); g.fillStyle = k; g.fillRect(x, y, w, h); if (w > 46) crown(g, x + w / 2, y + h / 2, 0.19, "#ffe9a8", null); }
+  g.fillStyle = "#ffffff38"; g.fillRect(x, y, w, 2); g.fillStyle = "#0005"; g.fillRect(x, y + h - 3, w, 3); g.restore(); g.strokeStyle = "#ffffff40"; g.lineWidth = 1; rr(g, x, y, w, h, 4); g.stroke();
 }
+const FOIL = [["#a24bf5", "#5b1fa0"], ["#f0c14a", "#9a6410"], ["#3a8cff", "#0d3f9e"], ["#2bd473", "#0a6a35"], ["#ff4d6a", "#8c0f28"], ["#35c8ff", "#0f6590"]];
 function cardBack(g, w, h) {
   const k = g.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); k.addColorStop(0, "#7a33c4"); k.addColorStop(0.3, "#2c1250"); k.addColorStop(0.7, "#1a0d2e"); k.addColorStop(1, "#5a2199");
   g.fillStyle = "#0a0810"; rr(g, -w / 2, -h / 2, w, h, 8); g.fill(); g.strokeStyle = "#c98bff"; g.lineWidth = 2.500; g.stroke();
@@ -88,7 +56,7 @@ function cardFront(g, w, h, gold) {
 }
 function dust(g, x, y, s, t) { const a = 0.8 + Math.sin(t / 9) * 0.2; g.save(); g.translate(x, y); g.fillStyle = "#8fdcff"; g.shadowColor = "#5cc8ff"; g.shadowBlur = 12; g.beginPath(); for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 2); g.moveTo(0, -s * a); g.quadraticCurveTo(s * 0.12, -s * 0.12, s * a, 0); g.lineTo(0, 0); } g.fill(); g.restore(); }
 
-// ── 1. Torre de sobres ──
+// ── 1. Torre de cartas ──
 function torre(k) {
   const BH = 30, Y = (n) => H - 96 - n * BH + cam;
   let st = [{ x: 90, w: 180, i: 0, o: 0 }], cur, cam = 0, combo = 0, cuts = [], fall = 0, glow = 0;
@@ -207,7 +175,7 @@ function corona(k) {
   };
 }
 
-// ── 4. Salto de sobre en sobre ──
+// ── 4. Salto de carta en carta ──
 function salto(k) {
   const GY = 430, MAXD = 270;
   let P = [{ x: 70, w: 96, i: 0 }], px = 70, py = 0, pow = 0, hold = false, j = null, cam = 0, n = 0, combo = 0, dead = 0, rot = 0, land = 0;
@@ -244,7 +212,7 @@ function salto(k) {
         const x = p.x - cam; if (x < -260 || x > W + 260) return;
         const [a, b] = FOIL[p.i % FOIL.length], dip = i === at ? land * 7 : 0, m = g.createLinearGradient(x - p.w / 2, 0, x + p.w / 2, 0); m.addColorStop(0, b); m.addColorStop(0.35, a); m.addColorStop(1, b);
         g.fillStyle = m; rr(g, x - p.w / 2, GY + dip, p.w, 560, 6); g.fill(); g.fillStyle = "#ffffff45"; for (let c = x - p.w / 2 + 4; c < x + p.w / 2 - 4; c += 7) g.fillRect(c, GY + dip + 3, 3, 11);
-        g.fillStyle = "#fff6d0"; rr(g, x - 9, GY + dip - 1, 18, 4, 2); g.fill(); const s = skin(p.i); if (s) { g.fillStyle = b; g.fillRect(x - p.w / 2 + 1, GY + dip + 6, p.w - 2, p.w * 1.400); g.drawImage(s, x - p.w / 2, GY + dip + 2, p.w, p.w * 1.500); } else if (p.w > 40) crown(g, x, GY + 60 + dip, p.w / 210, "#ffe9a8", null);
+        g.fillStyle = "#fff6d0"; rr(g, x - 9, GY + dip - 1, 18, 4, 2); g.fill(); g.save(); g.translate(x, GY + dip + 8 + (p.w - 8) * 0.667); mine(g, p.w - 8, (p.w - 8) * 1.333, p.i + 1); g.restore();
       });
       const sq = hold ? 1 - pow * 0.32 : 1 - land * 0.18;
       g.save(); g.translate(px - cam, GY - 30 * sq - py + (land * 7)); g.rotate(rot); g.scale(2 - sq, sq); g.shadowColor = "#c98bff"; g.shadowBlur = 16; mine(g, 45, 60); g.restore();
@@ -344,7 +312,7 @@ function carril(k) {
   };
 }
 
-// ── 7. Rasga sobres ──
+// ── 7. Corta cartas ──
 function bomb(g, r, t) {
   g.fillStyle = "#17131f"; g.beginPath(); g.arc(0, 0, r, 0, PI2); g.fill(); g.strokeStyle = "#ff4d6a"; g.lineWidth = 3; g.stroke(); g.fillStyle = "#ffffff30"; g.beginPath(); g.arc(-r * 0.35, -r * 0.4, r * 0.22, 0, PI2); g.fill();
   g.strokeStyle = "#c9a36a"; g.lineWidth = 3; g.beginPath(); g.moveTo(r * 0.5, -r * 0.8); g.quadraticCurveTo(r * 0.8, -r * 1.400, r * 1.200, -r * 1.200); g.stroke(); g.fillStyle = t % 8 < 4 ? "#ffe08a" : "#ff8a3c"; g.beginPath(); g.arc(r * 1.200, -r * 1.200, 5, 0, PI2); g.fill();
@@ -353,7 +321,7 @@ function bomb(g, r, t) {
 const lives = (g, n, max = 3) => { for (let i = 0; i < max; i++) crown(g, W / 2 + (i - (max - 1) / 2) * 34, 138, 0.24, i < n ? "#f0c968" : "#ffffff1c", null); };
 function tajo(k) {
   let objs = [], cuts = [], trail = [], life = 3, t = 0, wait = 30, n = 0, dead = 0, swipe = 0, cx = 0, cy = 0, lastCut = 0;
-  const toss = (i, b) => { const x = 50 + R() * 260; objs.push({ x, y: H + 60 + i * 26, vx: (W / 2 - x) * 0.007 + (R() - 0.5) * 1.300, vy: -(15.200 + R() * 2.600), a: R() * PI2, va: (R() - 0.5) * 0.12, i: (R() * 6) | 0, b }); };
+  const toss = (i, b) => { const x = 50 + R() * 260; objs.push({ x, y: H + 60 + i * 26, vx: (W / 2 - x) * 0.007 + (R() - 0.5) * 1.300, vy: -(15.200 + R() * 2.600), a: R() * PI2, va: (R() - 0.5) * 0.12, i: (R() * 60) | 0, b }); };
   const wave = () => { const m = 1 + Math.min(4, (R() * (1.600 + n / 14)) | 0), bad = n > 5 && R() < Math.min(0.62, 0.22 + n / 170); for (let i = 0; i < m; i++) toss(i, false); if (bad) toss(R() * m, true); sound.whoosh(0.15); wait = Math.max(46, 104 - n * 0.55); };
   const end = () => { dead = 1; k.slow(0.4); setTimeout(k.over, 1100); };
   const slash = (x0, y0, x1, y1) => {
@@ -366,7 +334,7 @@ function tajo(k) {
       if (o.b) { k.shake(20); k.flash("#ff5a3c"); k.burst(o.x, o.y, "#ff8a3c", 90, 12); sound.boom(1.200); k.buzz([90, 40, 160]); end(); return; }
       const d = Math.atan2(y1 - y0, x1 - x0); n++; swipe++; cx = o.x; cy = o.y; lastCut = t; k.add(1);
       for (const s of [-1, 1]) cuts.push({ x: o.x, y: o.y, s, d, a: o.a, va: o.va + s * 0.05, vx: o.vx + Math.cos(d + s * 1.570) * 2.600, vy: o.vy * 0.4 + Math.sin(d + s * 1.570) * 2.600, i: o.i, a0: o.a });
-      k.burst(o.x, o.y, FOIL[o.i][0], 14, 10); sound.noise(0.07, 3200, 0.22); sound.tone(note(Math.min(14, 2 + swipe * 2)), 0, 0.25, 0.1); k.buzz(10);
+      k.burst(o.x, o.y, FOIL[o.i % FOIL.length][0], 14, 10); sound.noise(0.07, 3200, 0.22); sound.tone(note(Math.min(14, 2 + swipe * 2)), 0, 0.25, 0.1); k.buzz(10);
     }
   };
   const bonus = () => { if (swipe >= 3) { k.add(swipe, cx, cy - 34, `¡${swipe} de un tajo!`); sound.reveal(3); } swipe = 0; };
@@ -383,8 +351,8 @@ function tajo(k) {
     },
     draw(g) {
       lives(g, life);
-      for (const o of objs) { g.save(); g.translate(o.x, o.y); g.rotate(o.a); if (o.b) bomb(g, 25, t); else packUp(g, 58, o.i); g.restore(); }
-      for (const c of cuts) { g.save(); g.translate(c.x, c.y); g.rotate(c.a - c.a0 + c.d); g.beginPath(); g.rect(-90, c.s > 0 ? 0 : -90, 180, 90); g.clip(); g.rotate(c.a0 - c.d); packUp(g, 58, c.i); g.restore(); }
+      for (const o of objs) { g.save(); g.translate(o.x, o.y); g.rotate(o.a); if (o.b) bomb(g, 25, t); else mine(g, 60, 80, o.i); g.restore(); }
+      for (const c of cuts) { g.save(); g.translate(c.x, c.y); g.rotate(c.a - c.a0 + c.d); g.beginPath(); g.rect(-90, c.s > 0 ? 0 : -90, 180, 90); g.clip(); g.rotate(c.a0 - c.d); mine(g, 60, 80, c.i); g.restore(); }
       if (trail.length > 1) { g.lineCap = "round"; g.shadowColor = "#d29bff"; g.shadowBlur = 14; for (let i = 1; i < trail.length; i++) { const p = trail[i], q = trail[i - 1]; g.globalAlpha = Math.max(0, p.l); g.strokeStyle = "#fff"; g.lineWidth = 1 + 7 * Math.max(0, p.l) * (i / trail.length); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(p.x, p.y); g.stroke(); } g.globalAlpha = 1; g.shadowBlur = 0; }
       if (!n && t < 220) k.hint(g, "Desliza para cortar", 540);
     },
@@ -520,17 +488,17 @@ function zigzag(k) {
 }
 
 export const GAMES = {
-  torre: { short: "Torre", name: "Torre de sobres", how: "Toca para soltar cada sobre. Lo que sobresale se corta. Si lo clavas, suma el doble.", make: torre, tint: "#a24bf5" },
+  torre: { short: "Torre", name: "Torre de cartas", how: "Toca para soltar cada trozo y monta tus cartas. Lo que sobresale se corta. Si lo clavas, suma el doble.", make: torre, tint: "#a24bf5" },
   caja: { short: "Caja", name: "Caja fuerte", how: "Toca justo cuando la aguja pase por la marca dorada. Cada acierto cambia el sentido.", make: caja, tint: "#e0a93c" },
   corona: { short: "Corona", name: "Corona voladora", how: "Cada toque hace saltar la corona. Pasa entre las columnas sin rozarlas.", make: corona, tint: "#35a0ff" },
-  salto: { short: "Salto", name: "De sobre en sobre", how: "Mantén pulsado para coger fuerza y suelta para saltar. En el centro suma el doble.", make: salto, tint: "#2bd473" },
+  salto: { short: "Salto", name: "De carta en carta", how: "Mantén pulsado para coger fuerza y suelta para saltar. En el centro suma el doble.", make: salto, tint: "#2bd473" },
   trilero: { short: "Trilero", name: "El trilero", how: "Mira dónde está tu carta, síguela mientras se mezcla y tócala.", make: trilero, tint: "#3fae6a" },
   carril: { short: "Carril", name: "Cambio de carril", how: "Toca para cambiar de lado. Coge el polvo y esquiva las tijeras.", make: carril, tint: "#ff4d6a" },
-  tajo: { short: "Tajo", name: "Rasga sobres", how: "Desliza el dedo para cortar los sobres en el aire. Tres o más de un tajo suman el doble. No toques las bombas.", make: tajo, tint: "#ff7a3c" },
+  tajo: { short: "Tajo", name: "Corta cartas", how: "Desliza el dedo para cortar las cartas en el aire. Tres o más de un tajo suman el doble. No toques las bombas.", make: tajo, tint: "#ff7a3c" },
   eco: { short: "Eco", name: "Eco de colores", how: "Mira la secuencia y repítela. Cada ronda tiene un color más y va más rápido.", make: eco, tint: "#3a8cff" },
   lluvia: { short: "Lluvia", name: "Lluvia de coronas", how: "Arrastra el cofre y coge las coronas. Tus cartas valen 3. Esquiva las tijeras.", make: lluvia, tint: "#e0a93c" },
   zigzag: { short: "Filo", name: "Por el filo", how: "La moneda no para. Toca para girar y no te salgas del camino.", make: zigzag, tint: "#2bd473" },
-  asedio: { short: "Asedio", name: "Asedio al Comando", how: "Arrastra el dedo para moverte: las cartas se lanzan solas. Recoge el polvo, sube de nivel y elige mejoras. ¿Cuánto aguantas?", make: (k) => asedio(k, { W, H, R, PI2, clamp, lerp, rr, crown, cardFront, cardBack, dust, scissors, bomb, pack, packUp, mine, note }), tint: "#ff3b5c" },
+  asedio: { short: "Asedio", name: "Asedio al Comando", how: "Arrastra el dedo para moverte: las cartas se lanzan solas. Recoge el polvo, sube de nivel y elige mejoras. ¿Cuánto aguantas?", make: (k) => asedio(k, { W, H, R, PI2, clamp, lerp, rr, crown, cardFront, cardBack, dust, scissors, bomb, mine, note }), tint: "#ff3b5c" },
 };
 
 // ── Motor ──
@@ -584,7 +552,7 @@ export function play(canvas, key, { onScore, onOver }) {
 
 // ── Portadas ──
 const C = "M12 62L2 18l27 17L50 2l21 33 27-17-10 44c-25-7-51-7-76 0z", cr = (x, y, s, f = "#f0c968") => `<path transform="translate(${x - 50 * s} ${y - 33 * s})scale(${s})" d="${C}" fill="${f}"/>`;
-const pk = (x, y, w, i, r = 0) => `<g transform="rotate(${r} ${x + w / 2} ${y + 11})"><rect x="${x}" y="${y}" width="${w}" height="21" rx="3" fill="url(#f${i})"/><path d="M${x + 5} ${y}v21M${x + w - 5} ${y}v21" stroke="#fff" stroke-opacity=".35" stroke-width="7" stroke-dasharray="2 3"/>${cr(x + w / 2, y + 10.500, 0.15, "#ffe9a8")}</g>`;
+const pk = (x, y, w, i, r = 0) => `<g transform="rotate(${r} ${x + w / 2} ${y + 11})"><rect x="${x}" y="${y}" width="${w}" height="21" rx="3" fill="url(#f${i})"/><rect x="${x + 3}" y="${y + 3}" width="${w - 6}" height="15" rx="2" fill="none" stroke="#fff0b0" stroke-opacity=".55" stroke-width="1.200"/>${cr(x + w / 2, y + 10.500, 0.15, "#ffe9a8")}</g>`;
 const cardS = (x, y, r, gold, s = 1) => `<g transform="translate(${x} ${y})rotate(${r})scale(${s})"><rect x="-21" y="-28" width="42" height="56" rx="5" fill="${gold ? "url(#f1)" : "#0a0810"}" stroke="${gold ? "#fff0b0" : "#c98bff"}" stroke-width="1.500"/><rect x="-17" y="-24" width="34" height="48" rx="3" fill="${gold ? "#5e3904" : "url(#f0)"}"/>${cr(0, 0, 0.24, gold ? "#ffe08a" : "#e0b95c")}</g>`;
 const spark = (x, y, s, c = "#fff") => `<path d="M${x} ${y - s}Q${x} ${y} ${x + s} ${y}Q${x} ${y} ${x} ${y + s}Q${x} ${y} ${x - s} ${y}Q${x} ${y} ${x} ${y - s}" fill="${c}"/>`;
 const ART = {
@@ -594,7 +562,7 @@ const ART = {
   salto: () => `<rect x="14" y="138" width="54" height="80" rx="4" fill="url(#f0)"/><rect x="92" y="150" width="34" height="80" rx="4" fill="url(#f2)"/><rect x="150" y="126" width="44" height="90" rx="4" fill="url(#f3)"/><g fill="#fff6d0"><rect x="32" y="136" width="18" height="4" rx="2"/><rect x="101" y="148" width="16" height="4" rx="2"/><rect x="163" y="124" width="18" height="4" rx="2"/></g><path d="M41 112Q104 -14 170 98" stroke="#ffe08a" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round" fill="none"/>${cardS(108, 60, 24, 1, 0.95)}${spark(172, 108, 10, "#ffe08a")}`,
   trilero: () => `<ellipse cx="100" cy="122" rx="92" ry="66" fill="#12331f" stroke="#c9973a" stroke-width="3"/>${cardS(48, 116, -8, 0, 1.100)}${cardS(152, 116, 8, 0, 1.100)}${cardS(100, 98, 0, 1, 1.250)}<path d="M52 66Q100 22 148 66" stroke="#fff" stroke-opacity=".7" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M140 56L149 67 135 69" stroke="#fff" stroke-opacity=".7" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${spark(128, 60, 8, "#ffe08a")}`,
   carril: () => `<path d="M70 -5H130L178 205H22Z" fill="#130a22" stroke="#a24bf5" stroke-width="2.500"/><path d="M100 0V200" stroke="#fff" stroke-opacity=".35" stroke-width="4" stroke-dasharray="16 14"/><g transform="translate(124 66)rotate(8)"><g transform="rotate(22)"><path d="M-5 3L0 40 5 3Z" fill="#e8edf5"/><circle cy="-14" r="9" fill="none" stroke="#ff4d6a" stroke-width="6"/></g><g transform="rotate(-22)"><path d="M-5 3L0 40 5 3Z" fill="#e8edf5"/><circle cy="-14" r="9" fill="none" stroke="#ff4d6a" stroke-width="6"/></g></g>${cardS(68, 142, -7, 1, 1.100)}${spark(80, 78, 13, "#8fdcff")}${spark(84, 40, 9, "#8fdcff")}`,
-  tajo: () => `<g transform="rotate(-24 62 74)"><path d="M26 56H98V72L26 82Z" fill="url(#f0)"/>${cr(62, 66, 0.16, "#ffe9a8")}</g><g transform="rotate(-10 66 112)"><path d="M30 104L102 92V122H30Z" fill="url(#f0)"/></g><g transform="rotate(20 142 58)"><rect x="112" y="42" width="60" height="36" rx="4" fill="url(#f2)"/>${cr(142, 60, 0.18, "#ffe9a8")}</g><g transform="translate(142 142)"><circle r="25" fill="#17131f" stroke="#ff4d6a" stroke-width="3"/><path d="M-8 -8L8 8M8 -8L-8 8" stroke="#ff4d6a" stroke-width="5" stroke-linecap="round"/><path d="M12 -21Q20 -36 30 -30" stroke="#c9a36a" stroke-width="3" fill="none"/><circle cx="30" cy="-30" r="5" fill="#ffe08a"/></g><path d="M4 150Q80 96 196 14Q96 108 4 150Z" fill="#fff"/>${spark(64, 90, 13, "#ffe08a")}`,
+  tajo: () => `<clipPath id="tja"><path d="M-40 -60H60V-14L-40 22Z"/></clipPath><clipPath id="tjb"><path d="M60 -10L-40 26V60H60Z"/></clipPath><g transform="translate(56 78)rotate(-14)"><g clip-path="url(#tja)">${cardS(0, 0, 0, 1, 1.350)}</g></g><g transform="translate(66 98)rotate(-4)"><g clip-path="url(#tjb)">${cardS(0, 0, 0, 1, 1.350)}</g></g>${cardS(146, 58, 20, 0, 1)}<g transform="translate(142 142)"><circle r="25" fill="#17131f" stroke="#ff4d6a" stroke-width="3"/><path d="M-8 -8L8 8M8 -8L-8 8" stroke="#ff4d6a" stroke-width="5" stroke-linecap="round"/><path d="M12 -21Q20 -36 30 -30" stroke="#c9a36a" stroke-width="3" fill="none"/><circle cx="30" cy="-30" r="5" fill="#ffe08a"/></g><path d="M4 150Q80 96 196 14Q96 108 4 150Z" fill="#fff"/>${spark(64, 90, 13, "#ffe08a")}`,
   eco: () => [[0, 0, "#a24bf5"], [1, 0, "#5c4010"], [0, 1, "#12305e"], [1, 1, "#0c4a28"]].map(([a, b, c]) => `<rect x="${28 + a * 76}" y="${28 + b * 76}" width="68" height="68" rx="14" fill="${c}" stroke="${["#d29bff", "#f0c14a", "#3a8cff", "#2bd473"][a + b * 2]}" stroke-width="3"/>${cr(62 + a * 76, 62 + b * 76, 0.3, ["#fff", "#f0c14a", "#3a8cff", "#2bd473"][a + b * 2])}`).join("") + `<circle cx="62" cy="62" r="46" fill="none" stroke="#d29bff" stroke-opacity=".6" stroke-width="3"/><circle cx="62" cy="62" r="58" fill="none" stroke="#d29bff" stroke-opacity=".3" stroke-width="3"/>`,
   lluvia: () => `<g transform="rotate(-12 52 52)">${cr(52, 52, 0.42)}</g><g transform="rotate(14 146 40)">${cr(146, 40, 0.34)}</g>${cardS(104, 88, 10, 1, 0.8)}<g transform="translate(162 104)scale(.8)"><g transform="rotate(22)"><path d="M-5 3L0 36 5 3Z" fill="#e8edf5"/><circle cy="-14" r="9" fill="none" stroke="#ff4d6a" stroke-width="6"/></g><g transform="rotate(-22)"><path d="M-5 3L0 36 5 3Z" fill="#e8edf5"/><circle cy="-14" r="9" fill="none" stroke="#ff4d6a" stroke-width="6"/></g></g><rect x="48" y="138" width="92" height="14" rx="5" fill="#1a0b02"/><rect x="46" y="148" width="96" height="40" rx="7" fill="#7a4518"/><g fill="#e0a93c"><rect x="46" y="148" width="96" height="6"/><rect x="46" y="148" width="9" height="40"/><rect x="89" y="148" width="9" height="40"/><rect x="133" y="148" width="9" height="40"/></g><circle cx="93.500" cy="168" r="6" fill="#fff0b0"/>`,
   zigzag: () => [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [2, 3], [3, 3], [4, 3]].reverse().map(([a, b]) => { const x = 82 + (a - b) * 26, y = 172 - (a + b) * 17; return `<path d="M${x - 26} ${y}L${x} ${y + 17}V${y + 90}L${x - 26} ${y + 73}Z" fill="#6a2bb0"/><path d="M${x + 26} ${y}L${x} ${y + 17}V${y + 90}L${x + 26} ${y + 73}Z" fill="#3b1766"/><path d="M${x} ${y - 17}L${x + 26} ${y} ${x} ${y + 17} ${x - 26} ${y}Z" fill="#c98bff"/>`; }).join("") + `<circle cx="134" cy="124" r="14" fill="url(#f1)" stroke="#fff0b0" stroke-width="2"/>${cr(134, 124, 0.15, "#7a4f0c")}${spark(108, 74, 10, "#8fdcff")}`,

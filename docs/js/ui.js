@@ -101,7 +101,6 @@ function dyed(path, hue) {
   })());
   return dyes.get(key);
 }
-export const coverURL = (path, hue = null) => (hue === null ? photo(path) : dyed(path, hue));
 async function setPhoto(img) {
   const u = await (img.dataset.hue ? dyed(img.dataset.photo, +img.dataset.hue) : photo(img.dataset.photo));
   if (u) { img.onload = () => img.classList.add("on"); img.src = u; }

@@ -4,11 +4,11 @@ import { sound } from "./ui.js";
 
 const UP = {
   mazo: ["Mazo cargado", "Lanzas una carta más", 5], mano: ["Manos rápidas", "Lanzas más seguido", 6], filo: ["Filo dorado", "Tus cartas hacen más daño", 7], pasa: ["Atraviesa", "Cada carta corta a uno más", 4],
-  guarda: ["Coronas guardianas", "Otra corona gira a tu alrededor", 5], aura: ["Aura del Comando", "Quema a quien se te acerque", 5], rayo: ["Rayo", "Cae cada poco sobre varios", 5], sobre: ["Sobre bomba", "Sueltas sobres que explotan", 4],
+  guarda: ["Coronas guardianas", "Otra corona gira a tu alrededor", 5], aura: ["Aura del Comando", "Quema a quien se te acerque", 5], rayo: ["Rayo", "Cae cada poco sobre varios", 5], sobre: ["Carta bomba", "Sueltas cartas que explotan", 4],
   pies: ["Zapatillas nuevas", "Corres más", 4], iman: ["Imán", "Atraes el polvo desde más lejos", 4], vida: ["Una vida más", "Ganas una corona y te curas", 4],
 };
 export function asedio(k, kit) {
-  const { W, H, R, PI2, clamp, lerp, rr, crown, dust, scissors, pack, packUp, mine } = kit, CX = W / 2, CY = 330;
+  const { W, H, R, PI2, clamp, lerp, rr, crown, dust, scissors, mine } = kit, CX = W / 2, CY = 330;
   const lv = Object.fromEntries(Object.keys(UP).map((q) => [q, 0]));
   let mode = "ready", t = 0, px = 0, py = 0, dx = 0, dy = 0, face = 0, stick = null, E = [], S = [], G = [], B = [], zaps = [], rings = [];
   let hp = 4, max = 4, inv = 0, xp = 0, need = 4, level = 1, fire = 0, boss = 60 * 60, bosses = 0, opts = [], pickAt = 0, spin = 0, kills = 0, quiet = 0, banner = null;
@@ -114,7 +114,7 @@ export function asedio(k, kit) {
       for (let i = -3; i < 8; i++) for (let j = -4; j < 12; j++) { const x = ox + i * s, y = oy + j * s, z = (i + j + Math.floor(px / s) + Math.floor(py / s)) & 1 ? 3 : 5; g.beginPath(); g.moveTo(x, y - z); g.lineTo(x + z, y); g.lineTo(x, y + z); g.lineTo(x - z, y); g.fill(); }
       if (lv.aura) { const r = 52 + lv.aura * 13, m = g.createRadialGradient(CX, CY, r * 0.3, CX, CY, r); m.addColorStop(0, "#a24bf500"); m.addColorStop(0.85, "#a24bf540"); m.addColorStop(1, "#d29bff90"); g.fillStyle = m; g.beginPath(); g.arc(CX, CY, r + Math.sin(t / 9) * 2, 0, PI2); g.fill(); }
       for (const q of G) { const x = X(q.x), y = Y(q.y); if (vis(x, y)) q.v > 2 ? put(g, IMG.gem5, x, y, 24, 24) : put(g, IMG.gem, x, y, 16, 16); }
-      for (const b of B) { const z = 1 + Math.sin(b.l * (b.l < 25 ? 0.9 : 0.3)) * 0.08; g.save(); g.translate(X(b.x), Y(b.y)); g.scale(z, z); if (b.l < 25 && b.l % 6 < 3) g.filter = "brightness(2)"; packUp(g, 27, b.i); g.restore(); }
+      for (const b of B) { const z = 1 + Math.sin(b.l * (b.l < 25 ? 0.9 : 0.3)) * 0.08; g.save(); g.translate(X(b.x), Y(b.y)); g.scale(z, z); if (b.l < 25 && b.l % 6 < 3) g.filter = "brightness(2)"; mine(g, 27, 36, b.i); g.restore(); }
       for (const e of E) {
         const x = X(e.x), y = Y(e.y); if (!vis(x, y, 90)) continue; const f = (Math.floor(t / 4 + e.f) % 6 + 6) % 6, a = e.kind === "cut" || e.kind === "big" ? Math.atan2(py - e.y, px - e.x) - Math.PI / 2 : 0;
         if (e.hit) g.globalAlpha = 0.45;
@@ -157,7 +157,7 @@ export function asedio(k, kit) {
     else if (o === "guarda") { g.strokeStyle = "#ffd96866"; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 20, 0, PI2); g.stroke(); for (let i = 0; i < 3; i++) put(g, IMG.crown, Math.cos(i * 2.094 - 1.570) * 20, Math.sin(i * 2.094 - 1.570) * 20, 27, 20); }
     else if (o === "aura") { const m = g.createRadialGradient(0, 0, 4, 0, 0, 26); m.addColorStop(0, "#a24bf500"); m.addColorStop(1, "#d29bffcc"); g.fillStyle = m; g.beginPath(); g.arc(0, 0, 26, 0, PI2); g.fill(); put(g, IMG.card, 0, 0, 18, 23); }
     else if (o === "rayo") { g.fillStyle = "#9adfff"; g.beginPath(); g.moveTo(6, -26); g.lineTo(-13, 4); g.lineTo(-1, 4); g.lineTo(-6, 26); g.lineTo(14, -6); g.lineTo(2, -6); g.closePath(); g.fill(); }
-    else if (o === "sobre") { packUp(g, 32, 1); g.fillStyle = "#ff8a3c"; g.beginPath(); g.arc(20, -16, 6, 0, PI2); g.fill(); }
+    else if (o === "sobre") { mine(g, 33, 44, 1); g.fillStyle = "#ff8a3c"; g.beginPath(); g.arc(20, -16, 6, 0, PI2); g.fill(); }
     else if (o === "pies") { g.fillStyle = "#fff"; g.beginPath(); g.moveTo(-20, -12); g.lineTo(-4, -12); g.quadraticCurveTo(0, -2, 20, 2); g.quadraticCurveTo(24, 10, 20, 12); g.lineTo(-20, 12); g.fill(); g.fillStyle = "#a24bf5"; rr(g, -22, 11, 45, 6, 3); g.fill(); g.strokeStyle = "#a24bf5"; g.lineWidth = 2.500; g.beginPath(); g.moveTo(-6, -4); g.lineTo(2, -7); g.moveTo(-2, 2); g.lineTo(7, -2); g.stroke(); }
     else if (o === "iman") { g.strokeStyle = "#ff4d6a"; g.lineWidth = 12; g.lineCap = "butt"; g.beginPath(); g.arc(0, -2, 15, Math.PI, 0); g.stroke(); g.fillStyle = "#ff4d6a"; g.fillRect(-21, -3, 12, 12); g.fillRect(9, -3, 12, 12); g.fillStyle = "#fff"; g.fillRect(-21, 9, 12, 8); g.fillRect(9, 9, 12, 8); }
     else if (o === "vida") crown(g, 0, 0, 0.5);
