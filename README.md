@@ -20,6 +20,7 @@ Settings → Pages → *Deploy from a branch* → `main` y carpeta `/docs`. Desp
 - 1 sobre general gratis al día con 5 cartas de cualquier colección. Cambia a medianoche (hora de Madrid) y no se acumula.
 - Los sobres de colección solo llevan cartas de la suya. Hay uno disponible cada vez y va rotando (3 días por defecto). Se abren con sobres extra: racha de 7 días, comprados con polvo, por fotos aceptadas, por completar una colección, códigos o regalos.
 - Un evento es una colección con fechas: su sobre solo existe entre ellas, sus cartas no salen en el general y el gratis del día también vale para él.
+- Juego del día: rota entre seis, da hasta 40 de polvo diarios y tiene ranking. Quien acaba primero gana 50 si jugaron al menos dos. Las partidas empiezan y acaban en el servidor, que descarta puntuaciones imposibles.
 - Un sobre cuesta 250 de polvo, con un máximo de 3 al día.
 - Por carta: común 59,65 %, poco común 25 %, rara 10 %, épica 4 %, legendaria 1 %, mítica 0,3 %, secreta 0,05 %.
 - Tras 30 sobres seguidos sin legendaria o mejor, el siguiente lleva una.

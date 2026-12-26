@@ -12,6 +12,8 @@ const MSG = {
   BAD_SHOWCASE: "Solo puedes enseñar cartas que tengas.",
   BAD_PUSH: "Este navegador no permite los avisos.",
   TOO_MANY_PHOTOS: "Tienes 10 fotos pendientes. Espera a que las revisen.",
+  BAD_SCORE: "Esa puntuación no cuadra con lo que ha durado la partida, así que no cuenta.",
+  BAD_RUN: "Esta partida ha caducado y no se ha guardado.",
   NO_BONUS: "Los sobres temáticos se abren con sobres extra, y ahora no te queda ninguno.",
   NO_TRADE: "Ese intercambio ya no está pendiente.",
   TRADE_GONE: "Alguno de los dos ya no tiene una de esas cartas.",

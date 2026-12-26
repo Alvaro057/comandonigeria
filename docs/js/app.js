@@ -74,7 +74,8 @@ function home() {
   ${packs().filter((p) => p.event).map((p) => `<a class="alert good" href="#/sobre" data-ev="${p.id}">${icon("pack")} Evento: ${esc(p.name)}. Termina en ${until(p.ends)}</a>`).join("")}
   ${me.role === "admin" && me.suggestions_in ? `<a class="alert good" href="#/panel">${icon("camera")} ${me.suggestions_in === 1 ? "Hay una foto propuesta" : `Hay ${me.suggestions_in} fotos propuestas`} por revisar</a>` : ""}
   ${`<a class="banner" href="#/sobre"><div><h2>${esc(k.name)}</h2><p>${k.cards} ${k.cards == 1 ? "carta" : "cartas"}</p><span class="btn line">${packsLeft() ? "Abrir sobre" : "Ver sobre"}</span></div><div class="pk">${packArt(k.cover, k.name)}</div></a>`}
-  <div class="tiles"><a href="#/sobre" class="hot">${icon("pack")}Sobres</a><a href="#/coleccion">${icon("cards")}Colección</a><a href="#/intercambiar">${icon("swap")}Cambiar${me.trades_in ? `<em>${me.trades_in}</em>` : ""}</a><button data-code>${icon("ticket")}Código</button>
+  <a class="gamecard wait" href="#/juegos" aria-label="Juegos"></a>
+  <div class="tiles"><a href="#/juegos" class="hot">${icon("game")}Juegos</a><a href="#/coleccion">${icon("cards")}Colección</a><a href="#/intercambiar">${icon("swap")}Cambiar${me.trades_in ? `<em>${me.trades_in}</em>` : ""}</a><button data-code>${icon("ticket")}Código</button>
     <a href="#/muro">${icon("wall")}Muro${me.feed_new ? `<em>${me.feed_new > 99 ? 99 : me.feed_new}</em>` : ""}</a><a href="#/grupo">${icon("people")}Grupo</a><a href="#/proponer">${icon("camera")}Proponer</a><button data-buy ${me.buys_left < 1 || me.dust < me.pack_price ? "data-off" : ""}>${icon("dust")}Comprar</button></div>
   <div class="mission streak">${icon("pack")}<div><h3>${me.streak ? `Racha de ${me.streak} ${me.streak === 1 ? "día" : "días"}` : "Empieza tu racha"}</h3><p>Abre tu sobre 7 días seguidos y gana uno extra</p>${streakDots()}</div></div>
   <a class="mission" href="#/sobre">${icon(me.free_ready ? "target" : "check")}<div><h3>Misión diaria</h3><p>${me.free_ready ? "Abre el sobre de hoy y gana 10 de polvo" : `Hecha. Otro sobre en <span data-time>${timeLeft()}</span>`}</p><div class="bar"><i style="width:${me.free_ready ? 0 : 100}%"></i></div></div><span class="num">${me.free_ready ? 0 : 1}/1</span></a>
@@ -83,6 +84,7 @@ function home() {
   $$("[data-ev]").forEach((a) => (a.onclick = () => (picked = a.dataset.ev)));
   $("[data-buy]").onclick = (e) => (me.buys_left < 1 ? toast("Ya has comprado 3 sobres hoy. Mañana puedes comprar más.", true) : me.dust < me.pack_price ? toast(`Un sobre cuesta ${fmt(me.pack_price)} de polvo. Te faltan ${fmt(me.pack_price - me.dust)}.`, true) : buy(e.currentTarget));
   offerPush();
+  import("./arcade.js").then((m) => m.homeCard($(".gamecard"))).catch(() => $(".gamecard")?.remove());
 }
 
 // Invita una sola vez a activar los avisos, cuando de verdad pueden funcionar
@@ -227,7 +229,7 @@ async function install() {
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = e; });
 
 // ── Rutas ──
-const screens = { "": home, sobre: packScreen, coleccion: albumScreen, taller: forge, perfil: profile, ...Object.fromEntries([["muro", "wall"], ["grupo", "group"], ["proponer", "suggest"]].map(([r, f]) => [r, async () => (await import("./social.js"))[f](app, me, { refresh, route, head, drawNav })])), intercambiar: async (arg) => (await import("./trade.js")).default(app, me, { refresh, route, head, arg, drawNav }), panel: async () => (await import("./admin.js")).default(app, me, { refresh, route, head }) };
+const screens = { "": home, sobre: packScreen, coleccion: albumScreen, taller: forge, perfil: profile, juegos: async () => (await import("./arcade.js")).arcade(app, me, { refresh, route, head }), ...Object.fromEntries([["muro", "wall"], ["grupo", "group"], ["proponer", "suggest"]].map(([r, f]) => [r, async () => (await import("./social.js"))[f](app, me, { refresh, route, head, drawNav })])), intercambiar: async (arg) => (await import("./trade.js")).default(app, me, { refresh, route, head, arg, drawNav }), panel: async () => (await import("./admin.js")).default(app, me, { refresh, route, head }) };
 let turn = 0;
 export async function route() {
   const [, r = "", arg] = location.hash.split("/"), mine = ++turn;
@@ -247,7 +249,7 @@ export async function route() {
   }
   loadPhotos(app);
   ticking = setInterval(() => {
-    $$("[data-time]").forEach((x) => (x.textContent = timeLeft()));
+    $$("[data-time], [data-left]").forEach((x) => (x.textContent = timeLeft()));
     if (me && !me.free_ready && new Date(me.reset_at) < Date.now() && !$("#overlay").children.length) boot();
   }, 20000);
 }
@@ -265,7 +267,7 @@ async function boot() {
   }
   route();
 }
-addEventListener("hashchange", () => { $$("#overlay .sheet").forEach((s) => s.close()); $$("#overlay .reveal").forEach((s) => s.remove()); route(); });
+addEventListener("hashchange", () => { $$("#overlay .sheet").forEach((s) => s.close()); $$("#overlay .reveal, #overlay .play").forEach((s) => s.remove()); route(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && me && !$("#overlay").children.length && !/panel/.test(location.hash)) refresh().then(() => /^#?\/?$/.test(location.hash) && route()).catch(() => {}); });
 app.innerHTML = `<div class="load full"></div>`;
 boot();

@@ -1,6 +1,7 @@
 // Muro, grupo con vitrinas y propuestas de fotos.
 import { rpc, sb, table, upload } from "./api.js";
 import { FX } from "./fx.js";
+import { GAMES } from "./games.js";
 import { $, $$, esc, fmt, icon, crown, cardHTML, colNames, label, loadPhotos, toast, run, sheet } from "./ui.js";
 import { tilt } from "./tilt.js";
 
@@ -17,6 +18,7 @@ function story(f, rar) {
     open: `${b} ${has} sacado ${card || "una carta que ya no está"}`, craft: `${b} ${has} fabricado ${card || "una carta que ya no está"}`,
     trade: `${b} y <b>${esc(f.other)}</b> ${f.mine ? "habéis" : "han"} cambiado cartas`,
     complete: `${b} ${has} completado <b>${esc(f.detail)}</b>`, streak: `${b} ${f.mine ? "llevas" : "lleva"} ${esc(f.detail)} días seguidos abriendo sobres`,
+    game: `${b} ${has} ganado <b>${esc(GAMES[(f.detail || "").split(":")[0]]?.name || "el juego del día")}</b> con ${esc((f.detail || "").split(":")[1])} puntos`,
     join: f.mine ? "Te has unido al Comando" : `${b} se ha unido al Comando`,
   }[f.kind];
 }
