@@ -68,6 +68,7 @@ export const sound = {
   // ── Papel y cartas ──
   whoosh(pan = 0) { this.noise(0.26, 500, 0.4, { to: 2600, attack: 0.12, q: 0.9, pan }); },
   slide(pan = 0) { this.noise(0.13, 2200, 0.34, { to: 5200, attack: 0.05, pan }); this.noise(0.03, 3800, 0.24, { at: 0.1, pan }); },
+  page() { this.noise(0.32, 700, 0.4, { to: 3400, attack: 0.16, pan: -0.3 }); this.noise(0.05, 2600, 0.3, { at: 0.27, pan: -0.5 }); },
   snap() { this.noise(0.025, 4200, 0.5, { type: "highpass", send: 0.2 }); this.noise(0.07, 900, 0.5, { at: 0.006 }); this.sweep(190, 80, 0.09, 0.3); },
   thud() { this.sweep(130, 48, 0.2, 0.4); this.noise(0.12, 500, 0.3, { to: 160, type: "lowpass" }); },
   // Rasgado continuo: suena según la velocidad del dedo
@@ -128,6 +129,7 @@ export const sound = {
     else if (name === "hielo") { for (let i = 0; i < 7; i++) this.bell(1500 + R() * 2600, 0.1 + i * 0.055, 0.7, 0.045, { ratio: 2.76, bright: 1.8, pan: R() * 1.6 - 0.8 }); this.noise(0.7, 7000, 0.06, { type: "highpass", at: 0.1 }); }
     else if (name === "rayo") for (const t of [0.08, 0.16, 0.34]) { this.noise(0.09, 5200, 0.34, { at: t, to: 1100, send: 0.35 }); this.sweep(1700, 90, 0.1, 0.09, "sawtooth", t); }
     else if (name === "glitch") for (let i = 0; i < 8; i++) this.tone([110, 1760, 220, 880, 1320, 165, 2640, 440][i], 0.1 + i * 0.045, 0.035, 0.07, "square");
+    else if (name === "negro") { this.pad([116.5, 138.6, 174.6, 233.1], 0, 2.4, 0.26, 900); this.sweep(420, 46, 1.1, 0.3, "sawtooth"); this.noise(1.4, 5200, 0.12, { to: 300, attack: 0.9, send: 0.5 }); spark(7, 554.4, 0.05); }
     else if (name === "oro") { [0, 5, 12, 17].forEach((n, i) => this.bell(semi(1318, n), 0.18 + i * 0.075, 1, 0.055, { ratio: 1.5 })); }
     else if (name === "galaxia" || name === "cosmos") { this.pad([233.1, 349.2, 523.3], 0.1, 2, 0.08, 1300); spark(7, 932.3, 0.03); }
     else if (name) spark(7, 932.3);
@@ -135,8 +137,9 @@ export const sound = {
 };
 
 // ── Banda sonora ──
-// El bucle trae medio segundo de más por cada lado, así el relleno que añade el mp3 no se oye al repetir
-const LOOP = [0.5, 59.301814], VOL = 0.34, files = new Map();
+// Cada bucle trae medio segundo de más por cada lado, así el relleno que añade el mp3 no se oye al repetir
+const TRACKS = [["loop", 59.301814], ["loop2", 64.186213]], VOL = 0.34, files = new Map();
+let turn = Math.random() * TRACKS.length | 0;
 const load = (name) => {
   if (!files.has(name)) files.set(name, fetch(`audio/${name}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).catch((e) => { files.delete(name); console.error(e); }));
   return files.get(name);
@@ -148,12 +151,14 @@ export const music = {
   context() { if (!ac) boot(); if (ac.state !== "running" && !document.hidden) ac.resume(); return ac; },
   async play() {
     if (!this.on || track) return;
-    this.context(); track = {};
-    const mine = track, buf = await load("loop");
+    this.context(); const mine = (track = {}), [name, end] = TRACKS[turn++ % TRACKS.length], buf = await load(name);
     if (track !== mine) return;
     if (!buf) return (track = null);
-    const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; [s.loopStart, s.loopEnd] = LOOP;
-    fader = ac.createGain(); fader.gain.value = 0; s.connect(fader).connect(bus); s.start(0, LOOP[0]); track = s; this.fade(level, 1.2);
+    const s = ac.createBufferSource(), g = (fader = ac.createGain()); s.buffer = buf; s.loop = true; s.loopStart = 0.5; s.loopEnd = end;
+    g.gain.value = 0; s.connect(g).connect(bus); s.start(0, 0.5); track = s; this.fade(level, 1.2);
+    // Dos vueltas y cambia de tema, con un fundido
+    clearInterval(this.clock); const t0 = ac.currentTime;
+    this.clock = setInterval(() => { if (track !== s) return clearInterval(this.clock); if (ac.currentTime - t0 > (end - 0.5) * 2 - 2) { clearInterval(this.clock); g.gain.cancelScheduledValues(ac.currentTime); g.gain.setTargetAtTime(0, ac.currentTime, 0.9); s.stop(ac.currentTime + 5); track = null; this.play(); } }, 1000);
   },
   stop() { const s = track; track = null; if (s?.stop) { fader.gain.cancelScheduledValues(ac.currentTime); fader.gain.setTargetAtTime(0, ac.currentTime, 0.12); s.stop(ac.currentTime + 0.8); } },
   // 1 = normal, 0 = callada (mientras se abre un sobre)

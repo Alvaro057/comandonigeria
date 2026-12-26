@@ -1,6 +1,6 @@
 // Intercambios: proponer, aceptar y ver respuestas.
 import { rpc } from "./api.js";
-import { $, $$, esc, icon, crown, cardHTML, loadPhotos, toast, run, ask } from "./ui.js";
+import { $, $$, esc, icon, crown, ava, cardHTML, loadPhotos, toast, run, ask } from "./ui.js";
 import { reveal } from "./pack.js";
 
 const mini = (c) => `<figure>${cardHTML(c)}<figcaption>${esc(c.name)}</figcaption></figure>`;
@@ -47,7 +47,7 @@ async function compose(app, me, { head }) {
     app.innerHTML = `${top}<div class="empty">${crown()}<h2>${people.length ? "Aún no tienes cartas" : "Aún no hay nadie más"}</h2><p>${people.length ? "Abre tu primer sobre para tener algo que ofrecer." : "Cuando entre más gente del grupo podréis cambiar cartas."}</p></div>`;
     return;
   }
-  app.innerHTML = `${top}<p class="lead">¿Con quién?</p>${people.map((p) => `<button class="line person" data-p="${p.id}"><span class="ava sm">${esc(p.display_name[0].toUpperCase())}</span><div><b>${esc(p.display_name)}</b><span>${p.missing_me ? `Tiene ${p.missing_me} que te ${p.missing_me === 1 ? "falta" : "faltan"}` : p.cards ? "No tiene ninguna que te falte" : "Aún no tiene cartas"}</span></div>${icon("next")}</button>`).join("")}`;
+  app.innerHTML = `${top}<p class="lead">¿Con quién?</p>${people.map((p) => `<button class="line person" data-p="${p.id}">${ava(p.display_name)}<div><b>${esc(p.display_name)}</b><span>${p.missing_me ? `Tiene ${p.missing_me} que te ${p.missing_me === 1 ? "falta" : "faltan"}` : p.cards ? "No tiene ninguna que te falte" : "Aún no tiene cartas"}</span></div>${icon("next")}</button>`).join("")}`; loadPhotos(app);
   const pre = people.find((p) => p.id === location.hash.split("/")[3]);
   if (pre && pre.cards) return pick(pre, await rpc("trade_cards", { p_user: pre.id }));
   $$("[data-p]").forEach((b) => (b.onclick = () => run(b, async () => pick(people.find((p) => p.id === b.dataset.p), await rpc("trade_cards", { p_user: b.dataset.p })))));

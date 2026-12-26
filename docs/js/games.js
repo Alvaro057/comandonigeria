@@ -293,12 +293,12 @@ function carril(k) {
 }
 
 export const GAMES = {
-  torre: { name: "Torre de sobres", how: "Toca para soltar cada sobre. Lo que sobresale se corta. Si lo clavas, suma el doble.", make: torre, tint: "#a24bf5" },
-  caja: { name: "Caja fuerte", how: "Toca justo cuando la aguja pase por la marca dorada. Cada acierto cambia el sentido.", make: caja, tint: "#e0a93c" },
-  corona: { name: "Corona voladora", how: "Cada toque hace saltar la corona. Pasa entre las columnas sin rozarlas.", make: corona, tint: "#35a0ff" },
-  salto: { name: "De sobre en sobre", how: "Mantén pulsado para coger fuerza y suelta para saltar. En el centro suma el doble.", make: salto, tint: "#2bd473" },
-  trilero: { name: "El trilero", how: "Mira dónde está la carta dorada, síguela mientras se mezcla y tócala.", make: trilero, tint: "#3fae6a" },
-  carril: { name: "Cambio de carril", how: "Toca para cambiar de lado. Coge el polvo y esquiva las tijeras.", make: carril, tint: "#ff4d6a" },
+  torre: { short: "Torre", name: "Torre de sobres", how: "Toca para soltar cada sobre. Lo que sobresale se corta. Si lo clavas, suma el doble.", make: torre, tint: "#a24bf5" },
+  caja: { short: "Caja", name: "Caja fuerte", how: "Toca justo cuando la aguja pase por la marca dorada. Cada acierto cambia el sentido.", make: caja, tint: "#e0a93c" },
+  corona: { short: "Corona", name: "Corona voladora", how: "Cada toque hace saltar la corona. Pasa entre las columnas sin rozarlas.", make: corona, tint: "#35a0ff" },
+  salto: { short: "Salto", name: "De sobre en sobre", how: "Mantén pulsado para coger fuerza y suelta para saltar. En el centro suma el doble.", make: salto, tint: "#2bd473" },
+  trilero: { short: "Trilero", name: "El trilero", how: "Mira dónde está la carta dorada, síguela mientras se mezcla y tócala.", make: trilero, tint: "#3fae6a" },
+  carril: { short: "Carril", name: "Cambio de carril", how: "Toca para cambiar de lado. Coge el polvo y esquiva las tijeras.", make: carril, tint: "#ff4d6a" },
 };
 
 // ── Motor ──

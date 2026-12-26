@@ -18,6 +18,8 @@ const I = {
   user: '<circle cx="12" cy="8" r="4"/><path d="M4.500 21c.5-4.500 3.500-7 7.500-7s7 2.500 7.500 7"/>',
   ticket: '<path d="M3 6h18v4a2 2 0 000 4v4H3v-4a2 2 0 000-4z"/><path d="M12 9.500v5M9.500 12h5"/>',
   wall: '<path d="M4 4h16v12H10l-4 4v-4H4z"/><path d="M8 8.500h8M8 12h5"/>',
+  news: '<path d="M4 10v4h3l8 4.500V5.500L7 10z"/><path d="M7.500 14l1.200 5h2.300l-1-4M18.500 9.500a3.500 3.500 0 010 5"/>',
+  list: '<path d="M4 6h16M4 12h16M4 18h16"/>', book: '<path d="M5 4h12.500a1.500 1.500 0 011.500 1.500V20H6.500A1.500 1.500 0 015 18.500z"/><path d="M8.500 4v16M12 8.500h4M12 12h4"/>',
   people: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.4-4 2.800-6 6.500-6s6.100 2 6.500 6M15.500 4.800a3.500 3.500 0 010 6.400M18 14.500c2.200.8 3.300 2.700 3.500 5.500"/>',
   camera: '<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',
   bell: '<path d="M6 17V11a6 6 0 0112 0v6l2 2H4zM10 21h4M12 3v2"/>',
@@ -45,16 +47,19 @@ const SIL = `<svg class="sil" viewBox="0 0 300 400" aria-hidden="true"><path d="
 // Nombre de cada colección, para la placa de las cartas en grande
 export const colNames = new Map();
 export const colHue = new Map();   // color de cada sobre de colección
+// Fotos de perfil del grupo, por nombre
+export const avatars = {};
+export const ava = (name, cls = "sm") => `<div class="ava ${cls}">${esc((name || "?")[0].toUpperCase())}${avatars[name] ? `<img alt="" data-photo="${esc(avatars[name])}">` : ""}</div>`;
 const plate = (c) => { const n = colNames.get(c.collection_id); return n ? `<span class="plate ${n.length > 17 ? "long" : ""}"><b>${esc(n)}</b></span>` : ""; };
 export function cardHTML(c, { full = false } = {}) {
   const has = c.owned !== false;
   // Acabado holográfico: el del efecto o, si no lleva, el propio de su rareza
   const foil = !has ? "" : FOILS.has(c.effect) ? c.effect : !c.effect && (c.tier >= 5 || (full && c.tier >= 3)) ? `t${c.tier}` : "";
-  return `<div class="card t${c.tier} ${has ? "" : "missing"} ${has && c.effect ? `fx-${c.effect}` : ""} ${full ? "live" : ""}"><div class="ph">${has
+  return `<div class="card t${c.tier} ${has ? "" : "missing"} ${has && c.effect ? `fx-${c.effect}` : ""} ${c.market ? "market" : ""} ${full ? "live" : ""}"><div class="ph">${has
     ? `<img alt="${esc(c.name)}" data-photo="${esc(full ? c.photo_path : c.thumb_path)}">${c.effect && !FOILS.has(c.effect) ? `<canvas class="fx" data-fx="${c.effect}"></canvas>` : ""}`
     : SIL}${foil ? `<i class="foil f-${foil}"></i>` : ""}${has && full ? '<i class="glare"></i>' : ""}</div><i class="fr"></i>${full ? plate(c) : ""}${has && c.tier >= 4 ? '<i class="sheen"></i>' : ""}</div>`;
 }
-export const label = (c, rarity) => `<p class="rar t${c.tier}">${esc(rarity)}</p>${c.effect ? `<p class="fxn">${FX[c.effect]}</p>` : ""}`;
+export const label = (c, rarity) => `<p class="rar t${c.tier}">${esc(rarity)}</p>${c.market ? `<p class="fxn mn">Mercado Negro</p>` : c.effect ? `<p class="fxn">${FX[c.effect]}</p>` : ""}`;
 export const backHTML = () => `<div class="card back t4"><div class="ph">${crown()}</div><i class="fr"></i></div>`;
 
 // Carga las fotos solo cuando están a punto de verse
@@ -93,7 +98,7 @@ function dyed(path, hue) {
 async function setPhoto(img) {
   const u = await (img.dataset.hue ? dyed(img.dataset.photo, +img.dataset.hue) : photo(img.dataset.photo));
   if (u) { img.onload = () => img.classList.add("on"); img.src = u; }
-  else img.closest(".card,.pack,.banner")?.classList.add("nophoto");
+  else img.closest(".ava") ? img.remove() : img.closest(".card,.pack,.banner")?.classList.add("nophoto");
 }
 export const loadPhotos = (el) => $$("img[data-photo]:not([src]), canvas[data-fx]:not([width])", el).forEach((i) => io.observe(i));
 

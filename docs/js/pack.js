@@ -167,7 +167,7 @@ async function cinema(pack, request, rarities, done, back) {
   clearInterval(rumble);
 
   // 3. La luz sube de color hasta la mejor carta que lleva dentro
-  const top = Math.max(...result.cards.map((c) => Math.max(c.tier, c.effect ? 4 : 0)));
+  const top = Math.max(...result.cards.map((c) => (c.market ? Math.max(5, c.tier) : Math.max(c.tier, c.effect ? 4 : 0))));
   el.classList.add("lit");
   for (let t = 1; t <= top; t++) {
     el.style.setProperty("--c", COLORS[t]); el.style.setProperty("--k", 0.35 + t * 0.13); el.dataset.tier = t;
@@ -192,7 +192,7 @@ async function cinema(pack, request, rarities, done, back) {
 
 // ── Girar las cartas una a una ──
 export function reveal(result, rarities, done, { single = false, title = "Tu sobre", host, fx, fly } = {}) {
-  const cards = single ? result.cards : [...result.cards].sort((a, b) => a.tier - b.tier || !!a.effect - !!b.effect);   // de menos a más
+  const rank = (c) => (c.market ? Math.max(c.tier, 5) + 0.5 : c.tier), cards = single ? result.cards : [...result.cards].sort((a, b) => rank(a) - rank(b) || !!a.effect - !!b.effect);   // de menos a más
   const name = (t) => rarities.find((r) => r.tier === t).name;
   const el = host || document.createElement("div");
   el.setAttribute("aria-label", "Cartas");
@@ -224,12 +224,12 @@ export function reveal(result, rarities, done, { single = false, title = "Tu sob
   }
 
   async function flip() {
-    const c = cards[i], s = slots[i], f = $(".flip", s), hot = Math.max(c.tier, c.effect ? 4 : 0), color = c.effect ? FX_COLOR[c.effect] : COLORS[c.tier];
-    const many = c.tier === 7 || ["holo", "cosmos", "prisma", "arcoiris", "diamante"].includes(c.effect) ? RAINBOW : color;
+    const c = cards[i], T = c.market ? Math.max(5, c.tier) : c.tier, s = slots[i], f = $(".flip", s), hot = Math.max(T, c.effect ? 4 : 0), color = c.effect ? FX_COLOR[c.effect] : COLORS[c.tier];
+    const many = c.tier === 7 || ["holo", "negro", "cosmos", "prisma", "arcoiris", "diamante"].includes(c.effect) ? RAINBOW : color;
     busy = true; el.style.setProperty("--c", color); el.dataset.tier = c.tier; info.innerHTML = "";
     if (hot >= 4 && !quick) {
       s.classList.add("charge"); el.classList.add("dark");
-      if (c.tier >= 5) {                       // latidos cada vez más rápidos
+      if (T >= 5) {                       // latidos cada vez más rápidos
         for (const gap of [560, 430, 310, 220]) {
           sound.beat(); buzz(35); const [x, y] = mid(); fx.ring(x, y, color, 5); fx.suck(x, y, many, 26);
           s.animate([{ scale: 1 }, { scale: 1.070 }, { scale: 1 }], { duration: gap * 0.8, easing: "ease-out" });
@@ -238,16 +238,16 @@ export function reveal(result, rarities, done, { single = false, title = "Tu sob
       } else { const [x, y] = mid(); fx.suck(x, y, many, 40); sound.suck(0.6); buzz([15, 60, 25]); await wait(620); }
       s.classList.remove("charge");
     }
-    if (c.tier < 5 || quick) sound.snap();
-    if (c.tier >= 5 && !quick) {               // giro múltiple acercándose a cámara
+    if (T < 5 || quick) sound.snap();
+    if (T >= 5 && !quick) {               // giro múltiple acercándose a cámara
       f.style.transition = "none"; s.classList.add("up"); sound.lead(0.85);
       f.animate([{ transform: "rotateY(0deg) scale(1)" }, { transform: "rotateY(620deg) scale(1.220)", offset: 0.72, easing: "cubic-bezier(.3,0,.9,.6)" }, { transform: "rotateY(900deg) scale(1)" }], { duration: 860, easing: "cubic-bezier(.5,0,.6,1)" });
       await wait(850);
     } else { s.classList.add("up"); await wait(quick ? 0 : 210); }
 
     const [x, y] = mid();
-    if (c.tier >= 5 && !single && music.anthem()) sound.boom(0.8); else { sound.reveal(c.tier); if (c.tier >= 5) sound.boom(c.tier / 4); }   // legendaria o mejor: entra el estribillo
-    if (c.tier >= 5) {
+    if (T >= 5 && !single && music.anthem()) sound.boom(0.8); else { sound.reveal(T); if (T >= 5) sound.boom(T / 4); }   // legendaria o mejor: entra el estribillo
+    if (T >= 5) {
       el.classList.add("big"); buzz([120, 40, 220]); quake(world, 15, 620);
       fx.ring(x, y, "#ffffff", 16); setTimeout(() => fx.ring(x, y, color, 12), 130); setTimeout(() => fx.ring(x, y, color, 8), 280);
       fx.burst(x, y, many, 240, 1.500); fx.rain(many);
@@ -257,7 +257,7 @@ export function reveal(result, rarities, done, { single = false, title = "Tu sob
     info.innerHTML = `${label(c, name(c.tier))}<h2>${esc(c.name)}</h2><p class="${c.is_new ? "new" : "dup"}">${c.is_new ? "Nueva en tu álbum" : `Repetida, ya tienes ${c.copies}`}</p>`;
     $$(".count i", el)[i]?.style.setProperty("background", COLORS[c.tier]);
     stage.setAttribute("aria-label", i < cards.length - 1 ? "Siguiente carta" : "Continuar");
-    await wait(quick ? 0 : c.tier >= 5 ? 1100 : 240);
+    await wait(quick ? 0 : T >= 5 ? 1100 : 240);
     up = true; busy = false;
   }
 
@@ -294,7 +294,7 @@ export function reveal(result, rarities, done, { single = false, title = "Tu sob
   // Salta las normales, pero se para en la siguiente buena
   if (skip) skip.onclick = () => {
     if (busy) return;
-    const hot = cards.findIndex((c, k) => k > i - (up ? 0 : 1) && (c.tier >= 4 || c.effect));
+    const hot = cards.findIndex((c, k) => k > i - (up ? 0 : 1) && (c.tier >= 4 || c.effect || c.market));
     if (hot < 0 || (hot === i && !up)) return hot < 0 ? summary() : flip();
     slots.slice(i, hot).forEach((s) => s.classList.add("out")); fx.clear(); el.classList.remove("big", "mid", "dark");
     i = hot; up = false; place(); sound.slide(-0.5); info.innerHTML = `<p class="tip">Toca para girar</p>`; stage.setAttribute("aria-label", "Girar carta");

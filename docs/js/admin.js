@@ -8,14 +8,15 @@ let tab = "fotos", state = "all", view = null, queue = [], sel = null;   // view
 const last = { tier: 1, col: null };
 
 export default async function panel(app, me, { refresh, route, head }) {
-  let cols, cards, sugg, conf, me2 = me;
+  let cols, cards, sugg, conf, ideas, me2 = me;
   const rar = (t) => me.rarities.find((r) => r.tier === t);
   const load = async () => {
-    [cols, cards, sugg, conf] = await Promise.all([
+    [cols, cards, sugg, conf, ideas] = await Promise.all([
       table(sb.from("collections").select("*").order("created_at", { ascending: false })),
-      table(sb.from("cards").select("*").order("number", { ascending: false }).limit(1000)),
-      table(sb.from("suggestions").select("*, who:profiles(display_name)").eq("status", "pending").order("created_at")),
-      table(sb.from("settings").select("*").single())]);
+      table(sb.from("cards").select("*").is("market_of", null).order("number", { ascending: false }).limit(1000)),
+      table(sb.from("suggestions").select("*, who:profiles!suggestions_user_id_fkey(display_name)").eq("status", "pending").order("created_at")),
+      table(sb.from("settings").select("*").single()),
+      table(sb.from("ideas").select("*, who:profiles!ideas_user_id_fkey(display_name)").eq("status", "pending").order("created_at"))]);
     cols.forEach((k) => colNames.set(k.id, k.name));
     if (!cols.some((c) => c.id === view)) view = null;
     if (!cols.some((c) => c.id === last.col)) last.col = cols[0]?.id;
@@ -23,7 +24,7 @@ export default async function panel(app, me, { refresh, route, head }) {
   const again = async () => { [, me2] = await Promise.all([load(), refresh()]); paint(); };
   const rarOpts = (t) => me.rarities.map((r) => `<option value="${r.tier}" ${r.tier === t ? "selected" : ""}>${esc(r.name)}</option>`).join("");
   const colOpts = (id) => cols.map((c) => `<option value="${c.id}" ${c.id === id ? "selected" : ""}>${esc(c.name)}</option>`).join("");
-  const fxOpts = (f) => `<option value="">Ninguno</option>` + Object.entries(FX).map(([k, n]) => `<option value="${k}" ${k === f ? "selected" : ""}>${n}</option>`).join("");
+  const fxOpts = (f) => `<option value="">Ninguno</option>` + Object.entries(FX).filter(([k]) => k !== "negro").map(([k, n]) => `<option value="${k}" ${k === f ? "selected" : ""}>${n}</option>`).join("");
   const tabs = { fotos, colecciones, gente, codigos };
   const names = { fotos: "Fotos", colecciones: "Colecciones", gente: "Gente", codigos: "Códigos" };
 
@@ -44,7 +45,8 @@ export default async function panel(app, me, { refresh, route, head }) {
     el.innerHTML = `${cols.length > 1 || view ? `<label>Colección<select data-view><option value="">Todas las colecciones</option>${colOpts(view)}</select></label>` : ""}
       <label class="btn big up">${icon("plus")} <span>${view ? `Añadir fotos a ${esc(cols.find((c) => c.id === view).name)}` : "Subir fotos"}</span><input type="file" accept="image/*" multiple></label>
       <div id="queue"></div>
-      ${sugg.length ? `<div class="deal-auto"><h3>${sugg.length === 1 ? "Una foto propuesta" : `${sugg.length} fotos propuestas`}</h3>${sugg.map((g) => `<div class="sug" data-g="${g.id}"><img alt="" data-photo="${esc(g.photo_path)}"><div><b>${esc(g.name || "Sin nombre")}</b><span>${esc(g.who.display_name)}${g.note ? `: ${esc(g.note)}` : ""}</span><div class="row"><button class="btn line" data-no>Descartar</button><button class="btn" data-yes ${queue.some((q) => q.sug === g.id) ? "disabled" : ""}>Usar</button></div></div></div>`).join("")}<p class="hint">Al publicarla o guardarla, quien la propuso gana un sobre de colección.</p></div>` : ""}
+      ${ideas.map((k) => `<div class="deal-auto" data-idea="${k.id}"><h3>Colección propuesta: ${esc(k.name)}</h3><p class="hint">${esc(k.who.display_name)}${k.note ? `: ${esc(k.note)}` : ""}. ${((n) => (n === 1 ? "Trae 1 foto" : n ? `Trae ${n} fotos` : "No trae fotos"))(sugg.filter((g) => g.idea_id === k.id).length)}. Si la aceptas se crea la colección y gana 3 sobres.</p><div class="row"><button class="btn line" data-ino>Descartar</button><button class="btn" data-iyes>Crear colección</button></div></div>`).join("")}
+      ${sugg.length ? `<div class="deal-auto"><h3>${sugg.length === 1 ? "Una foto propuesta" : `${sugg.length} fotos propuestas`}</h3>${sugg.map((g) => `<div class="sug" data-g="${g.id}"><img alt="" data-photo="${esc(g.photo_path)}"><div><b>${esc(g.name || "Sin nombre")}</b><span>${esc(g.who.display_name)}${g.note ? `: ${esc(g.note)}` : ""}</span>${g.collection_id || g.idea_id ? `<span>Para ${esc(colNames.get(g.collection_id) || ideas.find((k) => k.id === g.idea_id)?.name || "una colección descartada")}</span>` : ""}<div class="row"><button class="btn line" data-no>Descartar</button><button class="btn" data-yes ${queue.some((q) => q.sug === g.id) ? "disabled" : ""}>Usar</button></div></div></div>`).join("")}${sugg.length > 1 ? `<button class="btn line" data-useall>Usar todas</button>` : ""}<p class="hint">Al publicarla o guardarla, quien la propuso gana un sobre de colección.</p></div>` : ""}
       ${pub.length && none.length ? `<p class="hint">Sin fotos publicadas: ${none.map((r) => esc(r.name.toLowerCase())).join(", ")}. Mientras tanto saldrá la rareza más cercana.</p>` : ""}
       ${here.length > 1 ? `<button class="btn line" data-pick aria-pressed="${!!sel}">${sel ? "Dejar de seleccionar" : "Seleccionar varias"}</button>` : ""}
       ${drafts.length && !sel ? `<button class="btn line" data-puball>${drafts.length === 1 ? "Publicar el borrador" : `Publicar los ${drafts.length} borradores`}</button>` : ""}
@@ -70,17 +72,28 @@ export default async function panel(app, me, { refresh, route, head }) {
     }));
     $$("[data-g]", el).forEach((d) => {
       const g = sugg.find((x) => x.id === d.dataset.g);
-      $("[data-yes]", d).onclick = (e) => run(e.target, async () => {
+      d.use = async () => {
         const { data, error } = await sb.storage.from("fotos").download(g.photo_path);
         if (error) return toast("Esa foto ya no está disponible", true);
         const bmp = await createImageBitmap(data), c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height; c.getContext("2d").drawImage(bmp, 0, 0);
-        queue.push({ src: c, zoom: 1, x: 0.5, y: 0.4, name: g.name, tier: last.tier, col: last.col, fx: "", sug: g.id });
-        fotos(el); $("#queue").scrollIntoView({ behavior: "smooth" });
-      });
+        queue.push({ src: c, zoom: 1, x: 0.5, y: 0.4, name: g.name, tier: last.tier, col: cols.some((k) => k.id === g.collection_id) ? g.collection_id : last.col, fx: "", sug: g.id });
+      };
+      $("[data-yes]", d).onclick = (e) => run(e.target, async () => { await d.use(); fotos(el); $("#queue").scrollIntoView({ behavior: "smooth" }); });
       $("[data-no]", d).onclick = async (e) => {
         if (!(await ask("¿Descartar esta propuesta?", `La foto de ${g.who.display_name} se borrará.`, "Descartar", true))) return;
         run(e.target, async () => { const p = await rpc("resolve_suggestion", { p_id: g.id, p_accept: false }); if (p) await removeFiles([p]); queue = queue.filter((q) => q.sug !== g.id); await again(); });
       };
+    });
+    $("[data-useall]", el)?.addEventListener("click", (e) => run(e.target, async () => {
+      for (const d of $$("[data-g]", el)) if (!queue.some((q) => q.sug === d.dataset.g)) await d.use();
+      deal(); fotos(el); $("#queue").scrollIntoView({ behavior: "smooth" });
+    }));
+    $$("[data-idea]", el).forEach((d) => {
+      const end = (yes) => async (e) => {
+        if (!yes && !(await ask("¿Descartar esta colección?", "Sus fotos se quedan como propuestas sueltas.", "Descartar", true))) return;
+        run(e.target, async () => { const id = await rpc("resolve_idea", { p_id: d.dataset.idea, p_accept: yes }); if (id) last.col = id; await again(); toast(yes ? "Colección creada. Ahora usa sus fotos." : "Colección descartada"); });
+      };
+      $("[data-iyes]", d).onclick = end(true); $("[data-ino]", d).onclick = end(false);
     });
     paintQueue();
   }

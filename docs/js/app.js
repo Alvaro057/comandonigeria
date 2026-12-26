@@ -1,6 +1,7 @@
-import { sb, rpc, login, join, logout, changePassword } from "./api.js";
-import { $, $$, esc, fmt, icon, logo, crown, cardHTML, colNames, colHue, label, packArt, loadPhotos, toast, run, sheet, ask, sound, music, autoplay } from "./ui.js";
+import { sb, rpc, upload, login, join, logout, changePassword } from "./api.js";
+import { $, $$, esc, fmt, icon, logo, crown, cardHTML, colNames, colHue, avatars, ava, label, packArt, loadPhotos, toast, run, sheet, ask, sound, music, autoplay } from "./ui.js";
 import { mountPack, reveal } from "./pack.js";
+import { binder } from "./binder.js";
 import { tilt, needsMotionPermission, askMotion } from "./tilt.js";
 import { canPush, pushOn, enablePush, disablePush, isApp, isIOS } from "./push.js";
 
@@ -10,7 +11,8 @@ let picked = null;            // sobre elegido (null = general)
 let ticking;
 
 export const rar = (t) => me.rarities.find((r) => r.tier === t);
-export const refresh = async () => { me = await rpc("my_state"); me.collections.forEach((k, i, a) => { colNames.set(k.id, k.name); colHue.set(k.id, HUES[(a.length - 1 - i) % HUES.length]); }); return me; };
+const faces = async () => { const a = await rpc("avatars").catch(() => null); if (a) { Object.keys(avatars).forEach((k) => delete avatars[k]); Object.assign(avatars, a); } };
+export const refresh = async () => { [me] = await Promise.all([rpc("my_state"), faces()]); me.collections.forEach((k, i, a) => { colNames.set(k.id, k.name); colHue.set(k.id, HUES[(a.length - 1 - i) % HUES.length]); }); return me; };
 const level = () => { const n = me.packs_opened; return { lv: 1 + Math.floor(n / 5), pct: (n % 5) * 20 }; };
 const generalLeft = () => (me.free_ready ? 1 : 0) + me.bonus_packs, packsLeft = () => generalLeft() + me.special_packs;
 const timeLeft = (to = me.reset_at) => {
@@ -31,7 +33,7 @@ const HUES = [345, 32, 170, 108, 210, 55, 12];
 const hueOf = (id) => colHue.get(id) ?? null;
 const tint = (el, p) => el.style.setProperty("--k", p.id ? `hsl(${p.hue} 85% 64%)` : "#b45cff");
 // Recompensa diaria y misiones: de aquí salen las coronas
-const MISSION = { open: "Abre 2 sobres", open3: "Abre 3 sobres", play: "Juega 3 partidas al juego de hoy", new: "Consigue una carta nueva", earn: "Gana 30 de polvo jugando" };
+const MISSION = { open: "Abre 2 sobres", open3: "Abre 3 sobres", play: "Juega 3 partidas a los juegos de hoy", new: "Consigue una carta nueva", earn: "Gana 30 de polvo jugando" };
 const prizes = () => me.daily.ready || me.missions.some((m) => !m.claimed && m.have >= m.goal);
 const dailyCard = () => {
   const d = me.daily, done = me.missions.filter((m) => m.claimed).length;
@@ -54,7 +56,7 @@ function buy(btn, special) {
   ask(special ? "¿Comprar un sobre de colección?" : "¿Comprar un sobre general?", `Cuesta ${fmt(price)} ${coin} y tienes ${fmt(have)}. Hoy puedes comprar ${left} más.`, "Comprar")
     .then((yes) => yes && run(btn, async () => { await rpc("buy_pack", { p_special: special }); await refresh(); toast(special ? "Tienes un sobre de colección más" : "Tienes un sobre general más"); route(); }));
 }
-const spare = (cards) => cards.reduce((n, c) => n + (c.owned ? (c.copies - 1) * rar(c.tier).dust_value : 0), 0);
+const spare = (cards) => cards.reduce((n, c) => n + (c.owned ? (c.copies - 1) * rar(c.tier).dust_value * (c.market ? 5 : 1) : 0), 0);
 
 // ── Piezas comunes ──
 const pills = () => `<div class="pills"><a href="#/taller" class="pill" aria-label="${fmt(me.dust)} de polvo">${icon("dust", "gem")}<b>${fmt(me.dust)}</b></a><a href="#/" class="pill" aria-label="${fmt(me.crowns)} coronas">${icon("crown2", "coin")}<b>${fmt(me.crowns)}</b></a></div>`;
@@ -63,7 +65,7 @@ const SECTION = {
   "Colección": ["Álbum", "coleccion"], "Taller": ["Álbum", "taller"], "Muro": ["Grupo", "muro"], "Grupo": ["Grupo", "grupo"], "Intercambiar": ["Grupo", "intercambiar"],
   "Abrir sobre": ["Sobres"], "Perfil": ["Perfil"],
 };
-const TABS = { "Álbum": [["coleccion", "Mis cartas"], ["taller", "Taller"]], "Grupo": [["muro", "Muro"], ["grupo", "Gente"], ["intercambiar", "Cambios"]] };
+const TABS = { "Álbum": [["coleccion", "Mis cartas"], ["taller", "Taller"]], "Grupo": [["muro", "Muro"], ["grupo", "Gente"], ["intercambiar", "Intercambio"]] };
 const badge = (r) => (r === "intercambiar" ? me.trades_in + me.trades_news : r === "muro" ? me.feed_new : 0);
 const head = (title, back) => {
   const [name, tab] = (!back && SECTION[title]) || [];
@@ -71,9 +73,9 @@ const head = (title, back) => {
   return `<header class="root"><h1>${name}</h1>${pills()}</header>${TABS[name] ? `<nav class="seg" aria-label="${name}">${TABS[name].map(([r, l]) => `<a href="#/${r}" ${r === tab ? 'aria-current="page"' : ""}>${l}${badge(r) && r !== tab ? `<em>${Math.min(99, badge(r))}</em>` : ""}</a>`).join("")}</nav>` : ""}`;
 };
 
-const PLACE = { taller: "coleccion", grupo: "muro", intercambiar: "muro", proponer: "muro", panel: "perfil", juegos: "" };
+const PLACE = { taller: "coleccion", grupo: "muro", intercambiar: "muro", proponer: "muro", panel: "perfil", juegos: "", novedades: "" };
 function drawNav(route) {
-  const here = PLACE[route] ?? route, news = me.trades_in + me.trades_news + me.feed_new, prize = prizes();
+  const here = PLACE[route] ?? route, news = me.trades_in + me.trades_news + me.feed_new, prize = prizes() || me.news_new;
   const items = [["", "home", "Inicio"], ["coleccion", "cards", "Álbum"], ["sobre", "pack", "Abrir sobre"], [me.trades_in + me.trades_news ? "intercambiar" : "muro", "people", "Grupo"], ["perfil", "user", "Perfil"]];
   nav.innerHTML = items.map(([r, i, l]) => `<a href="#/${r}" class="${r === "sobre" ? "mid" : ""}" ${(PLACE[r] ?? r) === here ? 'aria-current="page"' : ""} ${r === "sobre" ? `aria-label="${l}"` : ""}>${icon(i)}${r === "sobre" ? (packsLeft() ? `<em>${packsLeft()}</em>` : "") : `<span>${l}</span>${l === "Grupo" && news ? `<em class="dot">${Math.min(99, news)}</em>` : l === "Inicio" && prize ? `<em class="dot">!</em>` : ""}`}</a>`).join("");
 }
@@ -105,19 +107,20 @@ function auth(token) {
 function home(top = prizes()) {
   const { lv, pct } = level(), k = packs()[0], n = packsLeft(), note = (href, i, txt, x = "") => `<a href="${href}" ${x}>${icon(i)}<span>${txt}</span>${icon("next")}</a>`;
   const notes = [
+    me.news_new ? note("#/novedades", "news", me.news_new === 1 ? "Hay una novedad" : `Hay ${me.news_new} novedades`) : "",
     me.trades_in ? note("#/intercambiar", "swap", me.trades_in === 1 ? "Te proponen un cambio" : `Te proponen ${me.trades_in} cambios`) : me.trades_news ? note("#/intercambiar", "swap", "Han respondido a tu cambio") : "",
     me.role === "admin" && me.suggestions_in ? note("#/panel", "camera", me.suggestions_in === 1 ? "Una foto propuesta por revisar" : `${me.suggestions_in} fotos propuestas por revisar`) : "",
   ].join("");
-  app.innerHTML = `<header class="who"><a href="#/perfil" class="ava md" aria-label="Tu perfil">${esc(me.display_name[0].toUpperCase())}</a><div class="nm"><b>${esc(me.display_name)}</b><span>Nivel ${lv}</span><div class="bar" role="progressbar" aria-label="Progreso de nivel" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div>${pills()}</header>
+  app.innerHTML = `<header class="who"><a href="#/perfil" aria-label="Tu perfil">${ava(me.display_name, "md")}</a><div class="nm"><b>${esc(me.display_name)}</b><span>Nivel ${lv}</span><div class="bar" role="progressbar" aria-label="Progreso de nivel" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div>${pills()}</header>
   <h1 class="brand" aria-label="Comando Nigeria TCG">${crown()}<span>COMANDO <b>NIGERIA</b></span></h1>
   ${notes ? `<div class="notes">${notes}</div>` : ""}
   <a class="banner" href="#/sobre"><div><h2>${me.free_ready ? "Tu sobre gratis" : n ? "Sigue abriendo" : `Sobre gratis en <span data-time>${timeLeft()}</span>`}</h2><p>${me.free_ready ? "Ya puedes abrir otro" : n ? `Te ${n === 1 ? "queda 1 sobre" : `quedan ${n} sobres`}` : "Tienes uno cada 5 horas"}</p><span class="btn ${n ? "" : "line"}">${n ? "Abrir" : "Conseguir más"}</span></div><div class="pk">${packArt(k.cover, k.name)}</div></a>
   ${top ? dailyCard() : ""}
   ${packs().slice(1).map((p) => `<a class="colcard" href="#/sobre" data-ev="${p.id}"><div class="pk">${packArt(p.cover, p.name, p.hue)}</div><div class="gc-txt"><span>${p.event ? "Sobre de evento" : "Sobre de colección"}</span><h2>${esc(p.name)}</h2>${p.ends ? `<em class="ends">${ends(p)}</em>` : `<p>${p.cards} cartas</p>`}</div>${icon("next")}</a>`).join("")}
-  <a class="gamecard wait" href="#/juegos" aria-label="Juego de hoy"></a>
+  <a class="gamecard wait" href="#/juegos" aria-label="Juegos de hoy"></a>
   ${top ? "" : dailyCard()}
   <section class="last" hidden><div class="sec"><h2>En el grupo</h2><a class="link" href="#/muro">Ver todo</a></div><div class="posts mini"></div></section>
-  ${me.role === "admin" ? `<div class="notes plain">${note("#/panel", "shield", "Panel de administrador")}</div>` : ""}`;
+  <div class="notes plain">${me.news_new ? "" : note("#/novedades", "news", "Novedades")}${me.role === "admin" ? note("#/panel", "shield", "Panel de administrador") : ""}</div>`;
   packs().slice(1).forEach((p) => { const a = $(`[data-ev="${p.id}"]`); a.onclick = () => (picked = p.id); tint(a, p); });
   bindDaily(top); drawNav("");
   $('.pill[href="#/"]').onclick = (e) => { e.preventDefault(); $(".daily").scrollIntoView({ behavior: "smooth", block: "center" }); };
@@ -159,7 +162,7 @@ function packScreen(from = 0) {
   const n = k.ready, free = k.free, left = me.pity_max - me.pity;
   app.classList.add("packing");
   app.innerHTML = `${head("Abrir sobre")}
-    <div class="packname"><h2 tabindex="-1">${esc(k.name)}</h2>${k.ends ? `<em class="ends">${ends(k)}</em>` : ""}<p>${k.id ? "5 cartas, todas de esta colección" : "3 cartas de cualquier colección"}</p></div>
+    <div class="packname"><h2 tabindex="-1">${esc(k.name)}</h2>${k.ends ? `<em class="ends">${ends(k)}</em>` : ""}<p>${k.id ? "3 cartas, todas de esta colección" : "5 cartas de cualquier colección"}</p></div>
     <div class="shelf">${[-1, 1].map((d) => { const o = all[at + d]; return o ? `<button class="peek ${d < 0 ? "l" : "r"}" data-go="${d}" aria-label="Ver ${esc(o.name)}">${packArt(o.cover, o.name, o.hue)}${icon("next")}</button>` : ""; }).join("")}<div class="packhost"></div></div>
     <p class="tip">${n ? "Desliza de izquierda a derecha para rasgarlo" : k.id ? "Se compran con coronas, de las misiones y la recompensa diaria" : "Tienes un sobre gratis cada 5 horas"}</p>
     <button class="btn big" data-open ${n ? "" : "disabled"}>${icon("pack")} ${free ? "Abrir gratis" : n ? `Abrir sobre (te ${k.left === 1 ? "queda 1" : `quedan ${k.left}`})` : k.id ? "No te quedan sobres" : `<span>Gratis en <span data-time>${timeLeft()}</span></span>`}</button>
@@ -181,7 +184,7 @@ function packScreen(from = 0) {
 
 // Qué puede tocar en un sobre de colección: las tuyas a la vista y las que faltan en silueta
 async function inside(el, k) {
-  const list = (await rpc("album")).filter((c) => c.collection_id === k.id).sort((a, b) => b.tier - a.tier || a.number - b.number), got = list.filter((c) => c.owned).length;
+  const list = (await rpc("album")).filter((c) => c.collection_id === k.id && !c.market).sort((a, b) => b.tier - a.tier || a.number - b.number), got = list.filter((c) => c.owned).length;
   if (!list.length || !el.isConnected) return;
   el.innerHTML = `<div class="sec"><h2>Qué puede tocar</h2><a class="link" href="#/coleccion">Ver en el álbum</a></div><div class="prog"><span>Llevas <b>${got}</b> de ${list.length}</span><div class="bar"><i style="width:${(100 * got) / list.length}%"></i></div></div>
     <div class="strip" tabindex="0" role="list" aria-label="Cartas de ${esc(k.name)}">${list.map((c) => `<div role="listitem" aria-label="${c.owned ? esc(c.name) : "Te falta"}, ${esc(rar(c.tier).name)}">${cardHTML(c)}</div>`).join("")}</div>`;
@@ -190,26 +193,36 @@ async function inside(el, k) {
 }
 
 // ── Álbum ──
-let album = [], filter = 0, albumCol = null;
+let album = [], filter = 0, albumCol = null, page = {}, asList = false;
+try { asList = localStorage.getItem("lista") === "1"; } catch {}
 async function albumScreen() {
   app.innerHTML = `${head("Colección")}<div class="load"></div>`;
   album = await rpc("album");
   const cols = me.collections.filter((c) => album.some((x) => x.collection_id === c.id));
   if (!cols.some((c) => c.id === albumCol)) albumCol = cols[0]?.id;
+  const open = (id) => { const c = album.find((x) => x.id === id); c.owned ? detail(c) : craftSheet(c); };
   const paint = () => {
-    const all = album.filter((c) => c.collection_id === albumCol), got = all.filter((c) => c.owned).length;
-    const list = all.filter((c) => !filter || c.tier === filter);
+    const all = album.filter((c) => c.collection_id === albumCol && !c.market), dark = album.filter((c) => c.collection_id === albumCol && c.market), col = cols.find((c) => c.id === albumCol);
+    const got = all.filter((c) => c.owned).length, bn = dark.filter((c) => c.owned).length;
     app.innerHTML = `${head("Colección")}${!all.length ? `<div class="empty">${crown()}<h2>El álbum está vacío</h2><p>Aquí aparecerán los huecos en cuanto se publiquen fotos.</p></div>` : `
       ${cols.length > 1 ? `<div class="chips" role="group" aria-label="Colección">${cols.map((c) => `<button data-c="${c.id}" aria-pressed="${c.id === albumCol}">${esc(c.name)}</button>`).join("")}</div>` : ""}
-      <div class="prog"><span><b>${got}</b> de ${all.length}</span><div class="bar"><i style="width:${(100 * got) / all.length}%"></i></div></div>
-      <div class="chips" role="group" aria-label="Rareza"><button data-f="0" aria-pressed="${!filter}">Todas</button>${me.rarities.filter((r) => all.some((c) => c.tier === r.tier)).map((r) => `<button data-f="${r.tier}" class="t${r.tier}" aria-pressed="${filter === r.tier}">${esc(r.name)}</button>`).join("")}</div>
-      <div class="grid">${list.map((c) => `<button class="cell" data-id="${c.id}" aria-label="${c.owned ? esc(c.name) : `Te falta la número ${c.number}`}, ${esc(rar(c.tier).name)}">${cardHTML(c)}${c.copies > 1 ? `<em class="x2">×${c.copies}</em>` : ""}<span>${c.owned ? esc(c.name) : `N.º ${c.number}`}</span></button>`).join("")}</div>`}`;
+      <div class="prog"><div class="ptop"><span><b>${got}</b> de ${all.length}</span>${dark.length ? `<button class="mnbtn" data-mn>Mercado Negro <b>${bn}</b> de ${dark.length}</button>` : ""}<button class="ib" data-view aria-label="${asList ? "Ver como archivador" : "Ver como lista"}">${icon(asList ? "book" : "list")}</button></div><div class="bar"><i style="width:${(100 * got) / all.length}%"></i></div></div>
+      ${asList ? listView(all, dark) : `<div class="bhost"></div>`}`}`;
+    if (!all.length) return;
     loadPhotos(app);
+    const book = asList ? null : binder($(".bhost"), { col, hue: colHue.get(col.id), cards: all, market: dark, start: page[albumCol] ?? 0, onOpen: open, onPage: (i) => (page[albumCol] = i) });
+    $("[data-mn]")?.addEventListener("click", () => { if (book) return book.go(book.market); filter = 9; paint(); });
+    $("[data-view]").onclick = () => { asList = !asList; filter = 0; try { localStorage.setItem("lista", asList ? "1" : "0"); } catch {} paint(); };
     $$("[data-f]").forEach((b) => (b.onclick = () => { filter = +b.dataset.f; paint(); }));
     $$("[data-c]").forEach((b) => (b.onclick = () => { albumCol = b.dataset.c; filter = 0; paint(); }));
-    $$("[data-id]").forEach((b) => (b.onclick = () => { const c = album.find((x) => x.id === b.dataset.id); c.owned ? detail(c) : craftSheet(c); }));
+    $$(".grid [data-id]").forEach((b) => (b.onclick = () => open(b.dataset.id)));
   };
   paint();
+}
+function listView(all, dark) {
+  const list = filter === 9 ? dark : all.filter((c) => !filter || c.tier === filter);
+  return `<div class="chips" role="group" aria-label="Rareza"><button data-f="0" aria-pressed="${!filter}">Todas</button>${me.rarities.filter((r) => all.some((c) => c.tier === r.tier)).map((r) => `<button data-f="${r.tier}" class="t${r.tier}" aria-pressed="${filter === r.tier}">${esc(r.name)}</button>`).join("")}${dark.length ? `<button data-f="9" aria-pressed="${filter === 9}">Mercado Negro</button>` : ""}</div>
+      <div class="grid">${list.map((c) => `<button class="cell" data-id="${c.id}" aria-label="${c.owned ? esc(c.name) : `Te falta la número ${c.number}`}, ${esc(rar(c.tier).name)}">${cardHTML(c)}${c.copies > 1 ? `<em class="x2">×${c.copies}</em>` : ""}<span>${c.owned ? esc(c.name) : `N.º ${c.number}`}</span></button>`).join("")}</div>`;
 }
 
 function detail(c) {
@@ -219,9 +232,9 @@ function detail(c) {
 }
 
 function craftSheet(c) {
-  const r = rar(c.tier), can = r.craft_cost !== null, short = r.craft_cost - me.dust;
-  const s = sheet(`<div class="tilt">${cardHTML(c)}</div><p class="rar t${c.tier}">${esc(r.name)}</p><h2>Te falta la n.º ${c.number}</h2>${colNames.has(c.collection_id) ? `<p class="meta">${esc(colNames.get(c.collection_id))}</p>` : ""}${can ? `<p class="meta">${short > 0 ? `Tienes ${fmt(me.dust)} de polvo. Te faltan ${fmt(short)}.` : `Tienes ${fmt(me.dust)} de polvo.`}</p><button class="btn big" ${short > 0 ? "disabled" : ""}>${icon("dust")} Fabricar por ${fmt(r.craft_cost)}</button>` : ""}`, { cls: "detail" });
-  const b = $(".btn", s);
+  const r = rar(c.tier), can = r.craft_cost !== null && !c.market, short = r.craft_cost - me.dust;
+  const s = sheet(`<div class="tilt">${cardHTML(c)}</div><p class="rar t${c.tier}">${esc(r.name)}</p>${c.market ? `<p class="fxn mn">Mercado Negro</p>` : ""}<h2>Te falta la n.º ${c.number}</h2>${colNames.has(c.collection_id) ? `<p class="meta">${esc(colNames.get(c.collection_id))}</p>` : ""}${can ? `<p class="meta">${short > 0 ? `Tienes ${fmt(me.dust)} de polvo. Te faltan ${fmt(short)}.` : `Tienes ${fmt(me.dust)} de polvo.`}</p><button class="btn big" ${short > 0 ? "disabled" : ""}>${icon("dust")} Fabricar por ${fmt(r.craft_cost)}</button>` : `<p class="meta">No se puede fabricar: tiene que salirte en un sobre o conseguirla en un intercambio.</p>`}`, { cls: "detail" });
+  const b = $(".btn.big", s);
   if (b) b.onclick = () => run(b, async () => {
     const card = await rpc("craft_card", { p_card: c.id });
     await refresh(); s.close();
@@ -235,7 +248,7 @@ async function forge() {
   app.innerHTML = `${head("Taller")}<div class="load"></div>`;
   album = await rpc("album");
   const extra = spare(album);
-  const miss = album.filter((c) => !c.owned && rar(c.tier).craft_cost !== null).sort((a, b) => a.tier - b.tier || a.number - b.number);
+  const miss = album.filter((c) => !c.owned && !c.market && rar(c.tier).craft_cost !== null).sort((a, b) => a.tier - b.tier || a.number - b.number);
   app.innerHTML = `${head("Taller")}<div class="dustbox">${icon("dust", "gem")}<b>${fmt(me.dust)}</b><span>de polvo</span></div>
     ${extra ? `<button class="btn big" data-all>${icon("dust")} Convertir repetidas: +${fmt(extra)}</button>` : ""}<p class="lead">${extra ? "Te quedas siempre con una de cada. Si prefieres cambiarlas con alguien, no las conviertas." : "Convierte tus repetidas en polvo y fabrica las que te faltan. Ahora mismo no tienes ninguna repetida."}</p>
     ${miss.length ? me.rarities.filter((r) => miss.some((c) => c.tier === r.tier)).map((r) => `<section><div class="sec"><h2 class="rar t${r.tier}">${esc(r.name)}</h2><span>${icon("dust")} ${fmt(r.craft_cost)}</span></div><div class="grid ${me.dust < r.craft_cost ? "poor" : ""}">${miss.filter((c) => c.tier === r.tier).map((c) => `<button class="cell" data-id="${c.id}" aria-label="Fabricar la número ${c.number}">${cardHTML(c)}<span>N.º ${c.number}</span></button>`).join("")}</div></section>`).join("") : `<div class="empty">${crown()}<h2>${album.length ? "No te falta ninguna" : "Nada que fabricar todavía"}</h2><p>${album.length ? "Tienes todas las cartas que se pueden fabricar." : "Cuando se publiquen fotos, aquí verás las que te falten."}</p></div>`}`;
@@ -250,11 +263,13 @@ async function forge() {
 async function profile() {
   app.innerHTML = `${head("Perfil")}<div class="load"></div>`;
   album = await rpc("album");
-  const got = album.filter((c) => c.owned), best = Math.max(0, ...got.map((c) => c.tier));
-  app.innerHTML = `${head("Perfil")}<div class="pf"><div class="ava lg">${esc(me.display_name[0].toUpperCase())}</div><h2>${esc(me.display_name)}</h2><p>Nivel ${level().lv}${me.role === "admin" ? ", administrador" : ""}</p></div>
-    <dl class="stats"><div><dt>Sobres abiertos</dt><dd>${fmt(me.packs_opened)}</dd></div><div><dt>Cartas</dt><dd>${got.length} de ${album.length}</dd></div><div><dt>Mejor rareza</dt><dd class="rar t${best}">${best ? esc(rar(best).name) : "Ninguna"}</dd></div></dl>
+  const base = album.filter((c) => !c.market), got = base.filter((c) => c.owned), black = album.filter((c) => c.market && c.owned).length, best = Math.max(0, ...got.map((c) => c.tier));
+  app.innerHTML = `${head("Perfil")}<div class="pf"><label class="avpick" aria-label="Cambiar foto de perfil">${ava(me.display_name, "lg")}<i>${icon("camera")}</i><input type="file" accept="image/*"></label><h2>${esc(me.display_name)}</h2><p>Nivel ${level().lv}${me.role === "admin" ? ", administrador" : ""}</p></div>
+    <dl class="stats"><div><dt>Sobres abiertos</dt><dd>${fmt(me.packs_opened)}</dd></div><div><dt>Cartas</dt><dd>${got.length} de ${base.length}</dd></div><div><dt>Mejor rareza</dt><dd class="rar t${best}">${best ? esc(rar(best).name) : "Ninguna"}</dd></div></dl>
+    ${black ? `<p class="hint mid">Y ${black} ${black === 1 ? "carta" : "cartas"} del Mercado Negro</p>` : ""}
     <h2 class="cap">Tú y el grupo</h2><div class="menu">
-      <a href="#/proponer">${icon("camera")}Proponer una foto${icon("next")}</a>
+      <a href="#/proponer">${icon("camera")}Proponer fotos o una colección${icon("next")}</a>
+      <a href="#/novedades">${icon("news")}Novedades${icon("next")}</a>
       ${me.role === "admin" ? `<a href="#/panel">${icon("shield")}Panel de administrador${icon("next")}</a>` : ""}
       </div><h2 class="cap">Ajustes</h2><div class="menu">
       ${isApp() ? "" : `<button data-i>${icon("plus")}Instalar en el móvil${icon("next")}</button>`}
@@ -264,6 +279,13 @@ async function profile() {
       ${needsMotionPermission() ? `<button data-gyro>${icon("cards")}Brillo al mover el móvil${icon("next")}</button>` : ""}
       <button data-p>${icon("user")}Cambiar contraseña${icon("next")}</button>
       <button data-o>${icon("back")}Cerrar sesión</button></div>`;
+  $(".avpick input").onchange = (e) => e.target.files[0] && run(null, async () => {
+    let bmp; try { bmp = await createImageBitmap(e.target.files[0]); } catch { return toast("Esa foto no se ha podido leer. Prueba en JPG o PNG.", true); }
+    const c = document.createElement("canvas"), n = Math.min(bmp.width, bmp.height); c.width = c.height = 320;
+    c.getContext("2d").drawImage(bmp, (bmp.width - n) / 2, (bmp.height - n) * 0.35, n, n, 0, 0, 320, 320); bmp.close();
+    toast("Subiendo foto"); const path = `avatares/${me.id}/${crypto.randomUUID()}.jpg`;
+    await upload(path, await new Promise((r) => c.toBlob(r, "image/jpeg", 0.88))); await rpc("set_avatar", { p_path: path }); await refresh(); route(); toast("Foto de perfil cambiada");
+  });
   const bell = $("[data-push]"); pushOn().then((v) => (bell.checked = v));
   bell.onchange = async () => {
     const want = bell.checked; bell.checked = !want;
@@ -287,7 +309,7 @@ async function install() {
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = e; });
 
 // ── Rutas ──
-const screens = { "": () => home(), sobre: packScreen, coleccion: albumScreen, taller: forge, perfil: profile, juegos: async () => (await import("./arcade.js")).arcade(app, me, { refresh, route, head }), ...Object.fromEntries([["muro", "wall"], ["grupo", "group"], ["proponer", "suggest"]].map(([r, f]) => [r, async () => (await import("./social.js"))[f](app, me, { refresh, route, head, drawNav })])), intercambiar: async (arg) => (await import("./trade.js")).default(app, me, { refresh, route, head, arg, drawNav }), panel: async () => (await import("./admin.js")).default(app, me, { refresh, route, head }) };
+const screens = { "": () => home(), sobre: packScreen, coleccion: albumScreen, taller: forge, perfil: profile, juegos: async () => (await import("./arcade.js")).arcade(app, me, { refresh, route, head }), ...Object.fromEntries([["muro", "wall"], ["grupo", "group"], ["proponer", "suggest"], ["novedades", "news"]].map(([r, f]) => [r, async () => (await import("./social.js"))[f](app, me, { refresh, route, head, drawNav })])), intercambiar: async (arg) => (await import("./trade.js")).default(app, me, { refresh, route, head, arg, drawNav }), panel: async () => (await import("./admin.js")).default(app, me, { refresh, route, head }) };
 let turn = 0;
 // Entrada de cada pantalla: desliza desde el lado de su pestaña, con las piezas algo escalonadas
 const ORDER = ["", "coleccion", "sobre", "muro", "perfil"];

@@ -1,10 +1,10 @@
 // Efectos de las cartas especiales. En grande se animan; en miniatura
 // se dibuja un solo fotograma para no gastar batería.
 export const FX = { holo: "Holográfica", cosmos: "Cosmos", prisma: "Prisma", arcoiris: "Arcoíris", diamante: "Diamante", inversa: "Holo inversa",
-  rayo: "Eléctrica", fuego: "En llamas", hielo: "Congelada", galaxia: "Galaxia", oro: "Baño de oro", glitch: "Glitch" };
-export const FOILS = new Set(["holo", "cosmos", "prisma", "arcoiris", "diamante", "inversa"]);   // acabados de brillo (CSS); el resto se dibuja
+  rayo: "Eléctrica", fuego: "En llamas", hielo: "Congelada", galaxia: "Galaxia", oro: "Baño de oro", glitch: "Glitch", negro: "Mercado Negro" };
+export const FOILS = new Set(["holo", "cosmos", "prisma", "arcoiris", "diamante", "inversa", "negro"]);   // acabados de brillo (CSS); el resto se dibuja
 export const FX_COLOR = { holo: "#7fe9ff", cosmos: "#9d8bff", prisma: "#8ff0ff", arcoiris: "#ff8be6", diamante: "#e8f6ff", inversa: "#c9d6ff",
-  rayo: "#ffe94d", fuego: "#ff8a2b", hielo: "#a8e8ff", galaxia: "#b48bff", oro: "#ffd25e", glitch: "#ff3df0" };
+  rayo: "#ffe94d", fuego: "#ff8a2b", hielo: "#a8e8ff", galaxia: "#b48bff", oro: "#ffd25e", glitch: "#ff3df0", negro: "#7dffd8" };
 
 const W = 240, H = 320, R = Math.random;
 const sprites = {};
