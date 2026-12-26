@@ -275,3 +275,8 @@ button, a, label { touch-action: manipulation; }
   /* En las listas solo brillan de continuo las mejores: repintar treinta marcos a la vez frena el móvil */
   :is(.grid, .strip, .minis, .show) .card:not(.t5, .t6, .t7) .sheen { animation: none; opacity: 0; }
 }
+
+/* Repaso */
+.pill { position: relative; } .pill::after { content: ""; position: absolute; inset: -5px -2px; }
+.acts { row-gap: 0; column-gap: 8px; margin-top: 4px; } .acts .link { min-height: 40px; font-size: 15px; }
+.tick input { appearance: none; -webkit-appearance: none; flex: none; width: 26px; height: 26px; border-radius: 8px; border: 1.500px solid #5b4684; background: #130e1f; display: grid; place-items: center; } .tick input:checked { background: linear-gradient(#8d35dd, #6a20b4); border-color: #c987ff; } .tick input:checked::after { content: ""; width: 7px; height: 12px; margin-top: -3px; border: solid #fff; border-width: 0 2.500px 2.500px 0; transform: rotate(45deg); }
