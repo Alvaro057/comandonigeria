@@ -57,11 +57,14 @@ for (const t in METAL) document.documentElement.style.setProperty(`--frame-${t}`
 
 // ── Carta ──
 const SIL = `<svg class="sil" viewBox="0 0 300 400" aria-hidden="true"><path d="M150 92c36 0 60 28 60 66 0 28-11 51-28 64v22c0 10 8 15 22 20 44 16 68 42 72 136H24c4-94 28-120 72-136 14-5 22-10 22-20v-22c-17-13-28-36-28-64 0-38 24-66 60-66z"/></svg>`;
+// Nombre de cada colección, para la placa de las cartas en grande
+export const colNames = new Map();
+const plate = (c) => { const n = colNames.get(c.collection_id); return n ? `<span class="plate ${n.length > 17 ? "long" : ""}"><b>${esc(n)}</b></span>` : ""; };
 export function cardHTML(c, { full = false } = {}) {
   const has = c.owned !== false;
   return `<div class="card t${c.tier} ${has ? "" : "missing"} ${has && c.effect ? `fx-${c.effect}` : ""} ${full ? "live" : ""}"><div class="ph">${has
     ? `<img alt="${esc(c.name)}" data-photo="${esc(full ? c.photo_path : c.thumb_path)}">${c.effect ? `<canvas class="fx" data-fx="${c.effect}"></canvas>` : ""}`
-    : SIL}</div>${has && c.tier >= 5 && !c.effect ? '<i class="holo"></i>' : ""}<i class="fr"></i>${has && c.tier >= 4 ? '<i class="sheen"></i>' : ""}</div>`;
+    : SIL}</div>${has && c.tier >= 5 && !c.effect ? '<i class="holo"></i>' : ""}<i class="fr"></i>${full ? plate(c) : ""}${has && c.tier >= 4 ? '<i class="sheen"></i>' : ""}</div>`;
 }
 export const label = (c, rarity) => `<p class="rar t${c.tier}">${esc(rarity)}</p>${c.effect ? `<p class="fxn">${FX[c.effect]}</p>` : ""}`;
 export const backHTML = () => `<div class="card back t4"><div class="ph">${crown()}</div><i class="fr"></i></div>`;

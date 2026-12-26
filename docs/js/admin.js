@@ -1,7 +1,7 @@
 // Panel de administrador: fotos, colecciones, gente y códigos.
 import { sb, table, rpc, upload, removeFiles, resetPassword, removeMember } from "./api.js";
 import { FX } from "./fx.js";
-import { $, $$, esc, fmt, icon, cardHTML, packArt, loadPhotos, toast, run, sheet, ask, shareText } from "./ui.js";
+import { $, $$, esc, fmt, icon, cardHTML, colNames, packArt, loadPhotos, toast, run, sheet, ask, shareText } from "./ui.js";
 
 const W = 900, H = 1200;
 let tab = "fotos", state = "all", view = null, queue = [], sel = null;   // view = colección abierta (null = todas)
@@ -14,6 +14,7 @@ export default async function panel(app, me, { refresh, route, head }) {
     [cols, cards] = await Promise.all([
       table(sb.from("collections").select("*").order("created_at", { ascending: false })),
       table(sb.from("cards").select("*").order("number", { ascending: false }).limit(1000))]);
+    cols.forEach((k) => colNames.set(k.id, k.name));
     if (!cols.some((c) => c.id === view)) view = null;
     if (!cols.some((c) => c.id === last.col)) last.col = cols[0]?.id;
   };

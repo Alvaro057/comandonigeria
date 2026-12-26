@@ -107,6 +107,10 @@ label:has(input[type=file]:focus-visible) { outline: 2px solid var(--violet-hi);
 .empty { text-align: center; display: grid; justify-items: center; gap: 12px; padding: 48px 12px; } .empty p { color: var(--mute); max-width: 34ch; }
 .load { height: 40px; width: 40px; margin: 60px auto; border-radius: 50%; border: 3px solid #4a2d75; border-top-color: #d29bff; animation: spin .8s linear infinite; } .load.full { margin-top: 42vh; } @keyframes spin { to { transform: rotate(1turn); } }
 
+/* Placa con la colección */
+.plate { position: absolute; z-index: 2; left: 50%; bottom: 6.800cqw; transform: translateX(-50%); max-width: 65cqw; padding: .450cqw; background: linear-gradient(90deg, #8a6420, #ffe9a8 30%, #c9973a 55%, #ffe9a8 80%, #8a6420); clip-path: polygon(3.500cqw 0, calc(100% - 3.500cqw) 0, 100% 50%, calc(100% - 3.500cqw) 100%, 3.500cqw 100%, 0 50%); filter: drop-shadow(0 1px 4px #000a); }
+.plate b { display: block; padding: 1.300cqw 5.500cqw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 4.700cqw/1.250 Marcellus, serif; letter-spacing: .030em; color: #fff6dd; background: linear-gradient(#1d1230, #0e0819); clip-path: polygon(3.300cqw 0, calc(100% - 3.300cqw) 0, 100% 50%, calc(100% - 3.300cqw) 100%, 3.300cqw 100%, 0 50%); } .plate.long b { font-size: 3.900cqw; padding-inline: 4.500cqw; letter-spacing: 0; }
+
 /* Cartas especiales */
 .card:is(.fx-fuego, .fx-hielo, .fx-galaxia, .fx-holo, .fx-oro) .ph::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
 .fx-fuego .fx, .fx-oro .fx, .fx-galaxia .fx { mix-blend-mode: screen; } .fx-fuego .ph::after { background: linear-gradient(0deg, #ff5a00aa, #ff7a0033 30%, transparent 55%); mix-blend-mode: screen; box-shadow: inset 0 0 14cqw #ff4a0099; } .fx-fuego .ph img { filter: contrast(1.080) saturate(1.100); }

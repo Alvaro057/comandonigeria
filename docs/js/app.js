@@ -1,5 +1,5 @@
 import { sb, rpc, login, join, logout, changePassword } from "./api.js";
-import { $, $$, esc, fmt, icon, logo, crown, cardHTML, label, packArt, loadPhotos, toast, run, sheet, ask, sound, calm } from "./ui.js";
+import { $, $$, esc, fmt, icon, logo, crown, cardHTML, colNames, label, packArt, loadPhotos, toast, run, sheet, ask, sound, calm } from "./ui.js";
 import { mountPack, reveal } from "./pack.js";
 
 const app = $("#app"), nav = $("#nav");
@@ -8,7 +8,7 @@ let picked = null;            // sobre elegido (null = general)
 let ticking;
 
 export const rar = (t) => me.rarities.find((r) => r.tier === t);
-export const refresh = async () => (me = await rpc("my_state"));
+export const refresh = async () => { me = await rpc("my_state"); me.collections.forEach((k) => colNames.set(k.id, k.name)); return me; };
 const level = () => { const n = me.packs_opened; return { lv: 1 + Math.floor(n / 5), pct: (n % 5) * 20 }; };
 const packsLeft = () => (me.free_ready ? 1 : 0) + me.bonus_packs;
 const timeLeft = () => {
@@ -127,7 +127,7 @@ async function albumScreen() {
 }
 
 function detail(c) {
-  const s = sheet(`<div class="tilt">${cardHTML(c, { full: true })}</div>${label(c, rar(c.tier).name)}<h2>${esc(c.name)}</h2><p class="meta">N.º ${c.number}. ${c.copies === 1 ? "Tienes una" : `Tienes ${c.copies}`}</p>${c.copies > 1 ? `<div class="row"><a class="btn line" href="#/intercambiar/nuevo">Cambiar</a><button class="btn line" data-r>${icon("dust")} ${c.copies === 2 ? "Repetida" : "Repetidas"} por ${fmt(spare([c]))}</button></div>` : ""}`, { cls: "detail" });
+  const s = sheet(`<div class="tilt">${cardHTML(c, { full: true })}</div>${label(c, rar(c.tier).name)}<h2>${esc(c.name)}</h2><p class="meta">N.º ${c.number}${colNames.has(c.collection_id) ? ` de ${esc(colNames.get(c.collection_id))}` : ""}. ${c.copies === 1 ? "Tienes una" : `Tienes ${c.copies}`}</p>${c.copies > 1 ? `<div class="row"><a class="btn line" href="#/intercambiar/nuevo">Cambiar</a><button class="btn line" data-r>${icon("dust")} ${c.copies === 2 ? "Repetida" : "Repetidas"} por ${fmt(spare([c]))}</button></div>` : ""}`, { cls: "detail" });
   const t = $(".tilt", s), card = $(".card", t);
   if (!calm()) {
     t.onpointermove = (e) => {
@@ -141,7 +141,7 @@ function detail(c) {
 
 function craftSheet(c) {
   const r = rar(c.tier), can = r.craft_cost !== null, short = r.craft_cost - me.dust;
-  const s = sheet(`<div class="tilt">${cardHTML(c)}</div><p class="rar t${c.tier}">${esc(r.name)}</p><h2>Te falta la n.º ${c.number}</h2>${can ? `<p class="meta">${short > 0 ? `Tienes ${fmt(me.dust)} de polvo. Te faltan ${fmt(short)}.` : `Tienes ${fmt(me.dust)} de polvo.`}</p><button class="btn big" ${short > 0 ? "disabled" : ""}>${icon("dust")} Fabricar por ${fmt(r.craft_cost)}</button>` : ""}`, { cls: "detail" });
+  const s = sheet(`<div class="tilt">${cardHTML(c)}</div><p class="rar t${c.tier}">${esc(r.name)}</p><h2>Te falta la n.º ${c.number}</h2>${colNames.has(c.collection_id) ? `<p class="meta">${esc(colNames.get(c.collection_id))}</p>` : ""}${can ? `<p class="meta">${short > 0 ? `Tienes ${fmt(me.dust)} de polvo. Te faltan ${fmt(short)}.` : `Tienes ${fmt(me.dust)} de polvo.`}</p><button class="btn big" ${short > 0 ? "disabled" : ""}>${icon("dust")} Fabricar por ${fmt(r.craft_cost)}</button>` : ""}`, { cls: "detail" });
   const b = $(".btn", s);
   if (b) b.onclick = () => run(b, async () => {
     const card = await rpc("craft_card", { p_card: c.id });
