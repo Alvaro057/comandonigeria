@@ -4,7 +4,7 @@ import { FX } from "./fx.js";
 import { $, $$, esc, fmt, icon, cardHTML, packArt, loadPhotos, toast, run, sheet, ask, shareText } from "./ui.js";
 
 const W = 900, H = 1200;
-let tab = "fotos", state = "all", view = null, queue = [];   // view = colección abierta (null = todas)
+let tab = "fotos", state = "all", view = null, queue = [], sel = null;   // view = colección abierta (null = todas)
 const last = { tier: 1, col: null };
 
 export default async function panel(app, me, { refresh, route, head }) {
@@ -13,7 +13,7 @@ export default async function panel(app, me, { refresh, route, head }) {
   const load = async () => {
     [cols, cards] = await Promise.all([
       table(sb.from("collections").select("*").order("created_at", { ascending: false })),
-      table(sb.from("cards").select("*, who:profiles!cards_withdrawn_by_fkey(display_name)").order("number", { ascending: false }).limit(1000))]);
+      table(sb.from("cards").select("*").order("number", { ascending: false }).limit(1000))]);
     if (!cols.some((c) => c.id === view)) view = null;
     if (!cols.some((c) => c.id === last.col)) last.col = cols[0]?.id;
   };
@@ -35,19 +35,22 @@ export default async function panel(app, me, { refresh, route, head }) {
   function fotos(el) {
     const here = cards.filter((c) => !view || c.collection_id === view), n = (s) => here.filter((c) => s === "all" || c.status === s).length;
     if (view) last.col = view;
-    const drafts = here.filter((c) => c.status === "draft"), asked = here.filter((c) => c.status === "withdrawn" && c.withdrawn_by);
+    const drafts = here.filter((c) => c.status === "draft");
     const pub = here.filter((c) => c.status === "published"), none = me.rarities.filter((r) => !pub.some((c) => c.tier === r.tier));
     const list = here.filter((c) => state === "all" || c.status === state);
     el.innerHTML = `${cols.length > 1 || view ? `<label>Colección<select data-view><option value="">Todas las colecciones</option>${colOpts(view)}</select></label>` : ""}
       <label class="btn big up">${icon("plus")} <span>${view ? `Añadir fotos a ${esc(cols.find((c) => c.id === view).name)}` : "Subir fotos"}</span><input type="file" accept="image/*" multiple></label>
       <div id="queue"></div>
-      ${asked.length ? `<div class="alert">${icon("shield")} ${asked.map((c) => `«${esc(c.name)}» la retiró ${esc(c.who?.display_name || "alguien")}`).join(". ")}.</div>` : ""}
       ${pub.length && none.length ? `<p class="hint">Sin fotos publicadas: ${none.map((r) => esc(r.name.toLowerCase())).join(", ")}. Mientras tanto saldrá la rareza más cercana.</p>` : ""}
-      ${drafts.length ? `<button class="btn line" data-puball>${drafts.length === 1 ? "Publicar el borrador" : `Publicar los ${drafts.length} borradores`}</button>` : ""}
+      ${here.length > 1 ? `<button class="btn line" data-pick aria-pressed="${!!sel}">${sel ? "Dejar de seleccionar" : "Seleccionar varias"}</button>` : ""}
+      ${drafts.length && !sel ? `<button class="btn line" data-puball>${drafts.length === 1 ? "Publicar el borrador" : `Publicar los ${drafts.length} borradores`}</button>` : ""}
       <div class="chips" role="group" aria-label="Estado">${[["all", "Todas"], ["published", "Publicadas"], ["draft", "Borradores"], ["withdrawn", "Retiradas"]].map(([k, l]) => `<button data-s="${k}" aria-pressed="${state === k}">${l} ${n(k)}</button>`).join("")}</div>
-      <div class="grid">${list.map((c) => `<button class="cell ${c.status}" data-id="${c.id}">${cardHTML(c)}<span>${esc(c.name)}</span>${c.status === "published" ? "" : `<em>${c.status === "draft" ? "Borrador" : "Retirada"}</em>`}</button>`).join("")}</div>
+      <div class="grid">${list.map((c) => `<button class="cell ${c.status}" data-id="${c.id}" ${sel ? `aria-pressed="${sel.has(c.id)}"` : ""}>${cardHTML(c)}<span>${esc(c.name)}</span>${c.status === "published" ? "" : `<em>${c.status === "draft" ? "Borrador" : "Retirada"}</em>`}</button>`).join("")}</div>
       ${here.length ? "" : `<div class="empty"><h2>Sube la primera foto</h2><p>Elige una o varias. Luego les pones nombre, rareza y colección.</p></div>`}`;
+    if (sel) el.insertAdjacentHTML("beforeend", `<div class="dealbar selbar"><div class="row"><p></p><button class="link" data-all></button></div><div class="row"><button class="btn" data-do="pub">Publicar</button><button class="btn line" data-do="edit">Cambiar</button><button class="btn danger" data-do="del">Eliminar</button></div></div>`);
     loadPhotos(el);
+    $("[data-pick]", el)?.addEventListener("click", () => { sel = sel ? null : new Set(); fotos(el); });
+    if (sel) selection(el, list);
     $("input[type=file]", el).onchange = (e) => { addFiles([...e.target.files]); e.target.value = ""; };
     $("[data-view]", el)?.addEventListener("change", (e) => { view = e.target.value || null; fotos(el); });
     $("[data-puball]", el)?.addEventListener("click", async (e) => {
@@ -56,8 +59,50 @@ export default async function panel(app, me, { refresh, route, head }) {
       run(b, async () => { await table(sb.from("cards").update({ status: "published" }).in("id", drafts.map((c) => c.id))); await again(); toast(many ? `${drafts.length} cartas publicadas` : "Carta publicada"); });
     });
     $$("[data-s]", el).forEach((b) => (b.onclick = () => { state = b.dataset.s; fotos(el); }));
-    $$("[data-id]", el).forEach((b) => (b.onclick = () => edit(cards.find((c) => c.id === b.dataset.id))));
+    $$("[data-id]", el).forEach((b) => (b.onclick = () => {
+      if (!sel) return edit(cards.find((c) => c.id === b.dataset.id));
+      sel.has(b.dataset.id) ? sel.delete(b.dataset.id) : sel.add(b.dataset.id);
+      b.setAttribute("aria-pressed", sel.has(b.dataset.id)); el.bar();
+    }));
     paintQueue();
+  }
+
+  // Selección múltiple: publicar, cambiar o eliminar varias de golpe
+  function selection(el, list) {
+    for (const id of sel) if (!list.some((c) => c.id === id)) sel.delete(id);   // solo cuenta lo que se ve
+    const some = () => cards.filter((c) => sel.has(c.id)), count = (n) => (n === 1 ? "1 carta" : `${n} cartas`);
+    const upd = (v) => table(sb.from("cards").update(v).in("id", [...sel]));
+    const all = $("[data-all]", el), done = async (msg) => { sel = null; await again(); toast(msg); };
+    el.bar = () => {
+      $(".selbar p", el).textContent = sel.size ? `${count(sel.size)} ${sel.size === 1 ? "seleccionada" : "seleccionadas"}` : "Toca las que quieras";
+      all.textContent = sel.size === list.length ? "Ninguna" : "Todas";
+      $$("[data-do]", el).forEach((b) => (b.disabled = !sel.size));
+      if (sel.size) $('[data-do="pub"]', el).disabled = !some().some((c) => c.status !== "published");
+    };
+    all.onclick = () => { sel = new Set(sel.size === list.length ? [] : list.map((c) => c.id)); $$("[data-id]", el).forEach((b) => b.setAttribute("aria-pressed", sel.has(b.dataset.id))); el.bar(); };
+    $('[data-do="pub"]', el).onclick = async (e) => {
+      const go = some().filter((c) => c.status !== "published"), blank = go.filter((c) => c.name === "Sin nombre").length;
+      if (blank && !(await ask(`¿Publicar ${count(go.length)}?`, `Ojo: ${blank === 1 ? "hay 1" : `hay ${blank}`} sin nombre.`, "Publicar"))) return;
+      run(e.target, async () => { await table(sb.from("cards").update({ status: "published", withdrawn_by: null }).in("id", go.map((c) => c.id))); await done(`${count(go.length)} en los sobres`); });
+    };
+    $('[data-do="del"]', el).onclick = async (e) => {
+      if (!(await ask(`¿Eliminar ${count(sel.size)}?`, "Se borran para siempre, también de los álbumes de quien las tenga.", "Eliminar", true))) return;
+      run(e.target, async () => { const go = some(); await table(sb.from("cards").delete().in("id", go.map((c) => c.id))); await removeFiles(go.flatMap((c) => [c.photo_path, c.thumb_path])); await done(`${count(go.length)} menos`); });
+    };
+    $('[data-do="edit"]', el).onclick = () => {
+      const keep = `<option value="-" selected>Sin cambios</option>`;
+      const s = sheet(`<h2>Cambiar ${count(sel.size)}</h2><form><label>Rareza<select name="tier">${keep}${rarOpts()}</select></label><label>Efecto especial<select name="fx">${keep}${fxOpts()}</select></label><label>Colección<select name="col">${keep}${colOpts()}</select></label><label>Estado<select name="st">${keep}<option value="published">Publicada</option><option value="draft">Borrador</option><option value="withdrawn">Retirada</option></select></label><button class="btn big">Guardar cambios</button></form>`);
+      $("form", s).onsubmit = (e) => {
+        e.preventDefault(); const f = e.target, v = {};
+        if (f.tier.value !== "-") v.tier = +f.tier.value;
+        if (f.fx.value !== "-") v.effect = f.fx.value || null;
+        if (f.col.value !== "-") v.collection_id = f.col.value;
+        if (f.st.value !== "-") v.status = f.st.value;
+        if (!Object.keys(v).length) return toast("Elige qué quieres cambiar", true);
+        run($("form .btn", s), async () => { const n = sel.size; await upd(v); s.close(); await done(`${count(n)} ${n === 1 ? "cambiada" : "cambiadas"}`); });
+      };
+    };
+    el.bar();
   }
 
   async function addFiles(files) {
@@ -166,7 +211,6 @@ export default async function panel(app, me, { refresh, route, head }) {
 
   function edit(c) {
     const s = sheet(`<div class="tilt">${cardHTML(c, { full: true })}</div>
-      ${c.withdrawn_by ? `<p class="alert">${icon("shield")} La retiró ${esc(c.who?.display_name || "alguien")}. Háblalo antes de volver a publicarla.</p>` : ""}
       <form><label>Nombre<input name="nm" maxlength="40" value="${esc(c.name)}" required></label><label>Rareza<select name="tier">${rarOpts(c.tier)}</select></label><label>Efecto especial<select name="fx">${fxOpts(c.effect)}</select></label><label>Colección<select name="col">${colOpts(c.collection_id)}</select></label><button class="btn big">Guardar cambios</button></form>
       <div class="row">${c.status === "published" ? `<button class="btn line" data-st="withdrawn">Retirar</button>` : `<button class="btn line" data-st="published">Publicar</button>`}<button class="btn danger" data-del>Eliminar</button></div>`, { cls: "detail" });
     const upd = (v) => table(sb.from("cards").update(v).eq("id", c.id));

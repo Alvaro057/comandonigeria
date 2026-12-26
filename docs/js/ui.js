@@ -152,6 +152,16 @@ export const sound = {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur);
   },
+  sweep(from, to, dur, vol = 0.15, type = "sine", at = 0) {
+    const a = this.ctx(); if (!a) return;
+    const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + at;
+    o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * (to > from ? 0.85 : 0.04)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur);
+  },
+  boom(k = 1) { this.sweep(150, 32, 0.7 + k * 0.3, 0.3 + k * 0.12); this.noise(0.5 + k * 0.3, 900, 0.25); this.noise(0.3, 5000, 0.12); },
+  whoosh() { this.noise(0.2, 1400, 0.16); },
+  beat() { this.sweep(75, 40, 0.16, 0.45); this.sweep(65, 36, 0.18, 0.32, "sine", 0.17); },
   reveal(tier) {
     const notes = { 1: [392], 2: [392, 494], 3: [440, 554, 659], 4: [440, 554, 659, 880], 5: [262, 330, 392, 523, 659, 784, 1047], 6: [220, 262, 330, 440, 523, 659, 880, 1047], 7: [262, 330, 415, 523, 659, 831, 1047, 1319, 1661] }[tier];
     notes.forEach((n, i) => this.tone(n, i * 0.075, tier >= 5 ? 1.600 : 0.6, tier >= 5 ? 0.12 : 0.08));

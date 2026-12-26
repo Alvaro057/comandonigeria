@@ -60,7 +60,6 @@ function home() {
   const { lv, pct } = level(), k = packs()[0];
   app.innerHTML = `<header class="who"><a href="#/perfil" class="ava" aria-label="Tu perfil">${esc(me.display_name[0].toUpperCase())}</a><div class="nm"><b>${esc(me.display_name)}</b><span>Nivel ${lv}</span><div class="bar" role="progressbar" aria-label="Progreso de nivel" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div>${pills()}</header>
   ${logo("h1")}
-  ${me.role === "admin" && me.pending_withdrawals ? `<a class="alert" href="#/panel">${icon("shield")} ${me.pending_withdrawals === 1 ? "Alguien ha retirado una foto" : `Se han retirado ${me.pending_withdrawals} fotos`}. Revísalo</a>` : ""}
   ${me.trades_in || me.trades_news ? `<a class="alert good" href="#/intercambiar">${icon("swap")} ${me.trades_in ? (me.trades_in === 1 ? "Te han propuesto un intercambio" : `Te han propuesto ${me.trades_in} intercambios`) : "Han respondido a tu intercambio"}</a>` : ""}
   ${`<a class="banner" href="#/sobre"><div><h2>${esc(k.name)}</h2><p>${k.cards} ${k.cards == 1 ? "carta" : "cartas"}</p><span class="btn line">${packsLeft() ? "Abrir sobre" : "Ver sobre"}</span></div><div class="pk">${packArt(k.cover, k.name)}</div></a>`}
   <div class="tiles"><a href="#/sobre" class="hot">${icon("pack")}Sobres</a><a href="#/coleccion">${icon("cards")}Colección</a><a href="#/intercambiar">${icon("swap")}Cambiar${me.trades_in ? `<em>${me.trades_in}</em>` : ""}</a><button data-code>${icon("ticket")}Código</button></div>
@@ -128,7 +127,7 @@ async function albumScreen() {
 }
 
 function detail(c) {
-  const s = sheet(`<div class="tilt">${cardHTML(c, { full: true })}</div>${label(c, rar(c.tier).name)}<h2>${esc(c.name)}</h2><p class="meta">N.º ${c.number}. ${c.copies === 1 ? "Tienes una" : `Tienes ${c.copies}`}</p>${c.copies > 1 ? `<div class="row"><a class="btn line" href="#/intercambiar/nuevo">Cambiar</a><button class="btn line" data-r>${icon("dust")} ${c.copies === 2 ? "Repetida" : "Repetidas"} por ${fmt(spare([c]))}</button></div>` : ""}<button class="link" data-w>No quiero salir en esta foto</button>`, { cls: "detail" });
+  const s = sheet(`<div class="tilt">${cardHTML(c, { full: true })}</div>${label(c, rar(c.tier).name)}<h2>${esc(c.name)}</h2><p class="meta">N.º ${c.number}. ${c.copies === 1 ? "Tienes una" : `Tienes ${c.copies}`}</p>${c.copies > 1 ? `<div class="row"><a class="btn line" href="#/intercambiar/nuevo">Cambiar</a><button class="btn line" data-r>${icon("dust")} ${c.copies === 2 ? "Repetida" : "Repetidas"} por ${fmt(spare([c]))}</button></div>` : ""}`, { cls: "detail" });
   const t = $(".tilt", s), card = $(".card", t);
   if (!calm()) {
     t.onpointermove = (e) => {
@@ -138,10 +137,6 @@ function detail(c) {
     t.onpointerleave = t.onpointerup = () => (card.style.transform = "");
   }
   $("[data-r]", s)?.addEventListener("click", (e) => run(e.currentTarget, async () => { const g = await rpc("recycle", { p_card: c.id }); await refresh(); s.close(); toast(`+${fmt(g)} de polvo`); route(); }));
-  $("[data-w]", s).onclick = async (e) => {
-    if (!(await ask("¿Retirar esta foto?", "Desaparecerá ya de los sobres y de todos los álbumes. El administrador verá que lo has pedido tú.", "Retirar foto", true))) return;
-    run(e.target, async () => { await rpc("withdraw_card", { p_card: c.id }); s.close(); toast("Foto retirada"); route(); });
-  };
 }
 
 function craftSheet(c) {
