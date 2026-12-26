@@ -173,7 +173,7 @@ export default async function panel(app, me, { refresh, route, head }) {
     };
     $('[data-do="del"]', el).onclick = async (e) => {
       if (!(await ask(`¿Eliminar ${count(sel.size)}?`, "Se borran para siempre, también de los álbumes de quien las tenga.", "Eliminar", true))) return;
-      run(e.target, async () => { const go = some(); await table(sb.from("cards").delete().in("id", go.map((c) => c.id))); await removeFiles(go.flatMap((c) => [c.photo_path, c.thumb_path])); await done(`${count(go.length)} menos`); });
+      run(e.target, async () => { const go = some(); await table(sb.from("cards").delete().in("id", go.map((c) => c.id))); await removeFiles(go.flatMap((c) => [c.photo_path, c.thumb_path, c.source_path].filter(Boolean))); await done(`${count(go.length)} menos`); });
     };
     $('[data-do="edit"]', el).onclick = () => {
       const keep = `<option value="-" selected>Sin cambios</option>`;
@@ -284,11 +284,11 @@ export default async function panel(app, me, { refresh, route, head }) {
       let done = 0;
       try {
         while (queue.length) {
-          const q = queue[0], id = crypto.randomUUID(), photo_path = `cartas/${id}.jpg`, thumb_path = `cartas/${id}_m.jpg`;
+          const q = queue[0], id = crypto.randomUUID(), photo_path = `cartas/${id}.jpg`, thumb_path = `cartas/${id}_m.jpg`, source_path = `cartas/${id}_o.jpg`;
           btn.textContent = `Subiendo ${done + 1} de ${done + queue.length}`;
-          await Promise.all([upload(photo_path, await blob(q, W, H, 0.86)), upload(thumb_path, await blob(q, 360, 480, 0.8))]);
-          try { await table(sb.from("cards").insert({ collection_id: q.col, tier: q.tier, effect: q.fx || null, name: q.name.trim(), photo_path, thumb_path, status })); }
-          catch (e) { await removeFiles([photo_path, thumb_path]).catch(() => {}); throw e; }
+          await Promise.all([upload(photo_path, await blob(q, W, H, 0.86)), upload(thumb_path, await blob(q, 360, 480, 0.8)), upload(source_path, await new Promise((ok, no) => q.src.toBlob((b) => (b ? ok(b) : no(new Error("blob"))), "image/jpeg", 0.86)))]);
+          try { await table(sb.from("cards").insert({ collection_id: q.col, tier: q.tier, effect: q.fx || null, name: q.name.trim(), photo_path, thumb_path, source_path, status })); }
+          catch (e) { await removeFiles([photo_path, thumb_path, source_path]).catch(() => {}); throw e; }
           if (q.sug) { const p = await rpc("resolve_suggestion", { p_id: q.sug, p_accept: true }); if (p) await removeFiles([p]).catch(() => {}); }
           queue.shift(); done++;
         }
@@ -299,14 +299,15 @@ export default async function panel(app, me, { refresh, route, head }) {
 
   function edit(c) {
     const s = sheet(`<div class="tilt">${cardHTML(c, { full: true })}</div>
-      <form><label>Nombre<input name="nm" maxlength="40" value="${esc(c.name)}" required></label><label>Rareza<select name="tier">${rarOpts(c.tier)}</select></label><label>Efecto especial<select name="fx">${fxOpts(c.effect)}</select></label><label>Colección<select name="col">${colOpts(c.collection_id)}</select></label><button class="btn big">Guardar cambios</button></form>
+      <form><label>Nombre<input name="nm" maxlength="40" value="${esc(c.name)}" required></label><label>Rareza<select name="tier">${rarOpts(c.tier)}</select></label><label>Efecto especial<select name="fx">${fxOpts(c.effect)}</select></label><label>Colección<select name="col">${colOpts(c.collection_id)}</select></label><button class="btn big">Guardar cambios</button></form><button class="btn line" data-frame>Encuadrar foto</button>
       <div class="row">${c.status === "published" ? `<button class="btn line" data-st="withdrawn">Retirar</button>` : `<button class="btn line" data-st="published">Publicar</button>`}<button class="btn danger" data-del>Eliminar</button></div>`, { cls: "detail" });
     const upd = (v) => table(sb.from("cards").update(v).eq("id", c.id));
     $("form", s).onsubmit = (e) => { e.preventDefault(); const f = e.target; run($("form .btn", s), async () => { await upd({ name: f.nm.value.trim(), tier: +f.tier.value, effect: f.fx.value || null, collection_id: f.col.value }); s.close(); toast("Cambios guardados"); await again(); }); };
+    $("[data-frame]", s).onclick = async (e) => { const b = e.target; run(b, async () => { const m = await import("./crop.js"); s.close(); await m.frame(c, again); }); };
     $("[data-st]", s).onclick = (e) => run(e.target, async () => { const st = e.target.dataset.st; await upd({ status: st, withdrawn_by: null }); s.close(); toast(st === "published" ? "Publicada" : "Retirada de sobres y álbumes"); await again(); });
     $("[data-del]", s).onclick = async (e) => {
       if (!(await ask("¿Eliminar esta foto?", "Se borra para siempre, también de los álbumes de quien la tenga.", "Eliminar", true))) return;
-      run(e.target, async () => { await removeFiles([c.photo_path, c.thumb_path]); await table(sb.from("cards").delete().eq("id", c.id)); s.close(); toast("Foto eliminada"); await again(); });
+      run(e.target, async () => { await removeFiles([c.photo_path, c.thumb_path, c.source_path].filter(Boolean)); await table(sb.from("cards").delete().eq("id", c.id)); s.close(); toast("Foto eliminada"); await again(); });
     };
   }
 
@@ -334,7 +335,7 @@ export default async function panel(app, me, { refresh, route, head }) {
       <form class="inline"><label>Colección nueva<input name="nm" maxlength="40" required autocomplete="off"></label><button class="btn">Crear</button></form>
       ${cols.filter((k) => k.secret).map((k) => { const n = cards.filter((c) => c.collection_id === k.id && c.status === "published").length; return `<div class="colrow bondrow" data-secret><div class="pk">${k.cover_path ? packArt(k.cover_path, k.name) : bondCover(k.name)}</div><div><h3>${esc(k.name)}</h3><p>${n ? `${n} ${n === 1 ? "carta" : "cartas"} de Lealtad` : "Todavía sin cartas"}</p><p class="ev">Secreta: solo la ve quien tiene alguna de sus cartas.</p><div class="acts"><label class="link">Nueva quedada<input type="file" accept="image/*" data-meet></label><button class="link" data-see>Ver cartas</button><label class="link">Marco de las cartas<input type="file" accept="image/*" data-frame></label><label class="link">Tapa del álbum<input type="file" accept="image/*" data-tapa></label></div></div></div>`; }).join("")}
       ${cols.filter((k) => !k.secret).map((k) => `<div class="colrow" data-k="${k.id}"><div class="pk">${packArt(k.base ? me2.general_cover : k.cover_path, k.name, colHue.get(k.id) ?? null)}</div><div><h3>${esc(k.name)}</h3><p>${cards.filter((c) => c.collection_id === k.id && c.status === "published").length} publicadas${k.active ? "" : ", oculta"}</p>${k.base ? `<p class="ev">Solo salen en el sobre Comando. Para las fotos que no sepas dónde meter.</p>` : ""}${k.active && !k.base && !k.ends_at && has(k) < MIN ? `<p class="ev">Sin sobre propio todavía: ${MIN - has(k) === 1 ? "le falta 1 carta" : `le faltan ${MIN - has(k)} cartas`}. Mientras, salen en el sobre Comando.</p>` : ""}${!k.ends_at && now.has(k.id) ? `<p class="ev">Disponible ahora${conf.rotates_at && now.has(k.id) && turns > 1 ? `, hasta el ${when(conf.rotates_at)}` : ""}</p>` : ""}${k.ends_at ? `<p class="ev">Evento: ${when(k.starts_at)} a ${when(k.ends_at)}</p>` : ""}
-        <div class="acts"><label class="link">Añadir fotos<input type="file" accept="image/*" multiple data-add></label><button class="link" data-a="see">Ver fotos</button><button class="link" data-a="name">Cambiar nombre</button>${k.base ? "" : `<label class="link">Diseño del sobre<input type="file" accept="image/*"></label>`}${!k.ends_at && turns > 1 && !now.has(k.id) && live(k) ? `<button class="link" data-a="now">Poner ahora</button>` : ""}${k.base ? "" : `<button class="link" data-a="event">Evento</button><button class="link" data-a="hide">${k.active ? "Ocultar" : "Mostrar"}</button>`}${k.base || cards.some((c) => c.collection_id === k.id) ? "" : `<button class="link" data-a="del">Eliminar</button>`}</div></div></div>`).join("")}
+        <div class="acts"><label class="link">Añadir fotos<input type="file" accept="image/*" multiple data-add></label><button class="link" data-a="see">Ver fotos</button><button class="link" data-a="name">Cambiar nombre</button>${k.base ? "" : `<label class="link">Diseño del sobre<input type="file" accept="image/*"></label>${k.cover_path ? `<button class="link" data-a="clean">Quitar fondo</button>` : ""}`}${!k.ends_at && turns > 1 && !now.has(k.id) && live(k) ? `<button class="link" data-a="now">Poner ahora</button>` : ""}${k.base ? "" : `<button class="link" data-a="event">Evento</button><button class="link" data-a="hide">${k.active ? "Ocultar" : "Mostrar"}</button>`}${k.base || cards.some((c) => c.collection_id === k.id) ? "" : `<button class="link" data-a="del">Eliminar</button>`}</div></div></div>`).join("")}
       <p class="hint">El diseño del sobre queda mejor en vertical (2:3) y con fondo transparente. Una colección tiene su propio sobre cuando llega a 8 cartas publicadas. Al ocultar una colección, sus cartas dejan de verse en sobres y álbumes.</p>
       <button class="btn line" data-zip>Descargar copia de todo</button><p class="hint">Un ZIP con todas las fotos, los diseños de sobre y los datos. Guárdalo en un sitio privado.</p>`;
     $("[data-days]", el).onchange = (e) => run(null, async () => { const d = +e.target.value; await setConf({ rotation_days: d, rotates_at: new Date(Date.now() + d * 864e5).toISOString() }); toast("Rotación cambiada"); });
@@ -366,6 +367,11 @@ export default async function panel(app, me, { refresh, route, head }) {
       if (!k.base) $('[data-a="hide"]', d).onclick = (e) => run(e.target, () => upd({ active: !k.active }));
       $('[data-a="del"]', d)?.addEventListener("click", (e) => run(e.target, async () => { await table(sb.from("collections").delete().eq("id", k.id)); if (k.cover_path) await removeFiles([k.cover_path]); await again(); }));
       const open = () => { view = k.id; state = "all"; tab = "fotos"; paint(); scrollTo(0, 0); };
+      $('[data-a="clean"]', d)?.addEventListener("click", (e) => run(e.target, async () => {
+        const { data, error } = await sb.storage.from("fotos").download(k.cover_path); if (error) throw new Error("No se ha podido abrir el diseño.");
+        const b = await (await import("./cover.js")).clean(data); if (b === data) return toast("Este diseño no tiene un fondo liso que quitar");
+        const path = `sobres/${crypto.randomUUID()}`; await upload(path, b); await upd({ cover_path: path }); await removeFiles([k.cover_path]).catch(() => {}); toast("Fondo quitado");
+      }));
       $('[data-a="see"]', d).onclick = open;
       $("[data-add]", d).onchange = (e) => { const f = [...e.target.files]; if (f.length) { open(); addFiles(f); } };
       if (!k.base) $("input[type=file]:not([data-add])", d).onchange = (e) => e.target.files[0] && run(null, () => changeCover(e.target.files[0], k.cover_path, (p) => upd({ cover_path: p }), k.name));
