@@ -13,8 +13,8 @@ export const rar = (t) => me.rarities.find((r) => r.tier === t);
 export const refresh = async () => { me = await rpc("my_state"); me.collections.forEach((k) => colNames.set(k.id, k.name)); return me; };
 const level = () => { const n = me.packs_opened; return { lv: 1 + Math.floor(n / 5), pct: (n % 5) * 20 }; };
 const generalLeft = () => (me.free_ready ? 1 : 0) + me.bonus_packs, packsLeft = () => generalLeft() + me.special_packs;
-const timeLeft = () => {
-  const s = Math.max(0, (new Date(me.reset_at) - Date.now()) / 1000);
+const timeLeft = (to = me.reset_at) => {
+  const s = Math.max(0, (new Date(to) - Date.now()) / 1000);
   return `${Math.floor(s / 3600)} h ${String(Math.floor((s % 3600) / 60)).padStart(2, "0")} min`;
 };
 // El general lleva cartas de todo; de los de colección hay uno cada vez, que va rotando, más los eventos en marcha
@@ -110,7 +110,7 @@ function home() {
   app.innerHTML = `<header class="who"><a href="#/perfil" class="ava md" aria-label="Tu perfil">${esc(me.display_name[0].toUpperCase())}</a><div class="nm"><b>${esc(me.display_name)}</b><span>Nivel ${lv}</span><div class="bar" role="progressbar" aria-label="Progreso de nivel" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div>${pills()}</header>
   <h1 class="brand" aria-label="Comando Nigeria TCG">${crown()}<span>COMANDO <b>NIGERIA</b></span></h1>
   ${notes ? `<div class="notes">${notes}</div>` : ""}
-  <a class="banner" href="#/sobre"><div><h2>${me.free_ready ? "Tu sobre gratis" : n ? "Sigue abriendo" : "Vuelve en un rato"}</h2><p>${me.free_ready ? "Ya puedes abrir otro" : n ? `Te ${n === 1 ? "queda 1 sobre" : `quedan ${n} sobres`}` : `Otro gratis en <span data-time>${timeLeft()}</span>`}</p><span class="btn ${n ? "" : "line"}">${n ? "Abrir" : "Conseguir más"}</span></div><div class="pk">${packArt(k.cover, k.name)}</div></a>
+  <a class="banner" href="#/sobre"><div><h2>${me.free_ready ? "Tu sobre gratis" : n ? "Sigue abriendo" : `Sobre gratis en <span data-time>${timeLeft()}</span>`}</h2><p>${me.free_ready ? "Ya puedes abrir otro" : n ? `Te ${n === 1 ? "queda 1 sobre" : `quedan ${n} sobres`}` : "Tienes uno cada 5 horas"}</p><span class="btn ${n ? "" : "line"}">${n ? "Abrir" : "Conseguir más"}</span></div><div class="pk">${packArt(k.cover, k.name)}</div></a>
   ${packs().slice(1).map((p) => `<a class="colcard" href="#/sobre" data-ev="${p.id}"><div class="pk">${packArt(p.cover, p.name, p.hue)}</div><div class="gc-txt"><span>${p.event ? "Sobre de evento" : "Sobre de colección"}</span><h2>${esc(p.name)}</h2>${p.ends ? `<em class="ends">${ends(p)}</em>` : `<p>${p.cards} cartas</p>`}</div>${icon("next")}</a>`).join("")}
   <a class="gamecard wait" href="#/juegos" aria-label="Juego de hoy"></a>
   ${dailyCard()}
@@ -150,7 +150,7 @@ function codeSheet() {
 function packScreen(from = 0) {
   const all = packs().filter((p, i, a) => p.cards || a.every((x) => !x.cards)), k = all.find((p) => p.id === picked) || all[0], at = all.indexOf(k);
   if (!k.cards) {
-    app.innerHTML = `${head("Abrir sobre")}<div class="empty">${crown()}<h2>Aún no hay cartas</h2><p>${me.role === "admin" ? "Sube y publica las primeras fotos para que se puedan abrir sobres." : "El administrador todavía no ha publicado fotos. Tu sobre de hoy sigue esperándote."}</p>${me.role === "admin" ? `<a class="btn" href="#/panel">Subir fotos</a>` : ""}</div>`;
+    app.innerHTML = `${head("Abrir sobre")}<div class="empty">${crown()}<h2>Aún no hay cartas</h2><p>${me.role === "admin" ? "Sube y publica las primeras fotos para que se puedan abrir sobres." : "El administrador todavía no ha publicado fotos. Tu sobre gratis sigue esperándote."}</p>${me.role === "admin" ? `<a class="btn" href="#/panel">Subir fotos</a>` : ""}</div>`;
     return;
   }
   const n = k.ready, free = k.free, left = me.pity_max - me.pity;
@@ -158,8 +158,8 @@ function packScreen(from = 0) {
   app.innerHTML = `${head("Abrir sobre")}
     <div class="packname"><h2 tabindex="-1">${esc(k.name)}</h2>${k.ends ? `<em class="ends">${ends(k)}</em>` : ""}<p>${k.id ? "5 cartas, todas de esta colección" : "3 cartas de cualquier colección"}</p></div>
     <div class="shelf">${[-1, 1].map((d) => { const o = all[at + d]; return o ? `<button class="peek ${d < 0 ? "l" : "r"}" data-go="${d}" aria-label="Ver ${esc(o.name)}">${packArt(o.cover, o.name, o.hue)}${icon("next")}</button>` : ""; }).join("")}<div class="packhost"></div></div>
-    <p class="tip">${n ? "Desliza de izquierda a derecha para rasgarlo" : k.id ? "Se compran con coronas, de las misiones y la recompensa diaria" : `Otro gratis en <span data-time>${timeLeft()}</span>`}</p>
-    <button class="btn big" data-open ${n ? "" : "disabled"}>${icon("pack")} ${free ? "Abrir gratis" : n ? `Abrir sobre (te ${k.left === 1 ? "queda 1" : `quedan ${k.left}`})` : "No te quedan sobres"}</button>
+    <p class="tip">${n ? "Desliza de izquierda a derecha para rasgarlo" : k.id ? "Se compran con coronas, de las misiones y la recompensa diaria" : "Tienes un sobre gratis cada 5 horas"}</p>
+    <button class="btn big" data-open ${n ? "" : "disabled"}>${icon("pack")} ${free ? "Abrir gratis" : n ? `Abrir sobre (te ${k.left === 1 ? "queda 1" : `quedan ${k.left}`})` : k.id ? "No te quedan sobres" : `<span>Gratis en <span data-time>${timeLeft()}</span></span>`}</button>
     <div class="row"><button class="btn line" data-buy>${icon(k.id ? "crown2" : "dust", k.id ? "coin" : "gem")} Comprar (${fmt(k.id ? me.special_price : me.pack_price)})</button><button class="btn line" data-code>${icon("ticket")} Tengo un código</button></div>
     ${n && !k.id ? `<p class="hint mid">${free ? "Tienes uno gratis cada 5 horas" : `Otro gratis en <span data-time>${timeLeft()}</span>`}</p>` : ""}
     ${k.id ? `<section class="inside" hidden></section>` : ""}
@@ -167,7 +167,7 @@ function packScreen(from = 0) {
   tint(app, k);
   $$(".peek").forEach((b) => { tint(b, all[at + +b.dataset.go]); b.onclick = () => { picked = all[at + +b.dataset.go].id; packScreen(+b.dataset.go); $(".packname h2").focus({ preventScroll: true }); }; });
   loadPhotos($(".shelf"));
-  const pack = mountPack($(".packhost"), k, { ready: n, rarities: me.rarities, onOpened: async () => { await run(null, refresh); route(); } });
+  const pack = mountPack($(".packhost"), { ...k, wait: () => timeLeft() }, { ready: n, rarities: me.rarities, onOpened: async () => { await run(null, refresh); route(); } });
   if (from && !matchMedia("(prefers-reduced-motion: reduce)").matches) $(".packhost").animate([{ transform: `translateX(${from * 62}%) scale(.62)`, opacity: 0.4 }, { transform: "none", opacity: 1 }], { duration: 380, easing: "cubic-bezier(.2,.8,.3,1)" });
   if (k.id) inside($(".inside"), k).catch(() => {});
   $("[data-open]").onclick = () => pack.open();
@@ -304,7 +304,7 @@ export async function route() {
   }
   loadPhotos(app);
   ticking = setInterval(() => {
-    $$("[data-time], [data-left]").forEach((x) => (x.textContent = timeLeft()));
+    $$("[data-time]").forEach((x) => (x.textContent = timeLeft())); $$("[data-left]").forEach((x) => (x.textContent = timeLeft(x.dataset.left)));
     if (me && !me.free_ready && new Date(me.reset_at) < Date.now() && !$("#overlay").children.length) boot();
   }, 20000);
 }

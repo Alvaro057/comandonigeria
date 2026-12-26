@@ -95,7 +95,7 @@ export function mountPack(host, col, { ready, onOpened, rarities }) {
 
   async function open() {
     if (busy) return;
-    if (!ready) return toast(col.id ? "No te quedan sobres de colección. Se compran con coronas." : "No te quedan sobres. Tienes uno gratis cada 5 horas.", true);
+    if (!ready) return toast(col.id ? "No te quedan sobres de colección. Se compran con coronas." : `Tu próximo sobre gratis estará listo en ${col.wait()}.`, true);
     busy = true; el.classList.add("opening"); el.style.transform = "";
     rasp?.stop(); rasp = null; if (p < 0.9) sound.rip(p); buzz([12, 30, 12, 30, 20]);
     const request = rpc("open_pack", { p_collection: col.id }).then(async (r) => {
