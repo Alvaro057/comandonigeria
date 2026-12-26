@@ -5,6 +5,7 @@ import { GAMES } from "./games.js";
 import { $, $$, esc, fmt, icon, crown, cardHTML, colNames, colHue, ava, label, packArt, loadPhotos, toast, run, sheet, ask } from "./ui.js";
 import { tilt } from "./tilt.js";
 import { lines } from "./story.js";
+import { editor, frameOf, framed, thumb as mini, thumbs } from "./crop.js";
 
 const EMOJI = ["🔥", "😂", "😮", "💀", "❤️"];
 const ago = (d) => {
@@ -94,7 +95,7 @@ export async function suggest(app, me, { head, route }) {
   app.innerHTML = `${top}<div class="load"></div>`;
   const [mine, ideas] = await Promise.all(["suggestions", "ideas"].map((t) => table(sb.from(t).select("*").eq("user_id", me.id).order("created_at", { ascending: false }).limit(40))));
   const st = { pending: "Pendiente", accepted: "Aceptada", rejected: "Descartada" };
-  const own = (s) => ideas.some((k) => k.id === s.idea_id), thumb = (s) => (s.status === "pending" ? `<div><img alt="" data-photo="${esc(s.photo_path)}"></div>` : `<div class="${s.status}">${icon(s.status === "accepted" ? "check" : "close")}</div>`);
+  const own = (s) => ideas.some((k) => k.id === s.idea_id), thumb = (s) => (s.status === "pending" ? `<button data-fix="${s.id}" aria-label="Encuadrar esta foto">${mini(s)}</button>` : `<div class="${s.status}">${icon(s.status === "accepted" ? "check" : "close")}</div>`);
   let mode = "fotos", pics = [], col = "", cover = null;   // cover = portada elegida para la colección nueva
   const sendCover = async (idea, blob) => { const path = `propuestas/${me.id}/${crypto.randomUUID()}.webp`; await upload(path, blob); const old = await rpc("propose_cover", { p_idea: idea, p_path: path }); if (old) await removeFiles([old]).catch(() => {}); };
   const covered = (k) => me.collections.find((c) => c.id === k.collection_id)?.cover_path;
@@ -102,14 +103,26 @@ export async function suggest(app, me, { head, route }) {
     app.innerHTML = `${top}<div class="seg two" role="group">${[["fotos", "Fotos"], ["col", "Colección nueva"]].map(([k, l]) => `<button data-m="${k}" ${k === mode ? 'aria-current="page"' : ""}>${l}</button>`).join("")}</div>
       <p class="lead">${mode === "fotos" ? "Cada foto que se apruebe será una carta, y tú ganas un sobre de colección por cada una, con un tope al día." : "Propón una colección entera. Si se aprueba, ganas 3 sobres de colección, y otro más por cada foto que acabe en carta, con un tope al día."}</p>
       <form class="stack">${mode === "col" ? `<label>Nombre de la colección<input name="idea" minlength="2" maxlength="40" autocomplete="off" required placeholder="Por ejemplo: Viaje a Lisboa"></label>` : ""}
-        <div class="picks">${pics.map((p, i) => `<div><img alt="Foto ${i + 1}" src="${p.url}"><button type="button" data-x="${i}" aria-label="Quitar foto ${i + 1}">${icon("close")}</button></div>`).join("")}<label class="drop mini"><span>${icon("plus")}${pics.length ? "Más" : mode === "col" ? "Añadir fotos" : "Elegir fotos"}</span><input type="file" accept="image/*" multiple></label></div>
+        <div class="picks">${pics.map((p, i) => `<div><button type="button" class="pf1" data-crop="${i}" aria-label="Encuadrar foto ${i + 1}"><img alt="Foto ${i + 1}" src="${p.shown || p.url}"></button><button type="button" data-x="${i}" aria-label="Quitar foto ${i + 1}">${icon("close")}</button></div>`).join("")}<label class="drop mini"><span>${icon("plus")}${pics.length ? "Más" : mode === "col" ? "Añadir fotos" : "Elegir fotos"}</span><input type="file" accept="image/*" multiple></label></div>${pics.length ? `<button type="button" class="btn line" data-crop="0">${icon("camera")} Encuadrar ${pics.length === 1 ? "la foto" : "las fotos"}</button><p class="hint">Así saldrá en la carta. Toca una foto para colocarla; si no, la coloca el administrador.</p>` : ""}
         ${mode === "col" ? `<div class="covpick">${cover ? `<img alt="Portada elegida" src="${cover.url}">` : ""}<label class="btn line">${icon("camera")} ${cover ? "Cambiar portada" : "Añadir portada"}<input type="file" accept="image/*" data-cov></label><p class="hint">Opcional. Vale cualquier foto: le damos forma de sobre. También puedes ponerla más tarde.</p></div>` : ""}
         ${mode === "fotos" ? `<label>¿Para qué colección?<select name="col"><option value="">La que tú veas</option>${me.collections.filter((c) => !c.secret && !c.wheel).map((c) => `<option value="${c.id}" ${c.id === col ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>${pics.length === 1 ? `<label>Nombre para la carta<input name="nm" maxlength="40" autocomplete="off" placeholder="Opcional"></label>` : ""}` : ""}
         <label>${mode === "col" ? "¿De qué va?" : "¿Qué está pasando?"}<input name="note" maxlength="300" autocomplete="off" placeholder="Opcional"></label>
         <button class="btn big">${mode === "col" ? "Proponer colección" : pics.length > 1 ? `Enviar ${pics.length} fotos` : "Enviar propuesta"}</button></form>
       ${ideas.length ? `<h2>Tus colecciones</h2>${ideas.map((k) => { const pics = mine.filter((s) => s.idea_id === k.id); return `<article class="idea"><h3>${esc(k.name)}</h3><p>${st[k.status]}${k.note ? `. ${esc(k.note)}` : ""}</p>${k.cover_path || covered(k) ? `<div class="covrow"><img alt="Portada" data-photo="${esc(k.cover_path || covered(k))}"><p>${k.cover_path ? "Portada enviada, pendiente de aprobar" : "Portada puesta"}</p></div>` : ""}${pics.length ? `<div class="ipics">${pics.map(thumb).join("")}</div>` : ""}${k.status === "rejected" || (k.status === "accepted" && !k.collection_id) ? "" : `<label class="link">${k.cover_path || covered(k) ? "Proponer otra portada" : "Añadir portada"}<input type="file" accept="image/*" data-later="${k.id}"></label>`}</article>`; }).join("")}` : ""}
-      ${mine.some((s) => !own(s)) ? `<h2>Tus fotos</h2><div class="sent">${mine.filter((s) => !own(s)).map((s) => `<figure>${s.status === "pending" ? `<img alt="" data-photo="${esc(s.photo_path)}">` : `<i class="${s.status}">${icon(s.status === "accepted" ? "check" : "close")}</i>`}<figcaption>${st[s.status]}</figcaption></figure>`).join("")}</div>` : ""}`;
-    const f = $("form"); loadPhotos(app);
+      ${mine.some((s) => !own(s)) ? `<h2>Tus fotos</h2><div class="sent">${mine.filter((s) => !own(s)).map((s) => `<figure>${s.status === "pending" ? `<button data-fix="${s.id}" aria-label="Encuadrar esta foto">${mini(s)}</button>` : `<i class="${s.status}">${icon(s.status === "accepted" ? "check" : "close")}</i>`}<figcaption>${st[s.status]}</figcaption></figure>`).join("")}</div>${mine.some((s) => !own(s) && s.status === "pending") ? `<p class="hint">Toca una pendiente para cambiar su encuadre.</p>` : ""}` : ""}`;
+    const f = $("form"); loadPhotos(app); thumbs(app);
+    const crop = (i) => {   // una detrás de otra; con la X se deja
+      const p = pics[i]; if (!p) return; const more = i < pics.length - 1;
+      createImageBitmap(p.blob).then((bmp) => editor(bmp, { frame: p.frame, say: more ? "Guardar y seguir" : "Guardar encuadre" }, async (q, s) => {
+        p.frame = frameOf(q); if (p.shown) URL.revokeObjectURL(p.shown); const c = document.createElement("canvas"); c.width = 300; c.height = 400; framed(bmp, p.frame, c); p.shown = URL.createObjectURL(await new Promise((r) => c.toBlob(r, "image/jpeg", 0.85)));
+        s.close(); paint(); if (more) crop(i + 1);
+      })).catch(() => toast("Esa foto no se ha podido abrir.", true));
+    };
+    $$("[data-crop]").forEach((b) => (b.onclick = () => crop(+b.dataset.crop)));
+    $$("[data-fix]").forEach((b) => (b.onclick = () => run(null, async () => {
+      const g = mine.find((s) => s.id === b.dataset.fix), { data } = await sb.storage.from("fotos").download(g.photo_path); if (!data) return toast("Esa foto ya no está disponible", true);
+      editor(await createImageBitmap(data), { name: g.name, frame: g.frame }, async (q, s) => { const fr = frameOf(q); if (!(await rpc("frame_photos", { p_frames: { [g.photo_path]: fr } }))) { s.close(); toast("Esa ya la han revisado", true); return route(); } g.frame = fr; s.close(); paint(); toast("Encuadre guardado"); });
+    })));
     if (keep.note) f.note.value = keep.note; if (keep.idea && f.idea) f.idea.value = keep.idea;
     f.oninput = () => { keep.note = f.note.value; if (f.idea) keep.idea = f.idea.value; if (f.col) col = f.col.value; };
     $$("[data-m]").forEach((b) => (b.onclick = () => { mode = b.dataset.m; paint(); }));
@@ -137,6 +150,7 @@ export async function suggest(app, me, { head, route }) {
         try {
           for (const p of pics) { b.textContent = `Subiendo ${paths.length + 1} de ${pics.length}`; const path = `propuestas/${me.id}/${crypto.randomUUID()}.jpg`; await upload(path, p.blob); paths.push(path); }
           await rpc("suggest_photos", { p_paths: paths, p_name: f.nm?.value || "", p_note: f.note.value, p_collection: f.col?.value || null, p_idea: f.idea?.value || null });
+          const fr = Object.fromEntries(pics.map((p, i) => [paths[i], p.frame]).filter(([, x]) => x)); if (Object.keys(fr).length) await rpc("frame_photos", { p_frames: fr });
           if (mode === "col" && cover) { b.textContent = "Subiendo portada"; const mineNow = await table(sb.from("ideas").select("id").eq("user_id", me.id).eq("status", "pending").order("created_at", { ascending: false }).limit(1)); if (mineNow[0]) await sendCover(mineNow[0].id, cover.blob); }
         } finally { b.textContent = say; }
         toast(mode === "col" ? "Colección propuesta" : paths.length === 1 ? "Propuesta enviada" : `${paths.length} fotos enviadas`); route();
