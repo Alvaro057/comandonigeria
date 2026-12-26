@@ -13,31 +13,40 @@ const R = Math.random;
 // ── Partículas a pantalla completa ──
 function sparks(canvas) {
   const dpr = Math.min(2, devicePixelRatio), g = canvas.getContext("2d");
-  let W, H, parts = [], rings = [], rain = null, on = false;
+  let W, H, parts = [], rings = [], rain = null, on = false, last = 0, owed = 0;
   const size = () => { W = canvas.width = innerWidth * dpr; H = canvas.height = innerHeight * dpr; };
   size();
   const pick = (c) => (Array.isArray(c) ? c[(R() * c.length) | 0] : R() > 0.28 ? c : "#fff");
-  function tick() {
-    if (!canvas.isConnected) return;
-    g.clearRect(0, 0, W, H);
+  function step() {
     if (rain && parts.length < 260) for (let i = 0; i < 2; i++) parts.push({ k: "star", x: R() * W, y: -10, vx: (R() - 0.5) * dpr, vy: (1.500 + R() * 2.500) * dpr, r: (1.500 + R() * 3) * dpr, l: 1, d: 0.0045, c: pick(rain), a: 0, va: 0, dr: 1 });
     rings = rings.filter((q) => q.l > 0);
-    for (const q of rings) { q.r += q.v; q.v *= 0.965; q.l -= q.d; g.globalAlpha = Math.max(0, q.l); g.strokeStyle = q.c; g.lineWidth = q.w * q.l; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 6.283); g.stroke(); }
+    for (const q of rings) { q.r += q.v; q.v *= 0.965; q.l -= q.d; }
     parts = parts.filter((q) => q.l > 0 && q.y < H + 40);
     for (const q of parts) {
       if (q.pull) { q.x += (q.tx - q.x) * q.pull; q.y += (q.ty - q.y) * q.pull; q.pull *= 1.045; if (Math.hypot(q.tx - q.x, q.ty - q.y) < 14 * dpr) q.l = 0; }
       else { q.x += q.vx; q.y += q.vy; q.vx *= q.dr; q.vy = q.vy * q.dr + (q.k === "foil" ? 0.22 : q.dr === 1 ? 0 : 0.07) * dpr; }
-      q.l -= q.d; q.a += q.va; g.globalAlpha = Math.max(0, Math.min(1, q.l * 1.400)); g.fillStyle = q.c;
+      q.l -= q.d; q.a += q.va;
+    }
+  }
+  function tick(now) {
+    if (!canvas.isConnected) return;
+    owed = Math.min(50, owed + now - last); last = now;   // paso fijo: igual de rápido a 60 que a 120 Hz
+    while (owed >= 16) { step(); owed -= 16.67; }
+    g.clearRect(0, 0, W, H); g.globalCompositeOperation = "lighter";
+    for (const q of rings) if (q.l > 0) { g.globalAlpha = Math.max(0, q.l); g.strokeStyle = q.c; g.lineWidth = q.w * q.l; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 6.283); g.stroke(); }
+    for (const q of parts) {
+      g.globalCompositeOperation = q.k === "foil" ? "source-over" : "lighter"; g.globalAlpha = Math.max(0, Math.min(1, q.l * 1.400)); g.fillStyle = q.c;
       if (q.k === "foil") { g.save(); g.translate(q.x, q.y); g.rotate(q.a); g.scale(1, Math.cos(q.a * 2.300)); g.beginPath(); g.moveTo(-q.r, -q.r * 0.6); g.lineTo(q.r * 0.8, -q.r); g.lineTo(q.r, q.r * 0.7); g.lineTo(-q.r * 0.5, q.r); g.fill(); g.restore(); }
       else { g.beginPath(); g.moveTo(q.x, q.y - q.r * 2); g.lineTo(q.x + q.r * 0.6, q.y); g.lineTo(q.x, q.y + q.r * 2); g.lineTo(q.x - q.r * 0.6, q.y); g.fill(); }
     }
     if (parts.length || rings.length || rain) requestAnimationFrame(tick); else { on = false; g.clearRect(0, 0, W, H); }
   }
-  const go = () => { if (!on && !calm()) { on = true; requestAnimationFrame(tick); } };
+  const go = () => { if (!on && !calm()) { on = true; last = performance.now(); owed = 16; requestAnimationFrame(tick); } };
   const P = (x, y) => [x * dpr, y * dpr];
   return {
     burst(x, y, c, n, force = 1) { [x, y] = P(x, y); for (let i = 0; i < n; i++) { const a = R() * 6.283, v = (2 + R() * 12) * dpr * force; parts.push({ k: "star", x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: (1 + R() * 3.500) * dpr, l: 1, d: 0.008 + R() * 0.014, c: pick(c), a: 0, va: 0, dr: 0.972 }); } go(); },
     foil(x, y, n) { [x, y] = P(x, y); const c = ["#8a3be0", "#3a1669", "#d59bff", "#1c0f33", "#b267ff", "#e0b95c"]; for (let i = 0; i < n; i++) { const a = R() * 6.283, v = (4 + R() * 15) * dpr; parts.push({ k: "foil", x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 4 * dpr, r: (4 + R() * 13) * dpr, l: 1.300, d: 0.011 + R() * 0.008, c: pick(c), a: R() * 6, va: (R() - 0.5) * 0.4, dr: 0.965 }); } go(); },
+    flecks(x, y, n) { [x, y] = P(x, y); for (let i = 0; i < n; i++) parts.push({ k: "foil", x, y, vx: (R() - 0.3) * 5 * dpr, vy: -(1 + R() * 5) * dpr, r: (1 + R() * 2.500) * dpr, l: 1, d: 0.018 + R() * 0.02, c: pick(["#d59bff", "#f3dcff", "#8a3be0", "#e0b95c"]), a: R() * 6, va: (R() - 0.5) * 0.6, dr: 0.97 }); go(); },
     ring(x, y, c, w = 10) { [x, y] = P(x, y); rings.push({ x, y, r: 20 * dpr, v: 19 * dpr, l: 1, d: 0.022, c, w: w * dpr }); go(); },
     suck(x, y, c, n) { const [tx, ty] = P(x, y); for (let i = 0; i < n; i++) { const a = R() * 6.283, d = (190 + R() * 240) * dpr; parts.push({ k: "star", x: tx + Math.cos(a) * d, y: ty + Math.sin(a) * d, tx, ty, pull: 0.028 + R() * 0.03, r: (1 + R() * 2.500) * dpr, l: 1, d: 0.006, c: pick(c), a: 0, va: 0, dr: 1, vx: 0, vy: 0 }); } go(); },
     rain(c) { rain = c; go(); }, clear() { rain = null; parts = parts.map((q) => ({ ...q, d: q.d + 0.04 })); },
@@ -60,7 +69,7 @@ export function mountPack(host, col, { ready, onOpened, rarities }) {
   loadPhotos(host);
   const el = $(".pack", host), body = $(".body", el), rest = $(".rest", el), torn = $(".torn", el), slit = $(".slit", el), leak = $(".leak", el);
   body.style.clipPath = poly([...edge, [100, 100], [0, 100]]);
-  let p = 0, busy = false, start = null, raf;
+  let p = 0, busy = false, start = null, raf, rasp, dust;
 
   function draw() {
     const P = p * 100, cut = [...edge.filter(([x]) => x < P), [P, SEAM]], w = Math.max(0, Math.min(P, 91.5) - 8.5);
@@ -88,7 +97,7 @@ export function mountPack(host, col, { ready, onOpened, rarities }) {
     if (busy) return;
     if (!ready) return toast(col.id ? "Los sobres temáticos se abren con sobres extra." : "No te quedan sobres. Mañana tienes otro gratis.", true);
     busy = true; el.classList.add("opening"); el.style.transform = "";
-    sound.noise(0.35, 2600, 0.3); buzz([12, 30, 12, 30, 20]);
+    rasp?.stop(); rasp = null; if (p < 0.9) sound.rip(p); buzz([12, 30, 12, 30, 20]);
     const request = rpc("open_pack", { p_collection: col.id }).then(async (r) => {
       await Promise.race([Promise.all(r.cards.map((c) => photo(c.photo_path))), wait(8000)]);   // fotos listas antes de girar
       return r;
@@ -102,19 +111,25 @@ export function mountPack(host, col, { ready, onOpened, rarities }) {
 
   el.addEventListener("pointerdown", (e) => {
     if (busy || !ready) return ready ? undefined : open();
-    start = e.clientX; el.setPointerCapture(e.pointerId); cancelAnimationFrame(raf); sound.ctx();
+    start = e.clientX; el.setPointerCapture(e.pointerId); cancelAnimationFrame(raf);
+    rasp?.stop(); rasp = sound.tear(); last = 0; when = e.timeStamp;
+    if (!calm() && !dust) { const c = document.createElement("canvas"); c.className = "dustfx"; $("#overlay").append(c); dust = sparks(c); dust.end = () => { setTimeout(() => c.remove(), 900); dust = null; }; }
   });
-  let last = 0;
+  let last = 0, when = 0;
   el.addEventListener("pointermove", (e) => {
     if (busy) return;
     const r = host.getBoundingClientRect();   // el sobre se inclina hacia el dedo
     if (!calm() && ready) el.style.transform = `perspective(900px) rotateY(${((e.clientX - r.left) / r.width - 0.5) * 22}deg) rotateX(${-((e.clientY - r.top) / r.height - 0.5) * 14}deg)`;
     if (start === null) return;
     p = Math.max(0, Math.min(1, (e.clientX - start) / (el.offsetWidth * 0.75))); draw();
-    if (Math.abs(p - last) > 0.045) { last = p; sound.noise(0.07, 2600 + p * 2600, 0.14 + p * 0.1); sound.tone(180 + p * 420, 0, 0.12, 0.03); buzz(6 + Math.round(p * 10)); }
-    if (p >= 0.98) { start = null; open(); }
+    if (Math.abs(p - last) > 0.012) {
+      const b = el.getBoundingClientRect(), v = Math.abs(p - last) / Math.max(6, e.timeStamp - when) * 160;
+      if (p > last) { rasp?.move(p, v); dust?.flecks(b.left + b.width * p, b.top + b.height * SEAM / 100, 1 + Math.min(4, v * 5) | 0); buzz(5 + Math.round(p * 9)); }
+      last = p; when = e.timeStamp;
+    }
+    if (p >= 0.98) { start = null; dust?.end(); open(); }
   });
-  const end = () => { if (!busy) el.style.transform = ""; if (start === null) return; start = null; p > 0.5 ? open() : glide(0, 260); };
+  const end = () => { if (!busy) el.style.transform = ""; if (start === null) return; start = null; rasp?.stop(); rasp = null; dust?.end(); p > 0.5 ? open() : glide(0, 260); };
   for (const t of ["pointerup", "pointercancel", "pointerleave"]) el.addEventListener(t, end);
   return { open };
 }
@@ -137,7 +152,8 @@ async function cinema(pack, request, rarities, done, back) {
   torn.style.transition = "none";
   torn.animate([{ transform: torn.style.transform, opacity: 1 }, { transform: `translate(${60}%, -90%) rotate(140deg)`, opacity: 0 }], { duration: 560, easing: "cubic-bezier(.2,.7,.4,1)", fill: "forwards" });
   copy.animate([{ transform: "none" }, { transform: `translate(${dx}px, ${dy}px) scale(1.060)` }], { duration: 480, easing: "cubic-bezier(.3,1.300,.5,1)", fill: "forwards" });
-  fx.burst(box.left + box.width / 2, box.top + box.height * 0.085, "#d29bff", 60, 0.7); sound.whoosh();
+  fx.burst(box.left + box.width / 2, box.top + box.height * 0.085, "#d29bff", 60, 0.7); sound.whoosh(0.4);
+  const drone = sound.drone();
   await beatOr(430);
 
   // 2. Late mientras llega el resultado
@@ -146,9 +162,8 @@ async function cinema(pack, request, rarities, done, back) {
     fx.suck(cx, cy, "#c98bff", 9);
     copy.animate(Array.from({ length: 4 }, () => ({ transform: `${at} translate(${(R() - 0.5) * 3}px, ${(R() - 0.5) * 3}px) scale(1.060)` })), { duration: 130, fill: "forwards" });
   }, 130);
-  sound.sweep(50, 95, 1.200, 0.2);
   let result;
-  try { result = await request; } catch (e) { clearInterval(rumble); el.remove(); return back(e); }
+  try { result = await request; } catch (e) { clearInterval(rumble); drone.stop(); el.remove(); return back(e); }
   clearInterval(rumble);
 
   // 3. La luz sube de color hasta la mejor carta que lleva dentro
@@ -156,19 +171,19 @@ async function cinema(pack, request, rarities, done, back) {
   el.classList.add("lit");
   for (let t = 1; t <= top; t++) {
     el.style.setProperty("--c", COLORS[t]); el.style.setProperty("--k", 0.35 + t * 0.13); el.dataset.tier = t;
-    [0, 4, 7].forEach((n) => sound.tone(196 * 2 ** ((t * 2 + n) / 12), 0, 0.42, 0.055 + t * 0.006));
-    sound.sweep(60 + t * 14, 90 + t * 26, 0.3, 0.22); buzz(10 + t * 9);
+    drone.rise(t); sound.step(t); buzz(10 + t * 9);
     fx.ring(cx, cy, COLORS[t], 3 + t); fx.suck(cx, cy, t === 7 ? RAINBOW : COLORS[t], 14 + t * 7);
     const q = 1.500 + t * 1.500;
     copy.animate(Array.from({ length: 9 }, (_, i) => ({ transform: `${at} translate(${(R() - 0.5) * q * 2}px, ${(R() - 0.5) * q * 2}px) rotate(${(R() - 0.5) * t * 0.9}deg) scale(${1.060 + t * 0.012 + (i === 1 ? 0.05 : 0)})` })), { duration: 330, fill: "forwards" });
-    await beatOr(t === top ? 420 : 250 + t * 12);
+    await beatOr(t === top ? 460 : t >= 3 ? 300 + t * 45 : 240);   // cuanto más sube, más se hace esperar
   }
 
   // 4. Se encoge y explota
-  sound.sweep(120, 900, 0.26, 0.12, "triangle");
-  copy.animate([{ transform: `${at} scale(1.080)`, filter: "brightness(1)" }, { transform: `${at} scale(.72)`, filter: "brightness(2.600)" }], { duration: fast ? 90 : 250, easing: "ease-in", fill: "forwards" });
-  await wait(fast ? 90 : 250);
-  copy.remove(); el.classList.remove("lit"); el.classList.add("boom");
+  drone.stop(0.05); sound.suck(fast ? 0.1 : 0.3);
+  copy.animate([{ transform: `${at} scale(1.080)`, filter: "brightness(1)" }, { transform: `${at} scale(.5)`, filter: "brightness(3.200)" }], { duration: fast ? 90 : 300, easing: "ease-in", fill: "forwards" });
+  await wait(fast ? 90 : 300);
+  if (!fast) { el.classList.add("hush"); await wait(110); }   // un instante de silencio antes del golpe
+  copy.remove(); el.classList.remove("hush"); el.classList.remove("lit"); el.classList.add("boom");
   sound.boom(top / 4); buzz(top >= 5 ? [90, 40, 200] : [70, 30, 60]);
   fx.foil(cx, cy, 85); fx.burst(cx, cy, top === 7 ? RAINBOW : COLORS[top], 90 + top * 22, 1.200); fx.ring(cx, cy, "#ffffff", 14); setTimeout(() => fx.ring(cx, cy, COLORS[top], 10), 110);
   el.onclick = null;
@@ -177,14 +192,15 @@ async function cinema(pack, request, rarities, done, back) {
 
 // ── Girar las cartas una a una ──
 export function reveal(result, rarities, done, { single = false, title = "Tu sobre", host, fx, fly } = {}) {
-  const { cards } = result, name = (t) => rarities.find((r) => r.tier === t).name;
+  const cards = single ? result.cards : [...result.cards].sort((a, b) => a.tier - b.tier || !!a.effect - !!b.effect);   // de menos a más
+  const name = (t) => rarities.find((r) => r.tier === t).name;
   const el = host || document.createElement("div");
   el.setAttribute("aria-label", "Cartas");
   if (!host) { el.className = "reveal"; el.setAttribute("role", "dialog"); el.innerHTML = `<canvas></canvas><div class="flash"></div>`; }
   el.insertAdjacentHTML("beforeend", `<div class="world"><div class="rays"></div>
     <div class="count" aria-hidden="true">${single ? "" : cards.map(() => "<i></i>").join("")}</div>
-    <button class="stage" aria-label="Girar carta">${cards.map((c, i) => `<div class="slot" style="--i:${i};z-index:${10 - i}"><div class="flip"><div class="face bk">${backHTML()}</div><div class="face ft">${cardHTML(c, { full: true })}${c.is_new ? '<b class="stamp">Nueva</b>' : ""}</div></div></div>`).join("")}</button>
-    <div class="info" aria-live="polite"><p class="tip">Toca para girar</p></div></div>${single ? "" : `<button class="skip">Ver todas</button>`}`);
+    <button class="stage" aria-label="Girar carta">${cards.map((c, i) => `<div class="slot" style="--i:${i};z-index:${10 - i}"><div class="flip"><div class="face bk">${backHTML()}</div><div class="face ft">${cardHTML(c, { full: true })}<i class="glint"></i>${c.is_new ? '<b class="stamp">Nueva</b>' : ""}</div></div></div>`).join("")}</button>
+    <div class="info" aria-live="polite"><p class="tip">Toca para girar</p></div></div>${single ? "" : `<button class="skip">Saltar</button>`}`);
   if (!host) $("#overlay").append(el);
   loadPhotos(el);
   $$(".ft", el).forEach((x) => tilt(x, { rotate: 7 }));
@@ -197,13 +213,13 @@ export function reveal(result, rarities, done, { single = false, title = "Tu sob
 
   // Las cartas salen disparadas en abanico y se juntan en un montón
   if (fly) {
-    busy = true;
+    busy = true; world.animate([{ scale: 1.140 }, { scale: 1 }], { duration: 900, easing: "cubic-bezier(.1,.8,.2,1)" });
     slots.forEach((s, k) => {
       const a = (k - (cards.length - 1) / 2), n = cards.length;
       s.animate([{ transform: "translateY(0) scale(.12) rotate(0deg)", opacity: 0 }, { transform: `translate(${a * 27}%, ${-22 + a * a * 5}%) scale(.62) rotate(${a * 11 + 360}deg)`, opacity: 1, offset: 0.5, easing: "ease-in-out" }, { transform: `translate(${a * 27}%, ${-20 + a * a * 5}%) scale(.62) rotate(${a * 11 + 360}deg)`, opacity: 1, offset: 0.7, easing: "cubic-bezier(.4,0,.3,1.200)" }, { transform: `translateY(${k * -9}px) scale(${1 - k * 0.035}) rotate(360deg)`, opacity: 1 }], { duration: 1250, delay: (n - k) * 45, easing: "cubic-bezier(.15,.8,.3,1)", fill: "backwards" });
-      setTimeout(() => sound.whoosh(), 60 + k * 60);
+      setTimeout(() => sound.slide(k * 0.35 - 0.7), 60 + k * 70);
     });
-    setTimeout(() => { sound.noise(0.12, 700, 0.25); buzz(25); quake(world, 4, 160); }, 1180);
+    setTimeout(() => { sound.thud(); buzz(25); quake(world, 4, 160); }, 1180);
     setTimeout(() => (busy = false), 1420);
   }
 
@@ -219,12 +235,12 @@ export function reveal(result, rarities, done, { single = false, title = "Tu sob
           s.animate([{ scale: 1 }, { scale: 1.070 }, { scale: 1 }], { duration: gap * 0.8, easing: "ease-out" });
           await wait(gap);
         }
-      } else { const [x, y] = mid(); fx.suck(x, y, many, 40); sound.sweep(110, 420, 0.6, 0.12, "triangle"); buzz([15, 60, 25]); await wait(620); }
+      } else { const [x, y] = mid(); fx.suck(x, y, many, 40); sound.suck(0.6); buzz([15, 60, 25]); await wait(620); }
       s.classList.remove("charge");
     }
-    sound.whoosh();
+    if (c.tier < 5 || quick) sound.snap();
     if (c.tier >= 5 && !quick) {               // giro múltiple acercándose a cámara
-      f.style.transition = "none"; s.classList.add("up"); sound.sweep(160, 1300, 0.75, 0.1, "triangle");
+      f.style.transition = "none"; s.classList.add("up"); sound.lead(0.85);
       f.animate([{ transform: "rotateY(0deg) scale(1)" }, { transform: "rotateY(620deg) scale(1.220)", offset: 0.72, easing: "cubic-bezier(.3,0,.9,.6)" }, { transform: "rotateY(900deg) scale(1)" }], { duration: 860, easing: "cubic-bezier(.5,0,.6,1)" });
       await wait(850);
     } else { s.classList.add("up"); await wait(quick ? 0 : 210); }
@@ -235,9 +251,9 @@ export function reveal(result, rarities, done, { single = false, title = "Tu sob
       el.classList.add("big"); sound.boom(c.tier / 4); buzz([120, 40, 220]); quake(world, 15, 620);
       fx.ring(x, y, "#ffffff", 16); setTimeout(() => fx.ring(x, y, color, 12), 130); setTimeout(() => fx.ring(x, y, color, 8), 280);
       fx.burst(x, y, many, 240, 1.500); fx.rain(many);
-    } else if (hot === 4) { el.classList.add("mid"); quake(world, 7, 320); buzz(60); fx.ring(x, y, color, 11); fx.burst(x, y, many, 130, 1.150); sound.sweep(120, 45, 0.45, 0.35); }
-    else { fx.ring(x, y, color, 2 + c.tier * 2); fx.burst(x, y, color, 8 + c.tier * 16, 0.55 + c.tier * 0.1); buzz(14); sound.noise(0.08, 900, 0.2); if (c.tier === 3) quake(world, 3, 180); }
-    if (c.effect) [1319, 1568, 2093].forEach((n, k) => sound.tone(n, 0.25 + k * 0.09, 0.7, 0.05, "sine"));
+    } else if (hot === 4) { el.classList.add("mid"); quake(world, 7, 320); buzz(60); fx.ring(x, y, color, 11); fx.burst(x, y, many, 130, 1.150); sound.boom(0.2); }
+    else { fx.ring(x, y, color, 2 + c.tier * 2); fx.burst(x, y, color, 8 + c.tier * 16, 0.55 + c.tier * 0.1); buzz(14); if (c.tier === 3) quake(world, 3, 180); }
+    if (c.effect) sound.effect(c.effect);
     info.innerHTML = `${label(c, name(c.tier))}<h2>${esc(c.name)}</h2><p class="${c.is_new ? "new" : "dup"}">${c.is_new ? "Nueva en tu álbum" : `Repetida, ya tienes ${c.copies}`}</p>`;
     $$(".count i", el)[i]?.style.setProperty("background", COLORS[c.tier]);
     stage.setAttribute("aria-label", i < cards.length - 1 ? "Siguiente carta" : "Continuar");
@@ -249,7 +265,7 @@ export function reveal(result, rarities, done, { single = false, title = "Tu sob
     busy = true; el.classList.remove("big", "mid", "dark"); fx.clear();
     if (single) return finish();
     const s = slots[i], dir = dx || (side = -side) * 40, from = s.style.transform || getComputedStyle(s).transform;
-    sound.whoosh(); s.style.transition = "none";
+    sound.slide(Math.sign(dir) * 0.6); s.style.transition = "none";
     s.animate([{ transform: from, opacity: 1 }, { transform: `translate(${Math.sign(dir) * 145}%, ${dy ? dy * 1.500 : -30}px) rotate(${Math.sign(dir) * 24}deg)`, opacity: 0 }], { duration: quick ? 1 : 300, easing: "ease-in", fill: "forwards" });
     if (i === cards.length - 1) { await wait(quick ? 0 : 260); return summary(); }
     i++; place();
@@ -275,16 +291,23 @@ export function reveal(result, rarities, done, { single = false, title = "Tu sob
   stage.addEventListener("pointerup", drop); stage.addEventListener("pointercancel", drop);
   stage.onclick = () => { if (dragged) return (dragged = false); if (!busy) up ? next() : flip(); };
   const skip = $(".skip", el);
-  if (skip) skip.onclick = () => { if (!busy) summary(); };
+  // Salta las normales, pero se para en la siguiente buena
+  if (skip) skip.onclick = () => {
+    if (busy) return;
+    const hot = cards.findIndex((c, k) => k > i - (up ? 0 : 1) && (c.tier >= 4 || c.effect));
+    if (hot < 0 || (hot === i && !up)) return hot < 0 ? summary() : flip();
+    slots.slice(i, hot).forEach((s) => s.classList.add("out")); fx.clear(); el.classList.remove("big", "mid", "dark");
+    i = hot; up = false; place(); sound.slide(-0.5); info.innerHTML = `<p class="tip">Toca para girar</p>`; stage.setAttribute("aria-label", "Girar carta");
+  };
 
   function finish() { el.remove(); done?.(); }
   function summary() {
     const gained = result.mission, wins = [result.streak_pack && `Racha de ${result.streak} días: +1 sobre extra`, ...(result.completed || []).map((n) => `Has completado ${n}: +3 sobres extra`)].filter(Boolean);
     el.className = "reveal sum"; el.style.removeProperty("--c");
-    el.innerHTML = `<h1>${esc(title)}</h1><div class="grid five">${cards.map((c, k) => `<figure style="--d:${k * 90}ms">${cardHTML(c)}<figcaption><b>${esc(c.name)}</b><span class="${c.is_new ? "new" : "dup"}">${c.is_new ? "Nueva" : `Tienes ${c.copies}`}</span></figcaption></figure>`).join("")}</div>
+    el.innerHTML = `<h1>${esc(title)}</h1><div class="grid five">${cards.map((c, k) => `<figure style="--d:${k * 110}ms">${cardHTML(c)}<figcaption><b>${esc(c.name)}</b><span class="${c.is_new ? "new" : "dup"}">${c.is_new ? "Nueva" : `Tienes ${c.copies}`}</span></figcaption></figure>`).join("")}</div>
       ${gained ? `<p class="gain">${icon("dust")} +${fmt(gained)} de polvo por la misión diaria</p>` : ""}
       ${wins.map((w) => `<p class="win">${esc(w)}</p>`).join("")}<button class="btn big">Continuar</button>`;
-    if (!quick) cards.forEach((c, k) => setTimeout(() => sound.tone(330 * 2 ** (k * 2 / 12), 0, 0.25, 0.05), k * 90));
+    if (!quick) cards.forEach((c, k) => setTimeout(() => { sound.slide(k * 0.3 - 0.6); sound.bell([440, 554.4, 659.3, 830.6, 880][k % 5], 0.05, 0.9, 0.05); }, k * 110));
     loadPhotos(el); $(".btn", el).onclick = finish; $(".btn", el).focus({ preventScroll: true });
   }
 }

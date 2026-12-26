@@ -249,3 +249,9 @@ ol { padding-left: 22px; display: grid; gap: 10px; } ol .i { width: 18px; height
 .inside { display: grid; gap: 12px; } .inside[hidden] { display: none; } .strip { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding: 4px 16px; } .strip > div { flex: none; width: 92px; }
 .colcard { --e: var(--k, #a24bf5); display: flex; align-items: center; min-height: 128px; border-radius: 20px; overflow: hidden; position: relative; border: 1.500px solid color-mix(in srgb, var(--e) 70%, #000); background: linear-gradient(100deg, color-mix(in srgb, var(--e) 42%, #120b1f), #160d27 68%); }
 .colcard .pk { width: 112px; align-self: stretch; flex: none; position: relative; } .colcard .art { position: absolute; width: 92px; left: 14px; top: 12px; transform: rotate(-6deg); filter: drop-shadow(0 8px 16px #000a); } .colcard .gc-txt { display: grid; gap: 5px; } .colcard .gc-txt span { color: color-mix(in srgb, var(--e) 45%, #fff); } .colcard > .i { width: 20px; height: 20px; margin-right: 16px; color: var(--mute); }
+
+/* Pulido de la apertura */
+.dustfx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; }
+.hush .veil { filter: brightness(.25); transition: filter .08s; } .hush .pack { filter: brightness(4) !important; }
+.glint { position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: 5%; opacity: 0; background: linear-gradient(112deg, transparent 40%, #fffc 50%, transparent 60%) 140% 0/280% 100% no-repeat; mix-blend-mode: screen; } .slot.up .glint { animation: glint .7s .34s ease-out; } @keyframes glint { 0% { opacity: 1; background-position: 140% 0; } 100% { opacity: 1; background-position: -40% 0; } }
+.sum figure:last-of-type .card { box-shadow: 0 0 26px color-mix(in srgb, var(--c) 60%, transparent); }
