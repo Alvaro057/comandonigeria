@@ -4,7 +4,7 @@ import { FX } from "./fx.js";
 import { $, $$, esc, fmt, icon, cardHTML, packArt, loadPhotos, toast, run, sheet, ask, shareText } from "./ui.js";
 
 const W = 900, H = 1200;
-let tab = "fotos", state = "all", queue = [];
+let tab = "fotos", state = "all", view = null, queue = [];   // view = colección abierta (null = todas)
 const last = { tier: 1, col: null };
 
 export default async function panel(app, me, { refresh, route, head }) {
@@ -14,6 +14,7 @@ export default async function panel(app, me, { refresh, route, head }) {
     [cols, cards] = await Promise.all([
       table(sb.from("collections").select("*").order("created_at", { ascending: false })),
       table(sb.from("cards").select("*, who:profiles!cards_withdrawn_by_fkey(display_name)").order("number", { ascending: false }).limit(1000))]);
+    if (!cols.some((c) => c.id === view)) view = null;
     if (!cols.some((c) => c.id === last.col)) last.col = cols[0]?.id;
   };
   const again = async () => { [, me2] = await Promise.all([load(), refresh()]); paint(); };
@@ -32,19 +33,28 @@ export default async function panel(app, me, { refresh, route, head }) {
 
   // ── Fotos ──
   function fotos(el) {
-    const n = (s) => cards.filter((c) => s === "all" || c.status === s).length;
-    const asked = cards.filter((c) => c.status === "withdrawn" && c.withdrawn_by);
-    const pub = cards.filter((c) => c.status === "published"), none = me.rarities.filter((r) => !pub.some((c) => c.tier === r.tier));
-    const list = cards.filter((c) => state === "all" || c.status === state);
-    el.innerHTML = `<label class="btn big up">${icon("plus")} Subir fotos<input type="file" accept="image/*" multiple></label>
+    const here = cards.filter((c) => !view || c.collection_id === view), n = (s) => here.filter((c) => s === "all" || c.status === s).length;
+    if (view) last.col = view;
+    const drafts = here.filter((c) => c.status === "draft"), asked = here.filter((c) => c.status === "withdrawn" && c.withdrawn_by);
+    const pub = here.filter((c) => c.status === "published"), none = me.rarities.filter((r) => !pub.some((c) => c.tier === r.tier));
+    const list = here.filter((c) => state === "all" || c.status === state);
+    el.innerHTML = `${cols.length > 1 || view ? `<label>Colección<select data-view><option value="">Todas las colecciones</option>${colOpts(view)}</select></label>` : ""}
+      <label class="btn big up">${icon("plus")} <span>${view ? `Añadir fotos a ${esc(cols.find((c) => c.id === view).name)}` : "Subir fotos"}</span><input type="file" accept="image/*" multiple></label>
       <div id="queue"></div>
       ${asked.length ? `<div class="alert">${icon("shield")} ${asked.map((c) => `«${esc(c.name)}» la retiró ${esc(c.who?.display_name || "alguien")}`).join(". ")}.</div>` : ""}
       ${pub.length && none.length ? `<p class="hint">Sin fotos publicadas: ${none.map((r) => esc(r.name.toLowerCase())).join(", ")}. Mientras tanto saldrá la rareza más cercana.</p>` : ""}
+      ${drafts.length ? `<button class="btn line" data-puball>${drafts.length === 1 ? "Publicar el borrador" : `Publicar los ${drafts.length} borradores`}</button>` : ""}
       <div class="chips" role="group" aria-label="Estado">${[["all", "Todas"], ["published", "Publicadas"], ["draft", "Borradores"], ["withdrawn", "Retiradas"]].map(([k, l]) => `<button data-s="${k}" aria-pressed="${state === k}">${l} ${n(k)}</button>`).join("")}</div>
       <div class="grid">${list.map((c) => `<button class="cell ${c.status}" data-id="${c.id}">${cardHTML(c)}<span>${esc(c.name)}</span>${c.status === "published" ? "" : `<em>${c.status === "draft" ? "Borrador" : "Retirada"}</em>`}</button>`).join("")}</div>
-      ${cards.length ? "" : `<div class="empty"><h2>Sube la primera foto</h2><p>Elige una o varias. Luego les pones nombre, rareza y colección.</p></div>`}`;
+      ${here.length ? "" : `<div class="empty"><h2>Sube la primera foto</h2><p>Elige una o varias. Luego les pones nombre, rareza y colección.</p></div>`}`;
     loadPhotos(el);
     $("input[type=file]", el).onchange = (e) => { addFiles([...e.target.files]); e.target.value = ""; };
+    $("[data-view]", el)?.addEventListener("change", (e) => { view = e.target.value || null; fotos(el); });
+    $("[data-puball]", el)?.addEventListener("click", async (e) => {
+      const b = e.currentTarget, blank = drafts.filter((c) => c.name === "Sin nombre").length, many = drafts.length > 1;
+      if (!(await ask(many ? `¿Publicar ${drafts.length} cartas?` : "¿Publicar esta carta?", `${many ? "Podrán" : "Podrá"} salir en los sobres desde ya.${blank ? ` Ojo: ${blank === 1 ? "hay 1" : `hay ${blank}`} sin nombre.` : ""}`, "Publicar"))) return;
+      run(b, async () => { await table(sb.from("cards").update({ status: "published" }).in("id", drafts.map((c) => c.id))); await again(); toast(many ? `${drafts.length} cartas publicadas` : "Carta publicada"); });
+    });
     $$("[data-s]", el).forEach((b) => (b.onclick = () => { state = b.dataset.s; fotos(el); }));
     $$("[data-id]", el).forEach((b) => (b.onclick = () => edit(cards.find((c) => c.id === b.dataset.id))));
     paintQueue();
@@ -182,7 +192,7 @@ export default async function panel(app, me, { refresh, route, head }) {
     el.innerHTML = `<div class="colrow" data-g><div class="pk">${packArt(me2.general_cover, "Sobre del Comando")}</div><div><h3>Sobre del Comando</h3><p>El gratis de cada día. Lleva cartas de todas las colecciones.</p><div class="acts"><label class="link">Diseño del sobre<input type="file" accept="image/*"></label></div></div></div>
       <form class="inline"><label>Colección nueva<input name="nm" maxlength="40" required autocomplete="off"></label><button class="btn">Crear</button></form>
       ${cols.map((k) => `<div class="colrow" data-k="${k.id}"><div class="pk">${packArt(k.cover_path, k.name)}</div><div><h3>${esc(k.name)}</h3><p>${cards.filter((c) => c.collection_id === k.id && c.status === "published").length} publicadas${k.active ? "" : ", oculta"}</p>
-        <div class="acts"><button class="link" data-a="name">Cambiar nombre</button><label class="link">Diseño del sobre<input type="file" accept="image/*"></label><button class="link" data-a="hide">${k.active ? "Ocultar" : "Mostrar"}</button>${cards.some((c) => c.collection_id === k.id) ? "" : `<button class="link" data-a="del">Eliminar</button>`}</div></div></div>`).join("")}
+        <div class="acts"><label class="link">Añadir fotos<input type="file" accept="image/*" multiple data-add></label><button class="link" data-a="see">Ver fotos</button><button class="link" data-a="name">Cambiar nombre</button><label class="link">Diseño del sobre<input type="file" accept="image/*"></label><button class="link" data-a="hide">${k.active ? "Ocultar" : "Mostrar"}</button>${cards.some((c) => c.collection_id === k.id) ? "" : `<button class="link" data-a="del">Eliminar</button>`}</div></div></div>`).join("")}
       <p class="hint">El diseño del sobre queda mejor en vertical (2:3) y con fondo transparente. Los sobres temáticos aparecen cuando hay dos colecciones con cartas publicadas y se abren con sobres extra. Al ocultar una colección, sus cartas dejan de verse en sobres y álbumes.</p>`;
     loadPhotos(el);
     $("[data-g] input", el).onchange = (e) => e.target.files[0] && run(null, () => changeCover(e.target.files[0], me2.general_cover, async (p) => { await table(sb.from("settings").update({ general_cover: p }).eq("id", true)); await again(); }));
@@ -195,7 +205,10 @@ export default async function panel(app, me, { refresh, route, head }) {
       };
       $('[data-a="hide"]', d).onclick = (e) => run(e.target, () => upd({ active: !k.active }));
       $('[data-a="del"]', d)?.addEventListener("click", (e) => run(e.target, async () => { await table(sb.from("collections").delete().eq("id", k.id)); if (k.cover_path) await removeFiles([k.cover_path]); await again(); }));
-      $("input[type=file]", d).onchange = (e) => e.target.files[0] && run(null, () => changeCover(e.target.files[0], k.cover_path, (p) => upd({ cover_path: p })));
+      const open = () => { view = k.id; state = "all"; tab = "fotos"; paint(); scrollTo(0, 0); };
+      $('[data-a="see"]', d).onclick = open;
+      $("[data-add]", d).onchange = (e) => { const f = [...e.target.files]; if (f.length) { open(); addFiles(f); } };
+      $("input[type=file]:not([data-add])", d).onchange = (e) => e.target.files[0] && run(null, () => changeCover(e.target.files[0], k.cover_path, (p) => upd({ cover_path: p })));
     });
   }
 
