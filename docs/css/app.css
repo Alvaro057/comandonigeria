@@ -239,7 +239,8 @@ ol { padding-left: 22px; display: grid; gap: 10px; } ol .i { width: 18px; height
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } .load { animation-duration: 1.500s !important; animation-iteration-count: infinite !important; } }
 
 /* Estantería de sobres: el elegido en el centro y los vecinos asomando */
-.packing::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(90% 55% at 50% 42%, color-mix(in srgb, var(--k, transparent) 34%, transparent), transparent 75%); }
+/* Fondo neutro: el color lo pone el sobre */
+body:has(.packing) { background: #0c0c0e; } body:has(.packing)::before { background: linear-gradient(118deg, #ffffff12 0, #ffffff05 13%, #ffffff30 13.300%, transparent 13.700%), linear-gradient(118deg, transparent 84%, #ffffff30 84.300%, #ffffff08 84.700%, #ffffff10 100%), radial-gradient(95% 60% at 50% 40%, #2b2b30, transparent 75%); }
 .packname { text-align: center; min-height: 90px; display: grid; justify-items: center; align-content: center; gap: 6px; } .packname p { color: var(--mute); font-size: 15px; } .packname h2:focus { outline: 0; }
 .ends { font-style: normal; font-size: 14px; font-weight: 500; line-height: 1; padding: 6px 11px; border-radius: 14px; color: #14081f; background: var(--k, var(--violet-hi)); justify-self: start; } .packname .ends { justify-self: center; }
 .shelf { position: relative; margin-inline: -16px; overflow-x: clip; } .packhost { position: relative; z-index: 1; width: fit-content; margin-inline: auto; }

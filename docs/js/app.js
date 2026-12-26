@@ -20,15 +20,16 @@ const timeLeft = () => {
 // El general lleva cartas de todo; de los de colección hay uno cada vez, que va rotando, más los eventos en marcha
 const packs = () => {
   const full = me.collections.filter((c) => c.cards > 0), cols = full.filter((c) => c.open), normal = cols.filter((c) => !c.event), total = full.filter((c) => !c.event).reduce((n, c) => n + c.cards, 0);
-  const one = (c) => ({ id: c.id, name: c.name, short: c.name, cover: c.cover_path, cards: c.cards, event: c.event, ends: c.until, free: c.event && me.free_ready, ready: me.bonus_packs > 0 || (c.event && me.free_ready) });
-  return [{ id: null, name: "Sobre del Comando", short: "General", cover: me.general_cover, cards: total, free: me.free_ready, ready: packsLeft() > 0 },
+  const one = (c) => ({ id: c.id, hue: hueOf(c.id), name: c.name, short: c.name, cover: c.cover_path, cards: c.cards, event: c.event, ends: c.until, free: c.event && me.free_ready, ready: me.bonus_packs > 0 || (c.event && me.free_ready) });
+  return [{ id: null, hue: null, name: "Sobre del Comando", short: "General", cover: me.general_cover, cards: total, free: me.free_ready, ready: packsLeft() > 0 },
     ...cols.filter((c) => c.event).map(one), ...normal.filter((c) => full.length > 1 || c.cover_path).map(one)];
 };
 const until = (d) => { const h = Math.max(0, (new Date(d) - Date.now()) / 36e5); return h >= 48 ? `${Math.floor(h / 24)} días` : h >= 1 ? `${Math.floor(h)} h` : `${Math.ceil(h * 60)} min`; };
 const ends = (p) => `${p.event ? "Termina" : "Se va"} en ${until(p.ends)}`;
 // Cada colección tiene su color, por orden de creación; el general se queda en morado
-const HUES = [330, 38, 185, 145, 0, 215, 60];
-const tint = (el, p) => { const n = me.collections.length - 1 - me.collections.findIndex((c) => c.id === p.id); el.style.setProperty("--k", p.id ? `hsl(${HUES[n % HUES.length]} 85% 66%)` : "#b45cff"); };
+const HUES = [345, 32, 170, 108, 210, 55, 12];
+const hueOf = (id) => (id ? HUES[(me.collections.length - 1 - me.collections.findIndex((c) => c.id === id)) % HUES.length] : null);
+const tint = (el, p) => el.style.setProperty("--k", p.id ? `hsl(${p.hue} 85% 64%)` : "#b45cff");
 const streakDots = () => { const n = me.streak % 7 || (me.streak && !me.free_ready ? 7 : 0); return `<div class="dots" role="img" aria-label="Racha: ${n} de 7 días">${Array.from({ length: 7 }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</div>`; };
 async function buy(btn) {
   if (!(await ask("¿Comprar un sobre?", `Cuesta ${fmt(me.pack_price)} de polvo y tienes ${fmt(me.dust)}. Hoy puedes comprar ${me.buys_left} más.`, "Comprar"))) return;
@@ -92,7 +93,7 @@ function home() {
   <h1 class="brand" aria-label="Comando Nigeria TCG">${crown()}<span>COMANDO <b>NIGERIA</b></span></h1>
   ${notes ? `<div class="notes">${notes}</div>` : ""}
   <a class="banner" href="#/sobre"><div><h2>${me.free_ready ? "Tu sobre de hoy" : n ? "Sigue abriendo" : "Vuelve mañana"}</h2><p>${me.free_ready ? "Gratis, y ganas 10 de polvo" : n ? `Te ${n === 1 ? "queda 1 sobre" : `quedan ${n} sobres`}` : `Otro gratis en <span data-time>${timeLeft()}</span>`}</p><span class="btn ${n ? "" : "line"}">${n ? "Abrir" : "Conseguir más"}</span></div><div class="pk">${packArt(k.cover, k.name)}</div></a>
-  ${packs().slice(1).map((p) => `<a class="colcard" href="#/sobre" data-ev="${p.id}"><div class="pk">${packArt(p.cover, p.name)}</div><div class="gc-txt"><span>${p.event ? "Sobre de evento" : "Sobre de colección"}</span><h2>${esc(p.name)}</h2>${p.ends ? `<em class="ends">${ends(p)}</em>` : `<p>${p.cards} cartas</p>`}</div>${icon("next")}</a>`).join("")}
+  ${packs().slice(1).map((p) => `<a class="colcard" href="#/sobre" data-ev="${p.id}"><div class="pk">${packArt(p.cover, p.name, p.hue)}</div><div class="gc-txt"><span>${p.event ? "Sobre de evento" : "Sobre de colección"}</span><h2>${esc(p.name)}</h2>${p.ends ? `<em class="ends">${ends(p)}</em>` : `<p>${p.cards} cartas</p>`}</div>${icon("next")}</a>`).join("")}
   <a class="gamecard wait" href="#/juegos" aria-label="Juego de hoy"></a>
   <div class="streak"><div><h3>${me.streak ? `Racha de ${me.streak} ${me.streak === 1 ? "día" : "días"}` : "Empieza tu racha"}</h3><p>Al séptimo día, un sobre de regalo</p></div>${streakDots()}</div>
   <section class="last" hidden><div class="sec"><h2>En el grupo</h2><a class="link" href="#/muro">Ver todo</a></div><div class="posts mini"></div></section>
@@ -137,7 +138,7 @@ function packScreen(from = 0) {
   app.classList.add("packing");
   app.innerHTML = `${head("Abrir sobre")}
     <div class="packname"><h2 tabindex="-1">${esc(k.name)}</h2>${k.ends ? `<em class="ends">${ends(k)}</em>` : ""}<p>${k.id ? "Solo cartas de esta colección" : all.length > 1 ? "Cartas de todas las colecciones" : `${k.cards} cartas`}</p></div>
-    <div class="shelf">${[-1, 1].map((d) => { const o = all[at + d]; return o ? `<button class="peek ${d < 0 ? "l" : "r"}" data-go="${d}" aria-label="Ver ${esc(o.name)}">${packArt(o.cover, o.name)}${icon("next")}</button>` : ""; }).join("")}<div class="packhost"></div></div>
+    <div class="shelf">${[-1, 1].map((d) => { const o = all[at + d]; return o ? `<button class="peek ${d < 0 ? "l" : "r"}" data-go="${d}" aria-label="Ver ${esc(o.name)}">${packArt(o.cover, o.name, o.hue)}${icon("next")}</button>` : ""; }).join("")}<div class="packhost"></div></div>
     <p class="tip">${n ? `Desliza de izquierda a derecha para rasgarlo` : k.id && !k.event ? "El gratis de cada día es para el general. Este se abre con los sobres que ganes, compres o te regalen" : `Próximo sobre gratis en <span data-time>${timeLeft()}</span>`}</p>
     <button class="btn big" data-open ${n ? "" : "disabled"}>${icon("pack")} ${free ? (k.event ? "Usar el sobre gratis de hoy" : "Abrir el sobre de hoy") : n ? `Abrir sobre (te ${me.bonus_packs === 1 ? "queda 1" : `quedan ${me.bonus_packs}`})` : "No te quedan sobres"}</button>
     <div class="row"><button class="btn line" data-buy>${icon("dust")} Comprar (${fmt(me.pack_price)})</button><button class="btn line" data-code>${icon("ticket")} Tengo un código</button></div>

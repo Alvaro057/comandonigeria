@@ -62,18 +62,45 @@ const io = new IntersectionObserver((es) => es.forEach((e) => {
   io.unobserve(e.target);
   e.target.dataset.fx ? startFx(e.target, !!e.target.closest(".live")) : setPhoto(e.target);
 }), { rootMargin: "300px" });
+// Los diseños de sobre son morados: a los de colección se les cambia el morado por su color.
+// Solo se toca esa franja de tonos, así la piel, el dorado y los blancos quedan igual.
+const dyes = new Map();
+function dyed(path, hue) {
+  const key = `${path}|${hue}`;
+  if (!dyes.has(key)) dyes.set(key, (async () => {
+    const u = await photo(path); if (!u) { dyes.delete(key); return null; }
+    try {
+      const img = new Image(); img.src = u; await img.decode();
+      const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true });
+      c.width = img.naturalWidth; c.height = img.naturalHeight; g.drawImage(img, 0, 0);
+      const px = g.getImageData(0, 0, c.width, c.height), d = px.data, edge = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+      for (let i = 0; i < d.length; i += 4) {
+        const R = d[i], G = d[i + 1], B = d[i + 2], hi = R > G ? (R > B ? R : B) : G > B ? G : B, lo = R < G ? (R < B ? R : B) : G < B ? G : B, k = hi - lo;
+        if (k < 6 || !d[i + 3]) continue;
+        const h = 60 * (hi === R ? ((G - B) / k + 6) % 6 : hi === G ? (B - R) / k + 2 : (R - G) / k + 4);
+        const w = edge((h - 228) / 18) * edge((338 - h) / 18); if (!w) continue;
+        const t = (((hue + (h - 278) * 0.22) % 360) + 360) % 360 / 60, x = k * (1 - Math.abs((t % 2) - 1)), n = Math.floor(t);
+        const q = n === 0 ? [k, x, 0] : n === 1 ? [x, k, 0] : n === 2 ? [0, k, x] : n === 3 ? [0, x, k] : n === 4 ? [x, 0, k] : [k, 0, x];
+        d[i] = R + (q[0] + lo - R) * w; d[i + 1] = G + (q[1] + lo - G) * w; d[i + 2] = B + (q[2] + lo - B) * w;
+      }
+      g.putImageData(px, 0, 0);
+      const b = await new Promise((ok) => c.toBlob(ok, "image/webp", 0.92)); return b ? URL.createObjectURL(b) : u;
+    } catch (e) { console.error(e); return u; }
+  })());
+  return dyes.get(key);
+}
 async function setPhoto(img) {
-  const u = await photo(img.dataset.photo);
+  const u = await (img.dataset.hue ? dyed(img.dataset.photo, +img.dataset.hue) : photo(img.dataset.photo));
   if (u) { img.onload = () => img.classList.add("on"); img.src = u; }
   else img.closest(".card,.pack,.banner")?.classList.add("nophoto");
 }
 export const loadPhotos = (el) => $$("img[data-photo]:not([src]), canvas[data-fx]:not([width])", el).forEach((i) => io.observe(i));
 
 // ── Sobre ──
-export function packArt(cover, title) {
-  if (cover) return `<img class="art" alt="" draggable="false" data-photo="${esc(cover)}">`;
+export function packArt(cover, title, hue = null) {
+  if (cover) return `<img class="art" alt="" draggable="false" data-photo="${esc(cover)}"${hue === null ? "" : ` data-hue="${hue}"`}>`;
   const teeth = (y) => Array.from({ length: 27 }, (_, i) => `<rect x="${64 + i * 32.8}" y="${y}" width="15" height="92" fill="url(#pt)"/>`).join("");
-  return `<svg class="art" viewBox="0 0 1024 1536" aria-hidden="true"><defs><linearGradient id="pb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b1a80"/><stop offset=".3" stop-color="#150b24"/><stop offset=".7" stop-color="#0d0817"/><stop offset="1" stop-color="#5a2199"/></linearGradient><linearGradient id="pt" x1="0" x2="1"><stop offset="0" stop-color="#2a0f49"/><stop offset=".5" stop-color="#d59bff"/><stop offset="1" stop-color="#2a0f49"/></linearGradient></defs>
+  return `<svg class="art" viewBox="0 0 1024 1536" aria-hidden="true"${hue === null ? "" : ` style="filter:hue-rotate(${hue - 275}deg)"`}><defs><linearGradient id="pb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b1a80"/><stop offset=".3" stop-color="#150b24"/><stop offset=".7" stop-color="#0d0817"/><stop offset="1" stop-color="#5a2199"/></linearGradient><linearGradient id="pt" x1="0" x2="1"><stop offset="0" stop-color="#2a0f49"/><stop offset=".5" stop-color="#d59bff"/><stop offset="1" stop-color="#2a0f49"/></linearGradient></defs>
   <path d="M90 28H934V122C905 190 908 300 908 460V1150C908 1290 912 1360 938 1420V1510H78V1420C112 1360 116 1290 116 1150V460C116 300 118 190 90 122Z" fill="url(#pb)" stroke="#b267ff" stroke-width="5"/>
   <g clip-path="inset(0)">${teeth(28)}${teeth(1420)}</g><path d="M90 124H934M78 1418H938" stroke="#c98bff" stroke-width="4"/>
   <g stroke="#b45cff" stroke-width="4" opacity=".28"><path d="M116 300L470 128M116 830L908 400M116 1080L908 690M116 1300L908 1000"/></g>

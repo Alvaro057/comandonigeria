@@ -62,7 +62,7 @@ const quake = (el, px, ms) => {
 export function mountPack(host, col, { ready, onOpened, rarities }) {
   const edge = Array.from({ length: 41 }, (_, i) => [i * 2.5, SEAM + (R() - 0.5) * 0.9]);   // borde irregular, distinto cada vez
   const poly = (pts) => `polygon(${pts.map(([x, y]) => `${x}% ${y}%`).join(",")})`;
-  const art = packArt(col.cover, col.name);
+  const art = packArt(col.cover, col.name, col.hue);
   host.innerHTML = `<div class="pack ${ready ? "" : "spent"}"><div class="glow"></div>
     <div class="lay body">${art}</div><div class="lay rest">${art}</div><div class="leak"></div><div class="lay torn">${art}</div>
     <div class="slit"></div><i class="shine"></i></div>`;
