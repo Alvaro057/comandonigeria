@@ -381,17 +381,34 @@ export default async function panel(app, me, { refresh, route, head }) {
   // ── Precios ──
   function precios(el) {
     const rs = me2.rarities.filter((r) => r.tier < 8), num = (n, v, x = "") => `<input name="${n}" type="number" inputmode="numeric" ${/min=/.test(x) ? "" : 'min="1"'} ${/max=/.test(x) ? "" : 'max="100000"'} value="${v ?? ""}" ${x}>`;
-    el.innerHTML = `<form class="prices"><h2>Sobres</h2><div class="row"><label>General, en polvo${num("pack", me2.pack_price, "required")}</label><label>De colección, en coronas${num("special", me2.special_price, "required")}</label></div>
+    el.innerHTML = `<form class="prices odd"><h2>Probabilidades</h2><p class="hint">Lo que puede salir en cada carta de un sobre. Común se lleva siempre lo que falte hasta 100.</p>
+      <table><thead><tr><th>Rareza</th><th>En %</th><th>Sale</th></tr></thead><tbody>${rs.map((r) => `<tr><td class="rar t${r.tier}">${esc(r.name)}</td><td>${r.tier === 1 ? `<output data-com></output>` : `<input name="w${r.tier}" type="number" inputmode="decimal" min="0" max="100" step="any" value="${+r.weight}" required aria-label="Probabilidad de ${esc(r.name)}, en %">`}</td><td data-one="${r.tier}"></td></tr>`).join("")}</tbody></table>
+      <p class="hint" data-sum aria-live="polite"></p>
+      <button class="btn big">Guardar probabilidades</button><button type="button" class="link center" data-base>Volver a las de siempre</button></form>
+      <form class="prices"><h2>Sobres</h2><div class="row"><label>General, en polvo${num("pack", me2.pack_price, "required")}</label><label>De colección, en coronas${num("special", me2.special_price, "required")}</label></div>
       <label>Compras al día de cada tipo${num("limit", me2.buy_limit, 'min="0" max="50" required')}</label><p class="hint">Con 0 no se pueden comprar sobres.</p>
       <label>Sobres por colaborar, máximo al día${num("help", conf.help_limit, 'min="0" max="50" required')}</label><p class="hint">Lo que gana cada persona cuando le aceptas fotos (1 por foto) o una colección (3).</p>
       <h2>Mercado Negro</h2><label>Probabilidad por carta, en %<input name="market" type="number" inputmode="decimal" min="0" max="50" step="0.1" value="${+conf.market_pct}" required></label><p class="hint" data-mk aria-live="polite"></p>
       <h2>Cartas</h2><table><thead><tr><th>Rareza</th><th>Fabricar cuesta</th><th>Repetida da</th></tr></thead><tbody>${rs.map((r) => `<tr><td class="rar t${r.tier}">${esc(r.name)}</td><td>${num(`c${r.tier}`, r.craft_cost, `max="1000000" placeholder="No se puede" aria-label="Fabricar ${esc(r.name)}"`)}</td><td>${num(`d${r.tier}`, r.dust_value, `min="0" required aria-label="Polvo por ${esc(r.name)} repetida"`)}</td></tr>`).join("")}</tbody></table>
       <p class="hint">Todo en polvo. Si dejas vacío lo que cuesta fabricar, esa rareza no se puede fabricar. Las repetidas del Mercado Negro dan 5 veces más.</p>
       <button class="btn big">Guardar precios</button><button type="button" class="link center" data-base>Volver a los precios de siempre</button></form>`;
-    const f = $("form", el), BASE = { pack: 100, special: 60, limit: 5, help: 5, market: 2.5, c1: 60, c2: 150, c3: 500, c4: 2000, c5: 8000, c6: 20000, c7: "", d1: 2, d2: 5, d3: 12, d4: 50, d5: 200, d6: 400, d7: 800 };
+    const o = $(".odd", el), dec = (n) => n.toLocaleString("es-ES", { maximumFractionDigits: 4 }), SIEMPRE = { w2: 20, w3: 6, w4: 1.6, w5: 0.33, w6: 0.06, w7: 0.01 };
+    const suma = () => {
+      const w = {}; let t = 0; for (const k in SIEMPRE) t += w[k[1]] = Math.max(0, +o[k].value || 0);
+      w[1] = Math.round((100 - t) * 1e6) / 1e6; const ok = w[1] >= 0, top = (w[5] + w[6] + w[7]) / 100;
+      $("[data-com]", o).textContent = ok ? dec(w[1]) : "0";
+      for (const r of rs) { const v = w[r.tier]; $(`[data-one="${r.tier}"]`, o).textContent = v > 0 ? (v >= 50 ? (v >= 95 ? "casi siempre" : `${Math.round(v / 10)} de cada 10`) : `1 de cada ${fmt(Math.round(100 / v))}`) : "nunca"; }
+      const uno = Math.round(1 / (1 - (1 - top) ** 5)), s = $("[data-sum]", o); s.classList.toggle("bad", !ok);
+      s.textContent = !ok ? `Te pasas de 100 por ${dec(-w[1])}. Baja alguna para poder guardar.` : top > 0 ? `Legendaria o mejor: ${uno < 2 ? "en casi todos los sobres generales" : `en 1 de cada ${fmt(uno)} sobres generales`}. Además hay una asegurada si alguien abre 80 seguidos sin ninguna.` : "Legendaria o mejor: solo la asegurada tras 80 sobres sin ninguna.";
+      $(".btn", o).disabled = !ok;
+    };
+    o.oninput = suma; suma();
+    $("[data-base]", o).onclick = () => { for (const k in SIEMPRE) o[k].value = SIEMPRE[k]; suma(); toast("Puestas las de siempre. Falta guardar"); };
+    o.onsubmit = (e) => { e.preventDefault(); run($(".btn", o), async () => { await rpc("set_odds", { p_odds: Object.keys(SIEMPRE).map((k) => ({ tier: +k[1], pct: +o[k].value })) }); await again(); toast("Probabilidades guardadas. Ya valen para todos"); }); };
+    const f = $("form:not(.odd)", el), BASE = { pack: 100, special: 60, limit: 5, help: 5, market: 2.5, c1: 60, c2: 150, c3: 500, c4: 2000, c5: 8000, c6: 20000, c7: "", d1: 2, d2: 5, d3: 12, d4: 50, d5: 200, d6: 400, d7: 800 };
     const mk = () => { const p = +f.market.value / 100, uno = (q) => { const n = Math.max(1, Math.round(1 / q)); return n === 1 ? "casi todos" : `1 de cada ${fmt(n)}`; }; $("[data-mk]", el).textContent = p > 0 ? `Sale en 1 de cada ${fmt(Math.max(1, Math.round(1 / p)))} cartas. Sobres con alguna: ${uno(1 - (1 - p) ** 5)} generales y ${uno(1 - (1 - p) ** 3)} de colección.` : "No saldrá ninguna. Las que ya tenga la gente se quedan."; };
     f.market.oninput = mk; mk();
-    $("[data-base]", el).onclick = () => { for (const k in BASE) f[k].value = BASE[k]; mk(); toast("Puestos los de siempre. Falta guardar"); };
+    $("[data-base]", f).onclick = () => { for (const k in BASE) f[k].value = BASE[k]; mk(); toast("Puestos los de siempre. Falta guardar"); };
     f.onsubmit = (e) => { e.preventDefault(); run($(".btn", f), async () => { await rpc("set_prices", { p_pack: +f.pack.value, p_special: +f.special.value, p_limit: +f.limit.value, p_cards: rs.map((r) => ({ tier: r.tier, craft: f[`c${r.tier}`].value ? +f[`c${r.tier}`].value : null, dust: +f[`d${r.tier}`].value })) }); await table(sb.from("settings").update({ help_limit: +f.help.value, market_pct: +f.market.value }).eq("id", true)); await again(); toast("Precios guardados. Ya valen para todos"); }); };
   }
 

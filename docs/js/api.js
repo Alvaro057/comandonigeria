@@ -13,6 +13,7 @@ const MSG = {
   MANY_WISHES: "Ya has mandado 5 sugerencias hoy. Mañana, más.",
   NO_WISH: "Esa sugerencia ya no admite cambios.",
   BAD_PRICE: "Algún precio no vale. Pon números enteros a partir de 1.",
+  BAD_ODDS: "Esas probabilidades no valen. Entre todas no pueden pasar de 100.",
   NOT_DONE: "Todavía no está conseguido.",
   NO_CROWNS: "Te faltan coronas. Se ganan con las misiones y la recompensa diaria.",
   NO_DUST_PACK: "Te falta polvo para comprar un sobre.",
