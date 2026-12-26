@@ -134,6 +134,8 @@ export default async function panel(app, me, { refresh, route, head }) {
   }
   const blob = (q, w, h, k) => new Promise((ok, no) => { const c = document.createElement("canvas"); drawCrop(q, c, w, h); c.toBlob((b) => (b ? ok(b) : no(new Error("blob"))), "image/jpeg", k); });
   function save(btn, status) {
+    // Los borradores pueden ir sin nombre; para publicar sí hace falta
+    if (status === "draft") queue.forEach((q) => { if (!q.name.trim()) q.name = "Sin nombre"; });
     const empty = queue.findIndex((q) => !q.name.trim());
     if (empty >= 0) { $$("[data-n]")[empty].focus(); return toast("Ponle nombre a cada foto", true); }
     return run(btn, async () => {
