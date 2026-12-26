@@ -3,6 +3,7 @@ import { sb, rpc, upload, login, join, logout, changePassword } from "./api.js";
 import { $, $$, esc, fmt, icon, logo, crown, cardHTML, colNames, colHue, avatars, ava, label, packArt, loadPhotos, toast, run, sheet, ask, sound, music, autoplay, useFrame } from "./ui.js";
 import { mountPack, reveal } from "./pack.js";
 import { binder } from "./binder.js";
+import { eventCard } from "./evento.js";
 import { tilt, needsMotionPermission, askMotion } from "./tilt.js";
 import { canPush, pushOn, enablePush, disablePush, isApp, isIOS } from "./push.js";
 
@@ -25,7 +26,7 @@ const timeLeft = (to = me.reset_at) => {
 };
 // El general lleva cartas de todo; de los de colección hay uno cada vez, que va rotando, más los eventos en marcha
 const packs = () => {
-  const full = me.collections.filter((c) => c.cards > 0 && !c.secret), cols = full.filter((c) => c.open), normal = cols.filter((c) => !c.event), total = full.filter((c) => !c.event).reduce((n, c) => n + c.cards, 0);
+  const full = me.collections.filter((c) => c.cards > 0 && !c.secret && !c.wheel), cols = full.filter((c) => c.open), normal = cols.filter((c) => !c.event), total = full.filter((c) => !c.event).reduce((n, c) => n + c.cards, 0);
   const one = (c) => ({ id: c.id, hue: hueOf(c.id), name: c.name, short: c.name, cover: c.cover_path, cards: c.cards, event: c.event, ends: c.until, left: me.special_packs, ready: me.special_packs > 0 });
   return [{ id: null, hue: null, name: "Sobre del Comando", short: "General", cover: me.general_cover, cards: total, free: me.free_ready, left: me.bonus_packs, ready: generalLeft() > 0 },
     ...cols.filter((c) => c.event).map(one), ...normal.filter((c) => full.length > 1 || c.cover_path).map(one)];
@@ -77,9 +78,9 @@ const head = (title, back) => {
   return `<header class="root"><h1>${name}</h1>${pills()}</header>${TABS[name] ? `<nav class="seg" aria-label="${name}">${TABS[name].map(([r, l]) => `<a href="#/${r}" ${r === tab ? 'aria-current="page"' : ""}>${l}${badge(r) && r !== tab ? `<em>${Math.min(99, badge(r))}</em>` : ""}</a>`).join("")}</nav>` : ""}`;
 };
 
-const PLACE = { taller: "coleccion", grupo: "muro", intercambiar: "muro", proponer: "muro", panel: "perfil", logros: "perfil", sugerencias: "perfil", juegos: "", novedades: "" };
+const PLACE = { taller: "coleccion", grupo: "muro", intercambiar: "muro", proponer: "muro", panel: "perfil", logros: "perfil", sugerencias: "perfil", evento: "", juegos: "", novedades: "" };
 function drawNav(route) {
-  const here = PLACE[route] ?? route, news = me.trades_in + me.trades_news + me.feed_new, prize = prizes() || me.news_new;
+  const here = PLACE[route] ?? route, news = me.trades_in + me.trades_news + me.feed_new, prize = prizes() || me.news_new || me.events?.some((e) => e.ready);
   const items = [["", "home", "Inicio"], ["coleccion", "cards", "Álbum"], ["sobre", "pack", "Abrir sobre"], [me.trades_in + me.trades_news ? "intercambiar" : "muro", "people", "Grupo"], ["perfil", "user", "Perfil"]];
   nav.innerHTML = items.map(([r, i, l]) => `<a href="#/${r}" class="${r === "sobre" ? "mid" : ""}" ${(PLACE[r] ?? r) === here ? 'aria-current="page"' : ""} ${r === "sobre" ? `aria-label="${l}"` : ""}>${icon(i)}${r === "sobre" ? (packsLeft() ? `<em>${packsLeft()}</em>` : "") : `<span>${l}</span>${l === "Grupo" && news ? `<em class="dot">${Math.min(99, news)}</em>` : l === "Perfil" && me.ach_ready ? `<em class="dot">${me.ach_ready}</em>` : l === "Inicio" && prize ? `<em class="dot">!</em>` : ""}`}</a>`).join("");
 }
@@ -121,6 +122,7 @@ function home(top = prizes()) {
   <h1 class="brand" aria-label="Comando Nigeria TCG">${crown()}<span>COMANDO <b>NIGERIA</b></span></h1>
   ${notes ? `<div class="notes">${notes}</div>` : ""}
   <a class="banner" href="#/sobre"><div><h2>${me.free_ready ? "Tu sobre gratis" : n ? "Sigue abriendo" : `Sobre gratis en <span data-time>${timeLeft()}</span>`}</h2><p>${me.free_ready ? "Ya puedes abrir otro" : n ? `Te ${n === 1 ? "queda 1 sobre" : `quedan ${n} sobres`}` : "Tienes uno cada 5 horas"}</p><span class="btn ${n ? "" : "line"}">${n ? "Abrir" : "Conseguir más"}</span></div><div class="pk">${packArt(k.cover, k.name)}</div></a>
+  ${(me.events || []).map(eventCard).join("")}
   ${top ? dailyCard() : ""}
   ${packs().slice(1).map((p) => `<a class="colcard" href="#/sobre" data-ev="${p.id}"><div class="pk">${packArt(p.cover, p.name, p.hue)}</div><div class="gc-txt"><span>${p.event ? "Sobre de evento" : "Sobre de colección"}</span><h2>${esc(p.name)}</h2>${p.ends ? `<em class="ends">${ends(p)}</em>` : `<p>${p.cards} cartas</p>`}</div>${icon("next")}</a>`).join("")}
   <a class="gamecard wait" href="#/juegos" aria-label="Juegos de hoy"></a>
@@ -239,8 +241,8 @@ function detail(c) {
 }
 
 function craftSheet(c) {
-  const r = rar(c.tier), can = r.craft_cost !== null && !c.market, short = r.craft_cost - me.dust;
-  const s = sheet(`<div class="tilt">${cardHTML(c)}</div><p class="rar t${c.tier}">${esc(r.name)}</p>${c.market ? `<p class="fxn mn">Mercado Negro</p>` : ""}<h2>Te falta la n.º ${c.number}</h2>${colNames.has(c.collection_id) ? `<p class="meta">${esc(colNames.get(c.collection_id))}</p>` : ""}${can ? `<p class="meta">${short > 0 ? `Tienes ${fmt(me.dust)} de polvo. Te faltan ${fmt(short)}.` : `Tienes ${fmt(me.dust)} de polvo.`}</p><button class="btn big" ${short > 0 ? "disabled" : ""}>${icon("dust")} Fabricar por ${fmt(r.craft_cost)}</button>` : c.tier === 8 ? `<p class="meta">Esta la tienen los que estuvieron ese día. No se compra, no se fabrica y no se cambia: hay que estar en la próxima.</p>` : `<p class="meta">No se puede fabricar: tiene que salirte en un sobre o conseguirla en un intercambio.</p>`}`, { cls: "detail" });
+  const r = rar(c.tier), wheel = me.collections.find((k) => k.id === c.collection_id)?.wheel, can = r.craft_cost !== null && !c.market && !wheel, short = r.craft_cost - me.dust;
+  const s = sheet(`<div class="tilt">${cardHTML(c)}</div><p class="rar t${c.tier}">${esc(r.name)}</p>${c.market ? `<p class="fxn mn">Mercado Negro</p>` : ""}<h2>Te falta la n.º ${c.number}</h2>${colNames.has(c.collection_id) ? `<p class="meta">${esc(colNames.get(c.collection_id))}</p>` : ""}${can ? `<p class="meta">${short > 0 ? `Tienes ${fmt(me.dust)} de polvo. Te faltan ${fmt(short)}.` : `Tienes ${fmt(me.dust)} de polvo.`}</p><button class="btn big" ${short > 0 ? "disabled" : ""}>${icon("dust")} Fabricar por ${fmt(r.craft_cost)}</button>` : c.tier === 8 ? `<p class="meta">Esta la tienen los que estuvieron ese día. No se compra, no se fabrica y no se cambia: hay que estar en la próxima.</p>` : wheel ? `<p class="meta">Solo sale en la ruleta de su evento o en un intercambio.</p>` : `<p class="meta">No se puede fabricar: tiene que salirte en un sobre o conseguirla en un intercambio.</p>`}`, { cls: "detail" });
   const b = $(".btn.big", s);
   if (b) b.onclick = () => run(b, async () => {
     const card = await rpc("craft_card", { p_card: c.id });
@@ -255,7 +257,7 @@ async function forge() {
   app.innerHTML = `${head("Taller")}<div class="load"></div>`;
   album = await rpc("album");
   const extra = spare(album);
-  const miss = album.filter((c) => !c.owned && !c.market && rar(c.tier).craft_cost !== null).sort((a, b) => a.tier - b.tier || a.number - b.number);
+  const wheel = new Set(me.collections.filter((k) => k.wheel).map((k) => k.id)), miss = album.filter((c) => !c.owned && !c.market && !wheel.has(c.collection_id) && rar(c.tier).craft_cost !== null).sort((a, b) => a.tier - b.tier || a.number - b.number);
   app.innerHTML = `${head("Taller")}<div class="dustbox">${icon("dust", "gem")}<b>${fmt(me.dust)}</b><span>de polvo</span></div>
     ${extra ? `<button class="btn big" data-all>${icon("dust")} Convertir repetidas: +${fmt(extra)}</button>` : ""}<p class="lead">${extra ? "Te quedas siempre con una de cada. Si prefieres cambiarlas con alguien, no las conviertas." : "Convierte tus repetidas en polvo y fabrica las que te faltan. Ahora mismo no tienes ninguna repetida."}</p>
     ${miss.length ? me.rarities.filter((r) => miss.some((c) => c.tier === r.tier)).map((r) => `<section><div class="sec"><h2 class="rar t${r.tier}">${esc(r.name)}</h2><span>${icon("dust")} ${fmt(r.craft_cost)}</span></div><div class="grid ${me.dust < r.craft_cost ? "poor" : ""}">${miss.filter((c) => c.tier === r.tier).map((c) => `<button class="cell" data-id="${c.id}" aria-label="Fabricar la número ${c.number}">${cardHTML(c)}<span>N.º ${c.number}</span></button>`).join("")}</div></section>`).join("") : `<div class="empty">${crown()}<h2>${album.length ? "No te falta ninguna" : "Nada que fabricar todavía"}</h2><p>${album.length ? "Tienes todas las cartas que se pueden fabricar." : "Cuando se publiquen fotos, aquí verás las que te falten."}</p></div>`}`;
@@ -319,7 +321,7 @@ async function install() {
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = e; });
 
 // ── Rutas ──
-const screens = { "": () => home(), sobre: packScreen, coleccion: albumScreen, taller: forge, perfil: profile, juegos: async () => (await import("./arcade.js")).arcade(app, me, { refresh, route, head }), logros: async () => (await import("./logros.js")).logros(app, me, { refresh, route, head, drawNav }), sugerencias: async () => (await import("./buzon.js")).buzon(app, me, { refresh, head, drawNav }), ...Object.fromEntries([["muro", "wall"], ["grupo", "group"], ["proponer", "suggest"], ["novedades", "news"]].map(([r, f]) => [r, async () => (await import("./social.js"))[f](app, me, { refresh, route, head, drawNav })])), intercambiar: async (arg) => (await import("./trade.js")).default(app, me, { refresh, route, head, arg, drawNav }), panel: async () => (await import("./admin.js")).default(app, me, { refresh, route, head }) };
+const screens = { "": () => home(), sobre: packScreen, coleccion: albumScreen, taller: forge, perfil: profile, juegos: async () => (await import("./arcade.js")).arcade(app, me, { refresh, route, head }), logros: async () => (await import("./logros.js")).logros(app, me, { refresh, route, head, drawNav }), evento: async (arg) => (await import("./evento.js")).evento(app, me, { refresh, head, arg, drawNav }), sugerencias: async () => (await import("./buzon.js")).buzon(app, me, { refresh, head, drawNav }), ...Object.fromEntries([["muro", "wall"], ["grupo", "group"], ["proponer", "suggest"], ["novedades", "news"]].map(([r, f]) => [r, async () => (await import("./social.js"))[f](app, me, { refresh, route, head, drawNav })])), intercambiar: async (arg) => (await import("./trade.js")).default(app, me, { refresh, route, head, arg, drawNav }), panel: async () => (await import("./admin.js")).default(app, me, { refresh, route, head }) };
 let turn = 0;
 // Entrada de cada pantalla: desliza desde el lado de su pestaña, con las piezas algo escalonadas
 const ORDER = ["", "coleccion", "sobre", "muro", "perfil"];
