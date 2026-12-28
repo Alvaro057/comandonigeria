@@ -15,7 +15,7 @@ const rain = (s) => (s in BIT ? `<div class="pfx px-${s}" aria-hidden="true">${A
 async function image(el, path) { const u = await photo(path).catch(() => null); if (u) el.style.setProperty("--bn", `url("${u}")`); }
 // Fondo pintado: se dibuja cuando está a punto de verse. Hasta entonces hay un degradado de sus colores
 const soon = new IntersectionObserver((es) => es.forEach(async (e) => { if (!e.isIntersecting) return; const x = e.target; soon.unobserve(x); const u = await picture(`ban-${x.dataset.bk}`); if (u) { x.style.setProperty("--bn", `url("${u}")`); x.classList.add("bn-pt"); } }), { rootMargin: "250px" });
-const LIVE = { cosmos: "estrellas", enero: "estrellas", diciembre: "estrellas", oro: "brillo", terciopelo: "brillo", febrero: "brillo", abril: "brillo", aurora: "luces", neon: "luces", marzo: "brasas", junio: "brasas", octubre: "brasas" }, moves = (s) => (LIVE[s] === "estrellas" ? `<div class="pfx twk"></div>` : LIVE[s] ? `<div class="pfx"><i class="bkfx b-${LIVE[s]}"></i></div>` : s === "tormenta" ? `<div class="pfx flash"></div>` : "");
+const LIVE = { cosmos: "estrellas", enero: "estrellas", diciembre: "estrellas", oro: "brillo", terciopelo: "brillo", febrero: "brillo", abril: "brillo", aurora: "luces", neon: "luces", marzo: "brasas", junio: "brasas", octubre: "brasas" }, moves = (s) => (LIVE[s] === "estrellas" ? `<div class="pfx bntw"></div>` : LIVE[s] ? `<div class="pfx"><i class="bkfx b-${LIVE[s]}"></i></div>` : s === "tormenta" ? `<div class="pfx bnfl"></div>` : "");
 // Viste un bloque (perfil o tarjeta de alguien) con su fondo y su efecto
 export function dress(el, look) {
   if (!el || !look) return; const b = look.banner, f = look.fx;

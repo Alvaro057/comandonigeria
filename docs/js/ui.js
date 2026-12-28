@@ -88,10 +88,10 @@ export const glowHTML = (g = my.look.glow) => { if (!g?.s) return ""; const n = 
 export const tags = (c) => (c.owned !== false && c.fresh ? `<em class="nw">Nuevo</em>` : c.owned === false && c.recent ? `<em class="nw red">Estreno</em>` : "");
 
 // Imágenes de un aviso o una novedad: se pasan con el dedo y se tocan para verlas enteras
-export const picsHTML = (l) => (l?.length ? `<div class="pics ${l.length > 1 ? "many" : ""}"><div class="ptrack">${l.map((x, i) => `<button type="button" aria-label="Ver imagen ${i + 1} de ${l.length}"><img alt="" ${/^blob:/.test(x) ? `src="${esc(x)}" class="on"` : `data-photo="${esc(x)}"`}></button>`).join("")}</div>${l.length > 1 ? `<div class="pdots" aria-hidden="true">${l.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}</div>` : "");
+export const picsHTML = (l) => (l?.length ? `<div class="pics ${l.length > 1 ? "many" : ""}"><div class="pxrow">${l.map((x, i) => `<button type="button" aria-label="Ver imagen ${i + 1} de ${l.length}"><img alt="" ${/^blob:/.test(x) ? `src="${esc(x)}" class="on"` : `data-photo="${esc(x)}"`}></button>`).join("")}</div>${l.length > 1 ? `<div class="pdots" aria-hidden="true">${l.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}</div>` : "");
 export function wirePics(el) {
   $$(".pics", el).forEach((p) => {
-    const t = $(".ptrack", p), d = $$(".pdots i", p); t.onscroll = () => { const k = Math.round(t.scrollLeft / Math.max(1, t.clientWidth)); d.forEach((x, i) => x.classList.toggle("on", i === k)); };
+    const t = $(".pxrow", p), d = $$(".pdots i", p); t.onscroll = () => { const k = Math.round(t.scrollLeft / Math.max(1, t.clientWidth)); d.forEach((x, i) => x.classList.toggle("on", i === k)); };
     $$("button", t).forEach((b) => (b.onclick = () => {
       const src = $("img", b).src; if (!src) return; const z = document.createElement("div"); z.className = "bigpic"; z.tabIndex = -1; z.setAttribute("role", "dialog"); z.setAttribute("aria-modal", "true"); z.setAttribute("aria-label", "Imagen ampliada"); z.innerHTML = `<img alt="" src="${esc(src)}"><button class="x" aria-label="Cerrar">${icon("close")}</button>`;
       const out = () => { z.remove(); b.focus({ preventScroll: true }); }; z.onclick = out; z.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Escape") out(); }; document.body.append(z); z.focus();
