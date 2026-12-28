@@ -30,7 +30,7 @@ const item = (f, rar) => `<article class="post" data-f="${f.id}">${ava(f.who)}<d
 
 // Lo último del grupo, para Inicio. Pide desde un número enorme para no marcarlo como visto.
 export async function latest(el, me) {
-  const all = (await rpc("get_feed", { p_before: 9e15 })).slice(0, 3);
+  const all = (await rpc("get_feed", { p_before: 9e15 })).slice(0, 2);
   if (!all.length || !el.isConnected) return;
   const rar = (t) => me.rarities.find((r) => r.tier === t).name;
   $(".posts", el).innerHTML = all.map((f) => `<a href="#/muro">${ava(f.who)}<p>${story(f, rar)}<time>${ago(f.at)}</time></p></a>`).join("");

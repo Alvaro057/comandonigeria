@@ -34,9 +34,10 @@ export async function arcade(app, me, { head, refresh, route }) {
     ${fixed.map((k) => { const g = GAMES[k], p = mine(k); return `<article class="hero"><div class="hero-art">${cover(k)}</div><div class="hero-in"><p class="hero-t">Siempre disponible</p><h2>${g.name}</h2><p>${g.how}</p><p class="recs">${best(k)}</p><button class="btn big" data-g="${k}">${icon("play")} Jugar${p >= 0 ? `<em>${p + 1}.º esta semana</em>` : ""}</button></div></article>`; }).join("")}
     <a class="fightcard" href="#/combates"><div class="vs" aria-hidden="true">${[4, 5].map((t) => `<div class="card t${t}"><div class="ph">${icon("swords")}</div><i class="fr"></i></div>`).join("")}</div><div><p class="hero-t">Siempre disponible</p><h2>Combates de cartas</h2><p>Duelos en tiempo real con mazos de 5 cartas.</p></div>${icon("next")}</a>
     <a class="fightcard grape" href="#/pisa"><div class="vs">${pisaArt()}</div><div><p class="hero-t">Siempre disponible</p><h2>Pisa Alpargatas</h2><p>Pisa las notas al ritmo de la canción.</p></div>${icon("next")}</a>
-    <div class="sec"><h2>Juegos del día</h2><span>Nueva rotación en <span data-left="${s.reset_at}">${left(s.reset_at)}</span></span></div>
+    <div class="sec" id="hoy"><h2>Juegos del día</h2><span>Nueva rotación en <span data-left="${s.reset_at}">${left(s.reset_at)}</span></span></div>
     ${s.games.map((k) => { const g = GAMES[k], p = mine(k); return `<article class="gm3"><div class="gm3-art">${cover(k)}</div><div class="gm3-in"><h2>${g.name}</h2><p>${g.how}</p><p class="recs">${best(k)}</p><button class="btn" data-g="${k}">${icon("play")} Jugar${p >= 0 ? `<em>${p + 1}.º hoy</em>` : ""}</button></div></article>`; }).join("")}
     <section class="rank"></section>`;
+  if (location.hash === "#/juegos/hoy") { history.replaceState(null, "", "#/juegos"); setTimeout(() => $("#hoy")?.scrollIntoView({ block: "start" }), 60); }
   const paint = () => {
     const wk = fixed.includes(shown), all = (wk ? s.week : s.rankings[shown]) || [], top = all.slice(0, 3), rest = all.slice(3, 12), won = s.winners.find((w) => w.game === shown);
     const pod = [top[1], top[0], top[2]].map((r, i) => (r ? `<div class="pod p${[2, 1, 3][i]}">${ava(r.who)}<b>${esc(r.me ? "Tú" : r.who)}</b><span>${fmt(r.score)}</span><i>${[2, 1, 3][i]}</i></div>` : "<div></div>")).join("");

@@ -50,8 +50,12 @@ export const MISSION = { open: (n) => `Abre ${n1(n, "un sobre", "sobres")}`, ope
   "w:open": (n) => `Abre ${n1(n, "un sobre", "sobres")}`, "w:play": (n) => `Juega ${n1(n, "una partida", "partidas")}`, "w:new": (n) => `Consigue ${n1(n, "una carta nueva", "cartas nuevas")}`, "w:trade": (n) => (n === 1 ? "Completa un intercambio" : `Intercambia con ${n} jugadores distintos`), "w:daily": (n) => `Completa ${n1(n, "una misión diaria", "misiones diarias")}`, "w:group": () => "Alcanza el objetivo del grupo con tu aportación", "w:fight": (n) => `Gana ${n1(n, "un combate", "combates")}` };
 export const missionRow = (m) => { const t = MISSION[m.key]?.(m.goal) || m.key; return `<div class="mission ${m.key[1] === ":" ? "wkm" : ""} ${m.claimed ? "ok" : ""}"><div><b>${t}</b><div class="bar" role="progressbar" aria-label="${t}" aria-valuenow="${m.have}" aria-valuemin="0" aria-valuemax="${m.goal}"><i style="width:${(100 * m.have) / m.goal}%"></i></div></div>${m.claimed ? icon("check", "gold") : m.have >= m.goal ? `<button class="btn" data-m="${m.key}" aria-label="Reclamar ${gift(m.kind, m.reward)}">+${m.reward} ${giftIcon(m.kind)}</button>` : `<span>${fmt(m.have)}/${fmt(m.goal)} <em title="${gift(m.kind, m.reward)}">+${m.reward} ${giftIcon(m.kind)}</em></span>`}</div>`; };
 export const bindMissions = (paint) => $$("[data-m]").forEach((b) => (b.onclick = () => run(b, async () => { const m = [...me.missions, ...me.weekly].find((x) => x.key === b.dataset.m); await rpc("claim_mission", { p_key: m.key }); await refresh(); sound.reveal(m.key[1] === ":" ? 4 : 2); paint(); toast(`+${gift(m.kind, m.reward)}`); })));
+// Semanales: las que se pueden reclamar y las dos más avanzadas; el resto, plegado
+let allWeek = false;
+const weekList = () => { const ready = (m) => !m.claimed && m.have >= m.goal, open = me.weekly.filter((m) => !m.claimed && m.have < m.goal).sort((a, b) => b.have / b.goal - a.have / a.goal), l = allWeek ? me.weekly : [...me.weekly.filter(ready), ...open.slice(0, 2)], rest = me.weekly.length - (allWeek ? 0 : l.length);
+  return `${l.map(missionRow).join("") || `<p class="hint">Todas completadas. Nuevas misiones el lunes.</p>`}${rest > 0 || allWeek ? `<button class="wkall" data-allweek aria-expanded="${allWeek}">${allWeek ? "Mostrar menos" : `Ver las ${me.weekly.length}`}${icon("next")}</button>` : ""}`; };
 const weekly = () => me.weekly.some((m) => !m.claimed && m.have >= m.goal);
-const passCard = () => { const p = me.pass; if (!p) return ""; const lv = Math.min(p.levels, Math.floor(p.points / p.step)), full = lv >= p.levels; return `<a class="passcard ${SEASONS[p.theme] ? `bn-${p.theme} sea` : ""}" href="#/pase" style="--h:${p.hue}"><div class="plv"><b>${lv}</b>nivel</div><div><h2>${esc(p.name)}</h2><p>${p.ready ? `${p.ready === 1 ? "1 recompensa" : `${p.ready} recompensas`} por reclamar` : full ? "¡Pase completo!" : `${p.points % p.step} de ${p.step} para el siguiente nivel`}</p><div class="bar"><i style="width:${full ? 100 : (100 * (p.points % p.step)) / p.step}%"></i></div></div>${p.ready ? `<em class="cnt">${p.ready}</em>` : icon("next")}</a>`; };
+const passCard = () => { const p = me.pass; if (!p) return ""; const lv = Math.min(p.levels, Math.floor(p.points / p.step)), full = lv >= p.levels; return `<a class="passcard ${SEASONS[p.theme] ? `bn-${p.theme} sea` : ""}" href="#/pase" style="--h:${p.hue}"><div class="plv"><b>${lv}</b>nivel</div><div><h2>${esc(p.name)}</h2><p>${p.ready ? `${p.ready === 1 ? "1 recompensa" : `${p.ready} recompensas`} por reclamar` : full ? "¡Pase completo!" : `${p.points % p.step} de ${p.step} puntos`}</p><div class="bar"><i style="width:${full ? 100 : (100 * (p.points % p.step)) / p.step}%"></i></div></div>${p.ready ? `<em class="cnt">${p.ready}</em>` : icon("next")}</a>`; };
 // Objetivo del grupo, en una línea
 const weekCard = () => { const g = me.group; return `<a class="weekcard" href="#/misiones"><div class="sec"><h2>Objetivo del grupo</h2>${icon("next")}</div><p><b>${fmt(g.total)}</b> de ${fmt(g.goal)} partidas</p><div class="bar"><i style="width:${Math.min(100, (100 * g.total) / g.goal)}%"></i></div></a>`; };
 const prizes = () => me.daily.ready || weekly() || me.missions.some((m) => !m.claimed && m.have >= m.goal);
@@ -62,11 +66,12 @@ const dailyCard = () => {
     ${d.ready ? `<button class="btn big" data-daily>Reclamar ${d.rewards[d.day - 1] ? `${d.rewards[d.day - 1]} coronas` : "sobre de colección"}</button>` : `<p class="hint">Reclamada. Vuelve mañana para mantener tu racha.</p>`}
     <div class="sec"><h2>Misiones diarias</h2><span>${done} de ${me.missions.length}</span></div>
     ${me.missions.map(missionRow).join("")}
-    <div class="wks"><div class="sec"><h2>Misiones semanales</h2><span>${me.weekly.filter((m) => m.claimed).length} de ${me.weekly.length}</span></div>${me.weekly.map(missionRow).join("")}</div></section>`;
+    <div class="wks"><div class="sec"><h2>Misiones semanales</h2><span>${me.weekly.filter((m) => m.claimed).length} de ${me.weekly.length}</span></div>${weekList()}</div></section>`;
 };
 function bindDaily(top) {
   const paint = () => { const y = scrollY; home(top); loadPhotos(app); scrollTo(0, y); };
   $("[data-daily]")?.addEventListener("click", (e) => run(e.currentTarget, async () => { const r = await rpc("claim_daily"); await refresh(); sound.reveal(r.special ? 4 : 2); paint(); toast(r.special ? "¡Racha de 7 días! +1 sobre de colección" : `+${r.crowns} coronas`); }));
+  $("[data-allweek]")?.addEventListener("click", () => { allWeek = !allWeek; paint(); });
   bindMissions(paint);
 }
 // Polvo para el general, coronas para los de colección y evento
@@ -144,13 +149,12 @@ function home(top = prizes()) {
   <h1 class="brand" aria-label="Comando Nigeria TCG">${crown()}<span>COMANDO <b>NIGERIA</b></span></h1>
   ${notes ? `<div class="notes">${notes}</div>` : ""}
   <a class="banner" href="#/sobre"><div><h2>${me.free_ready ? "Sobre gratis" : n ? "Tus sobres" : `Sobre gratis en <span data-time>${timeLeft()}</span>`}</h2><p>${me.free_ready ? "Listo para abrir" : n ? `${n === 1 ? "1 sobre disponible" : `${n} sobres disponibles`}` : `Uno cada ${hours()}`}</p><span class="btn ${n ? "" : "line"}">${n ? "Abrir" : "Conseguir"}</span></div><div class="pk">${packArt(k.cover, k.name)}</div></a>
+  <section class="play4"><a class="gamecard wait" href="#/juegos/hoy" aria-label="Juegos del día"></a><div><a class="pgo duel" href="#/combates">${icon("swords")}<b>Combates</b></a><a class="pgo siege" href="#/juegos">${icon("shield")}<b>Asedio</b></a><a class="pgo pisa" href="#/pisa">${icon("music")}<b>Pisa Alpargatas</b></a></div></section>
   ${(me.events || []).map(eventCard).join("")}
   ${top ? dailyCard() : ""}
-  ${packs().slice(1).map((p) => `<a class="colcard" href="#/sobre" data-ev="${p.id}"><div class="pk">${packArt(p.cover, p.name, p.hue)}</div><div class="gc-txt"><span>${p.event ? "Sobre de evento" : "Sobre de colección"}</span><h2>${esc(p.name)}</h2>${p.ends ? `<em class="ends">${ends(p)}</em>` : `<p>${p.cards} cartas</p>`}</div>${icon("next")}</a>`).join("")}
-  <a class="gamecard wait" href="#/juegos" aria-label="Juegos de hoy"></a>
-  ${passCard()}
+  <div class="cols2 ${packs().length > 2 ? "two" : ""}">${packs().slice(1).map((p) => `<a class="colcard" href="#/sobre" data-ev="${p.id}"><div class="pk">${packArt(p.cover, p.name, p.hue)}</div><div class="gc-txt"><span>${p.event ? "Sobre de evento" : "Sobre de colección"}</span><h2>${esc(p.name)}</h2>${p.ends ? `<em class="ends">${ends(p)}</em>` : `<p>${p.cards} cartas</p>`}</div>${icon("next")}</a>`).join("")}</div>
+  <div class="duo">${passCard()}${weekCard()}</div>
   ${top ? "" : dailyCard()}
-  ${weekCard()}
   <section class="last" hidden><div class="sec"><h2>Actividad del grupo</h2><a class="link" href="#/muro">Ver todo</a></div><div class="posts mini"></div></section>
   <div class="notes plain">${me.news_new ? "" : note("#/novedades", "news", "Novedades")}${me.role === "admin" ? note("#/panel", "shield", "Panel de administrador") : ""}</div>`;
   packs().slice(1).forEach((p) => { const a = $(`[data-ev="${p.id}"]`); a.onclick = () => (picked = p.id); tint(a, p); });
@@ -394,7 +398,7 @@ export async function route(quiet) {
   if (r === "invitacion") return (location.hash = "#/");
   if (r === "panel" && me.role !== "admin") return (location.hash = "#/");
   const name = r in screens ? r : "", key = name + (arg || ""), moved = shown !== null && shown !== key, dir = Math.sign(ORDER.indexOf(PLACE[name] ?? name) - ORDER.indexOf(PLACE[shownName] ?? shownName));
-  shown = key; shownName = name;
+  shown = key; shownName = name; document.documentElement.classList.toggle("quiet", !!name && name !== "sobre");
   app.className = `s-${name || "inicio"}`; nav.hidden = false; drawNav(name); const y = quiet === true ? scrollY : 0; if (!y) scrollTo(0, 0);
   try { await screens[name](arg); }
   catch (e) {

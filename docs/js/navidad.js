@@ -67,7 +67,7 @@ export function snow(host, count = 46) {
   const f = Array.from({ length: Math.ceil(count * (F.n || 1)) }, (_, i) => ({ x: Math.random(), y: Math.random() * h, r: 0.8 + Math.random() ** 2 * 2.6, s: Math.random() * 6.283, c: colors[i % colors.length] })); let live = false;
   (function tick(t) {
     live ||= c.isConnected; if (live && !c.isConnected) { cancelAnimationFrame(raf); removeEventListener("resize", size); return; }
-    raf = requestAnimationFrame(tick); if (t - last < 32 || document.querySelector(".play, .reveal")) return; const k = Math.min(3, (t - last) / 32 || 1); last = t;
+    raf = requestAnimationFrame(tick); if (t - last < 32 || document.documentElement.classList.contains("quiet") || document.querySelector(".play, .reveal")) return; const k = Math.min(3, (t - last) / 32 || 1); last = t;
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
     for (const q of f) { q.y += F.v(q) * k; q.s += 0.016 * k; if (q.y > h + 12) { q.y = -12; q.x = Math.random(); } else if (q.y < -12) { q.y = h + 12; q.x = Math.random(); } const x = q.x * w + Math.sin(q.s) * 14; g.setTransform(dpr, 0, 0, dpr, x * dpr, q.y * dpr); g.globalAlpha = F.a(q); F.d(g, q); }
   })(0);

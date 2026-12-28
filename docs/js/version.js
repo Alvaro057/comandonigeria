@@ -6,9 +6,11 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-g";
+export const EDITION = "1.1-h";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-h", "todos", "Inicio más corto, con Combates, Asedio y Pisa Alpargatas a un toque"],
+  ["1.1-h", "admin", "Las piezas raras de las reliquias salen 5 veces menos. Se ajusta en Panel, Reliquias"],
   ["1.1-g", "admin", "Las novedades se reparten: el grupo solo ve lo que le afecta, y lo del panel te sale solo a ti"],
   ["1.1-f", "todos", "Fondos de vitrina repintados: 21 escenas nuevas, y algunas se mueven"],
   ["1.1-f", "admin", "Reliquias más difíciles: piezas raras, sobre mixto, canje de 8 repetidos y un 10 % de fragmento en el sobre general. Se ajusta en Panel, Reliquias"],
