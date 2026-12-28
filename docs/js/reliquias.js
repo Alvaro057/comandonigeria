@@ -86,9 +86,8 @@ export async function relics(app, me, { refresh, route, head, arg }) {
   app.innerHTML = `${head("Reliquias")}${all.length ? "" : `<div class="empty">${icon("relic", "huge")}<h2>Sin reliquias activas</h2><p>Reúne fragmentos para forjar cartas Magistrales. Próximamente.</p></div>`}
     ${live.length && (R.chests || R.packs || R.mix) ? `<div class="notes">${R.mix ? `<button data-o="mix">${icon("relic")}<span>Abrir reliquia al azar (${R.mix})</span>${icon("next")}</button>` : ""}${R.packs ? `<button data-o="relic">${icon("relic")}<span>Abrir sobre de reliquia (${R.packs})</span>${icon("next")}</button>` : ""}${R.chests ? `<button data-o="chest">${icon("chest")}<span>Abrir cofre (${R.chests})</span>${icon("next")}</button>` : ""}</div>` : ""}
     <div class="rlist">${all.map((r) => { const h = haveOf(r); return `<a class="rcard ${r.owned ? "got" : ""}" href="#/reliquias/${r.id}"><div class="rmini">${board(r)}</div><div><h2>${esc(r.name)}</h2>${ofLine(r)}<p>${esc(colNames.get(r.collection_id) || "")}</p><div class="bar"><i style="width:${r.owned ? 100 : (100 * h) / r.pieces}%"></i></div><p>${r.owned ? "Forjada" : `${h} de ${r.pieces} fragmentos`}</p>${r.ends_at ? `<em class="ends">${r.open ? `Termina en ${left(r.ends_at)}` : "Fuera de rotación"}</em>` : ""}</div>${icon("next")}</a>`; }).join("")}</div>
-    ${live.length ? `<h2>Conseguir fragmentos</h2>${relicStore(me)}${R.pct > 0 ? `<p class="hint mid">Los sobres del Comando tienen un ${fmt(R.pct)} % de probabilidad de incluir un fragmento.</p>` : ""}` : ""}`;
+    ${live.length ? `<a class="btn line big" href="#/tienda/sobres">Conseguir sobres de reliquia</a>${R.pct > 0 ? `<p class="hint mid">Los sobres del Comando tienen un ${fmt(R.pct)} % de probabilidad de incluir un fragmento.</p>` : ""}` : ""}`;
   loadPhotos(app);
-  $$("[data-buyr]").forEach((b) => (b.onclick = () => buyRelic(me, b.dataset.buyr, b, again)));
   ["chest", "mix"].forEach((k) => $(`[data-o="${k}"]`)?.addEventListener("click", (e) => open(k, null, e.currentTarget)));
   $('[data-o="relic"]')?.addEventListener("click", (e) => openPack("relic", me, { refresh, route }, e.currentTarget));
 }
