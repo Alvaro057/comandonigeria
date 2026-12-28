@@ -2,7 +2,8 @@
 import { sb, table, rpc } from "./api.js";
 import { $, $$, esc, fmt, icon, cardHTML, loadPhotos, toast, run, ask } from "./ui.js";
 import { THEMES, segments, wheel, rest, every, pct } from "./evento.js";
-import { xmas } from "./navidad.js";
+import { xmas as isXmas } from "./navidad.js";
+const xmas = isXmas();
 
 const KIND = { dust: "Polvo", crowns: "Coronas", pack: "Sobre general", special: "Sobre de colección" };
 const START = [{ kind: "dust", n: 15, pct: 30 }, { kind: "dust", n: 50, pct: 8 }, { kind: "crowns", n: 5, pct: 18 }, { kind: "crowns", n: 20, pct: 3 }, { kind: "pack", n: 1, pct: 5 }, { kind: "special", n: 1, pct: 1 }];
@@ -25,7 +26,7 @@ function home(el, list, ctx) {
     ${list.map((e) => `<div class="colrow evrow" data-e="${e.id}"><div class="evmini">${wheel(segments({ cards: mine(e, ctx).filter((c) => c.status === "published").map((c) => ({ tier: c.tier, pct: 1 })), prizes: e.prizes }), e.theme)}</div><div><h3>${esc(e.name)}</h3><p>${state(e)}</p><p class="ev">${e.spins ? `${fmt(e.spins)} ${+e.spins === 1 ? "tirada" : "tiradas"}, ${e.wins} ${+e.wins === 1 ? "carta ganada" : "cartas ganadas"}` : "Aún sin tiradas"}</p><div class="acts"><button class="link" data-ed>Editar</button>${new Date(e.ends_at) > Date.now() ? `<button class="link" data-on>${e.active ? "Apagar" : "Ponerla en marcha"}</button>` : ""}<button class="link" data-rm>Quitar</button></div></div></div>`).join("")}
     <p class="hint">Si lo que quieres es un sobre que solo exista unos días, está en Colecciones, en «Evento».</p>`;
   $("[data-new]", el).onclick = (x) => run(x.currentTarget, async () => {
-    const a = new Date(), b = xmas ? new Date(2027, 0, 6, 23, 59) : new Date(Date.now() + 14 * 864e5);
+    const a = new Date(), b = xmas ? new Date(new Date().getFullYear() + (new Date().getMonth() > 5 ? 1 : 0), 0, 6, 23, 59) : new Date(Date.now() + 14 * 864e5);
     open = await rpc("save_event", { p_id: null, p_data: { name: xmas ? "Ruleta de Navidad" : "Ruleta del Comando", theme: xmas ? "navidad" : "comando", starts_at: a.toISOString(), ends_at: (b > a ? b : new Date(+a + 14 * 864e5)).toISOString(), every_hours: 8, prizes: START, active: false } });
     await ctx.again(); scrollTo(0, 0);
   });

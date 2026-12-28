@@ -6,7 +6,7 @@ import { disc } from "./pisa.js";
 
 export const KIND = { frame: "Marco de perfil", back: "Dorso de cartas", title: "Título", fx: "Efecto de perfil", banner: "Fondo de vitrina", cardframe: "Marco de cartas", song: "Canción" };
 export const KINDS = { frame: "Marcos de perfil", title: "Títulos", fx: "Efectos de perfil", banner: "Fondos de vitrina", back: "Dorsos de cartas", cardframe: "Marcos de cartas", song: "Canciones" };
-const BIT = { destellos: "✦", fuego: "", corazones: "♥", burbujas: "", billetes: "" };
+const BIT = { destellos: "✦", fuego: "", corazones: "♥", burbujas: "", billetes: "", nieve: "" };
 const rain = (s) => (s in BIT ? `<div class="pfx px-${s}" aria-hidden="true">${Array.from({ length: s === "fuego" ? 18 : 12 }, (_, i) => `<i style="left:${((i * 37) % 97) + 1}%;--d:${(-(i * 0.83) % 5).toFixed(2)}s;--t:${(3.4 + ((i * 7) % 5) * 0.55).toFixed(2)}s;--s:${(0.65 + ((i * 5) % 6) * 0.13).toFixed(2)};--w:${((i % 5) - 2) * 14}px">${BIT[s]}</i>`).join("")}</div>` : "");
 async function image(el, path) { const u = await photo(path).catch(() => null); if (u) el.style.setProperty("--bn", `url("${u}")`); }
 // Viste un bloque (perfil o tarjeta de alguien) con su fondo y su efecto

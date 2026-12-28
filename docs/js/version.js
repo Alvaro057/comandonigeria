@@ -1,6 +1,7 @@
 // Versión de la app y lo que ha traído cada una. La primera de la lista es la actual.
 import { esc } from "./ui.js";
 export const LOG = [
+  ["1.6", "28 de diciembre de 2026", ["Pase de Nigeria: subes de nivel jugando y te llevas premios cada mes", "Accesorios exclusivos que solo salen en el pase", "La app se viste sola según la época: Carnaval, Semana Santa, verano, Halloween y más"]],
   ["1.5", "28 de diciembre de 2026", ["Pisa Alpargatas: un juego musical en el que pisas racimos al ritmo de la canción", "Tres dificultades, récords por canción y ajuste para que el sonido vaya clavado", "Canciones nuevas en la tienda, con bits"]],
   ["1.4", "28 de diciembre de 2026", ["Combates de cartas: monta un mazo de 7 y reta al de cualquiera del grupo, aunque no esté conectado", "Tres palos que se ganan en círculo: Fiesta, Postureo y Caos", "Ranking semanal de combates con premio para los tres primeros", "Bots de tres niveles para entrenar"]],
   ["1.3", "28 de diciembre de 2026", ["Reliquias de Nigeria: cartas Magistrales hechas pedazos que hay que reunir y forjar", "Rareza nueva: Magistral, con marco de nácar", "Sobres de reliquia y cofres, en la tienda y en Álbum, Reliquias", "Cinco fragmentos repetidos se cambian por el que tú quieras", "Los fragmentos también se intercambian"]],

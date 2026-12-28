@@ -1,4 +1,4 @@
-import { xmas, greeting, garland, hat, snow, decorate } from "./navidad.js";
+import { xmas, theme, greeting, garland, hat, snow, decorate, setTheme } from "./navidad.js";
 import { sb, rpc, upload, login, join, logout, changePassword } from "./api.js";
 import { $, $$, esc, fmt, icon, logo, crown, cardHTML, colNames, colHue, avatars, looks, my, gift, giftIcon, ava, label, packArt, loadPhotos, toast, run, sheet, ask, sound, music, autoplay, useFrame } from "./ui.js";
 import { mountPack, reveal } from "./pack.js";
@@ -18,7 +18,7 @@ let ticking, achs = null;
 export const rar = (t) => me.rarities.find((r) => r.tier === t);
 const swap = (to, from) => { if (from) { Object.keys(to).forEach((k) => delete to[k]); Object.assign(to, from); } };
 const faces = async () => { const [a, l] = await Promise.all(["avatars", "looks"].map((f) => rpc(f).catch(() => null))); swap(avatars, a); swap(looks, l); };
-export const refresh = async () => { [me] = await Promise.all([rpc("my_state"), faces()]); my.look = me.look || {}; wearFrames(my.look.cardframe?.s); me.collections.sort((a, b) => !!b.base - !!a.base || !!a.secret - !!b.secret);   // la del propio sobre Comando, siempre primero
+export const refresh = async () => { [me] = await Promise.all([rpc("my_state"), faces()]); my.look = me.look || {}; setTheme(me.theme); wearFrames(my.look.cardframe?.s); me.collections.sort((a, b) => !!b.base - !!a.base || !!a.secret - !!b.secret);   // la del propio sobre Comando, siempre primero
   const bond = me.collections.find((k) => k.secret); if (bond) { colHue.set(bond.id, 350); useFrame(bond.frame_path); }
   const own = me.collections.filter((k) => !k.base && !k.secret); own.forEach((k, i) => colHue.set(k.id, HUES[(own.length - 1 - i) % HUES.length]));
   me.collections.forEach((k) => colNames.set(k.id, k.name)); return me; };
@@ -49,6 +49,7 @@ export const MISSION = { open: (n) => `Abre ${n1(n, "un sobre", "sobres")}`, ope
 export const missionRow = (m) => { const t = MISSION[m.key]?.(m.goal) || m.key; return `<div class="mission ${m.claimed ? "ok" : ""}"><div><b>${t}</b><div class="bar" role="progressbar" aria-label="${t}" aria-valuenow="${m.have}" aria-valuemin="0" aria-valuemax="${m.goal}"><i style="width:${(100 * m.have) / m.goal}%"></i></div></div>${m.claimed ? icon("check", "gold") : m.have >= m.goal ? `<button class="btn" data-m="${m.key}" aria-label="Recoger ${gift(m.kind, m.reward)}">+${m.reward} ${giftIcon(m.kind)}</button>` : `<span>${fmt(m.have)}/${fmt(m.goal)} <em title="${gift(m.kind, m.reward)}">+${m.reward} ${giftIcon(m.kind)}</em></span>`}</div>`; };
 export const bindMissions = (paint) => $$("[data-m]").forEach((b) => (b.onclick = () => run(b, async () => { const m = [...me.missions, ...me.weekly].find((x) => x.key === b.dataset.m); await rpc("claim_mission", { p_key: m.key }); await refresh(); sound.reveal(m.key[1] === ":" ? 4 : 2); paint(); toast(`+${gift(m.kind, m.reward)}`); })));
 const weekly = () => me.weekly.some((m) => !m.claimed && m.have >= m.goal);
+const passCard = () => { const p = me.pass; if (!p) return ""; const lv = Math.min(p.levels, Math.floor(p.points / p.step)), full = lv >= p.levels; return `<a class="passcard" href="#/pase" style="--h:${p.hue}"><div class="plv"><b>${lv}</b>nivel</div><div><h2>${esc(p.name)}</h2><p>${p.ready ? `${p.ready === 1 ? "Un premio" : `${p.ready} premios`} por recoger` : full ? "¡Pase completo!" : `${p.points % p.step} de ${p.step} para el siguiente`}</p><div class="bar"><i style="width:${full ? 100 : (100 * (p.points % p.step)) / p.step}%"></i></div></div>${p.ready ? `<em class="cnt">${p.ready}</em>` : icon("next")}</a>`; };
 // Lo de la semana en una línea: objetivo de grupo y misiones largas
 const weekCard = () => { const g = me.group, done = me.weekly.filter((m) => m.claimed).length; return `<a class="weekcard" href="#/misiones"><div class="sec"><h2>Esta semana</h2><span>${weekly() ? `<em class="cnt">Recoger</em>` : `${done} de ${me.weekly.length} misiones`}</span></div><p>Objetivo del grupo: <b>${fmt(g.total)}</b> de ${fmt(g.goal)} partidas</p><div class="bar"><i style="width:${Math.min(100, (100 * g.total) / g.goal)}%"></i></div></a>`; };
 const prizes = () => me.daily.ready || me.missions.some((m) => !m.claimed && m.have >= m.goal);
@@ -90,9 +91,9 @@ const head = (title, back) => {
   return `<header class="root"><h1>${name}</h1>${pills(name === "Tienda")}</header>${TABS[name] ? `<nav class="seg" aria-label="${name}">${TABS[name].map(([r, l]) => `<a href="#/${r}" ${r === tab ? 'aria-current="page"' : ""}>${l}${badge(r) && r !== tab ? `<em>${typeof badge(r) === "string" ? badge(r) : Math.min(99, badge(r))}</em>` : ""}</a>`).join("")}</nav>` : ""}`;
 };
 
-const PLACE = { taller: "mias", reliquias: "mias", combates: "", pisa: "", coleccion: "mias", version: "", vestuario: "tienda", misiones: "", perfil: "", grupo: "muro", intercambiar: "muro", proponer: "muro", panel: "", logros: "", sugerencias: "", aviso: "", evento: "", juegos: "", novedades: "" };
+const PLACE = { taller: "mias", reliquias: "mias", combates: "", pisa: "", pase: "", coleccion: "mias", version: "", vestuario: "tienda", misiones: "", perfil: "", grupo: "muro", intercambiar: "muro", proponer: "muro", panel: "", logros: "", sugerencias: "", aviso: "", evento: "", juegos: "", novedades: "" };
 function drawNav(route) {
-  const here = PLACE[route] ?? route, news = me.trades_in + me.trades_news + me.feed_new, prize = prizes() || weekly() || me.ach_ready || me.news_new || me.events?.some((e) => e.ready);
+  const here = PLACE[route] ?? route, news = me.trades_in + me.trades_news + me.feed_new, prize = prizes() || weekly() || me.pass?.ready || me.ach_ready || me.news_new || me.events?.some((e) => e.ready);
   const items = [["", "home", "Inicio"], ["mias", "cards", "Álbum"], ["sobre", "pack", "Abrir sobre"], [me.trades_in + me.trades_news ? "intercambiar" : "muro", "people", "Grupo"], ["tienda", "shop", "Tienda"]];
   nav.innerHTML = items.map(([r, i, l]) => `<a href="#/${r}" class="${r === "sobre" ? "mid" : ""}" ${(PLACE[r] ?? r) === here ? 'aria-current="page"' : ""} ${r === "sobre" ? `aria-label="${l}"` : ""}>${icon(i)}${r === "sobre" ? (packsLeft() ? `<em>${packsLeft()}</em>` : "") : `<span>${l}</span>${l === "Grupo" && news ? `<em class="dot">${Math.min(99, news)}</em>` : l === "Álbum" && fresh() ? `<em class="dot">Nuevo</em>` : l === "Tienda" && me.orders_new ? `<em class="dot">${me.orders_new}</em>` : l === "Inicio" && prize ? `<em class="dot">!</em>` : ""}`}</a>`).join("");
 }
@@ -144,6 +145,7 @@ function home(top = prizes()) {
   ${top ? dailyCard() : ""}
   ${packs().slice(1).map((p) => `<a class="colcard" href="#/sobre" data-ev="${p.id}"><div class="pk">${packArt(p.cover, p.name, p.hue)}</div><div class="gc-txt"><span>${p.event ? "Sobre de evento" : "Sobre de colección"}</span><h2>${esc(p.name)}</h2>${p.ends ? `<em class="ends">${ends(p)}</em>` : `<p>${p.cards} cartas</p>`}</div>${icon("next")}</a>`).join("")}
   <a class="gamecard wait" href="#/juegos" aria-label="Juegos de hoy"></a>
+  ${passCard()}
   ${top ? "" : dailyCard()}
   ${weekCard()}
   <section class="last" hidden><div class="sec"><h2>En el grupo</h2><a class="link" href="#/muro">Ver todo</a></div><div class="posts mini"></div></section>
@@ -364,7 +366,7 @@ addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEven
 
 // ── Rutas ──
 const screens = { "": () => home(), aviso: (id) => { history.replaceState(null, "", "#/"); home(); if (!(me.alerts || []).some((a) => a.id === id)) return toast("Ese aviso ya no está disponible"); if (!$("#welcome")) setTimeout(() => tellAlerts(id), 250); }, sobre: packScreen, coleccion: albumScreen, tienda: async () => (await import("./tienda.js")).shop(app, me, { refresh, route, head, drawNav }), vestuario: async () => (await import("./tienda.js")).wardrobe(app, me, { refresh, route, head }), misiones: async () => (await import("./misiones.js")).default(app, me, { refresh, head, missionRow, bindMissions, until }),
-  mias: mine, pisa: async () => (await import("./pisa.js")).pisa(app, me, { refresh, route, head }), combates: async (arg) => (await import("./combates.js")).fights(app, me, { refresh, route, head, arg }), reliquias: async (arg) => (await import("./reliquias.js")).relics(app, me, { refresh, route, head, arg }), taller: forge, version: async () => (await import("./version.js")).versions(app, { head }), perfil: profile, juegos: async () => (await import("./arcade.js")).arcade(app, me, { refresh, route, head }), logros: async () => (await import("./logros.js")).logros(app, me, { refresh, route, head, drawNav }), evento: async (arg) => (await import("./evento.js")).evento(app, me, { refresh, head, arg, drawNav }), sugerencias: async () => (await import("./buzon.js")).buzon(app, me, { refresh, head, drawNav }), ...Object.fromEntries([["muro", "wall"], ["grupo", "group"], ["proponer", "suggest"], ["novedades", "news"]].map(([r, f]) => [r, async () => (await import("./social.js"))[f](app, me, { refresh, route, head, drawNav })])), intercambiar: async (arg) => (await import("./trade.js")).default(app, me, { refresh, route, head, arg, drawNav }), panel: async (arg) => (await import("./admin.js")).default(app, me, { refresh, route, head, arg }) };
+  mias: mine, pase: async () => (await import("./pase.js")).pass(app, me, { refresh, route, head }), pisa: async () => (await import("./pisa.js")).pisa(app, me, { refresh, route, head }), combates: async (arg) => (await import("./combates.js")).fights(app, me, { refresh, route, head, arg }), reliquias: async (arg) => (await import("./reliquias.js")).relics(app, me, { refresh, route, head, arg }), taller: forge, version: async () => (await import("./version.js")).versions(app, { head }), perfil: profile, juegos: async () => (await import("./arcade.js")).arcade(app, me, { refresh, route, head }), logros: async () => (await import("./logros.js")).logros(app, me, { refresh, route, head, drawNav }), evento: async (arg) => (await import("./evento.js")).evento(app, me, { refresh, head, arg, drawNav }), sugerencias: async () => (await import("./buzon.js")).buzon(app, me, { refresh, head, drawNav }), ...Object.fromEntries([["muro", "wall"], ["grupo", "group"], ["proponer", "suggest"], ["novedades", "news"]].map(([r, f]) => [r, async () => (await import("./social.js"))[f](app, me, { refresh, route, head, drawNav })])), intercambiar: async (arg) => (await import("./trade.js")).default(app, me, { refresh, route, head, arg, drawNav }), panel: async (arg) => (await import("./admin.js")).default(app, me, { refresh, route, head, arg }) };
 let turn = 0;
 // Celebra las colecciones recién completadas en cuanto no haya nada delante
 async function party() {
@@ -428,8 +430,8 @@ function welcome() {
   const all = packs(), fan = [all[1], all[0], all[2]], n = packsLeft(), el = document.createElement("div");
   el.id = "welcome"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Bienvenida");
   el.innerHTML = `${logo("h1")}<div class="wfan ${fan[2] ? "" : "duo"}">${fan.map((p, i) => (p ? `<div class="w${i}">${packArt(p.cover, p.name, p.hue)}</div>` : "")).join("")}</div>
-    <div class="wtxt"><p>${greeting}</p><h2>${esc(me.display_name)}</h2><p>${me.free_ready ? "Tu sobre gratis está listo" : n ? `Te ${n === 1 ? "espera 1 sobre" : `esperan ${n} sobres`}` : `Próximo sobre gratis en ${timeLeft()}`}</p></div><button class="btn big">Entrar</button>`;
-  if (xmas) { el.insertAdjacentHTML("afterbegin", garland()); $(".logo", el).insertAdjacentHTML("beforeend", hat("on-logo")); snow(el, 60); }
+    <div class="wtxt"><p>${esc(greeting())}</p><h2>${esc(me.display_name)}</h2><p>${me.free_ready ? "Tu sobre gratis está listo" : n ? `Te ${n === 1 ? "espera 1 sobre" : `esperan ${n} sobres`}` : `Próximo sobre gratis en ${timeLeft()}`}</p></div><button class="btn big">Entrar</button>`;
+  if (theme()) { el.insertAdjacentHTML("afterbegin", garland()); if (xmas()) $(".logo", el).insertAdjacentHTML("beforeend", hat("on-logo")); snow(el, 60); }
   document.body.append(el); loadPhotos(el);
   const b = $(".btn", el); el.tabIndex = -1; el.focus({ preventScroll: true });
   b.onclick = () => {

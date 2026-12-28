@@ -38,7 +38,7 @@ export async function shop(app, me, { refresh, route, head, drawNav }) {
     run(x, async () => { const r = await rpc("buy_box", { p_kind: x.dataset.box }); await refresh(); sound.reveal(4); route(); sheet(`<h2>Caja abierta</h2><p>${g ? "5 sobres del Comando te esperan." : `Te han tocado ${esc(new Intl.ListFormat("es").format(r.map((i) => `${i.n} de ${colNames.get(i.id)}`)))}.`}</p><a class="btn big" href="#/sobre">Abrir sobres</a>`); });
   }));
   $$("[data-p]").forEach((x) => (x.onclick = async () => {
-    const p = s.products.find((i) => i.key === x.dataset.p);
+    const p = s.products.find((i) => i.key === x.dataset.p); if (p.pass) return (location.hash = "#/pase");
     if (!(await ask(`¿Pedir ${p.pass ? `el ${p.name}` : p.name}?`, `Son ${eur(p.cents)}. Se paga fuera de la app; el administrador recibirá tu pedido y te lo entregará cuando lo confirme.`, "Pedir"))) return;
     run(x, async () => { await rpc("request_product", { p_key: p.key }); toast("Pedido enviado al administrador"); await again(); });
   }));
