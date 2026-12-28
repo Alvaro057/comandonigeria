@@ -46,7 +46,7 @@ let done = false;
 // Los estilos de las doce, una sola vez
 export function seasonStyles() {
   if (done) return; done = true; const el = document.createElement("style");
-  el.textContent = Object.entries(SEASONS).map(([k, s]) => { const [a, b, c, d] = s.pal; return `.fr-${k}{background:linear-gradient(140deg,${s.sky[1]},${s.sky[0]}) padding-box,${s.sky[0]} border-box}
+  el.textContent = Object.entries(SEASONS).map(([k, s]) => { const [a, b, c, d] = s.pal; return `.fr-${k}{--fb:linear-gradient(140deg,${s.sky[1]},${s.sky[0]})}
 .bn-${k}{background:linear-gradient(#0003,#0006),${scene(k)} center/cover!important}
 .px-${k} i{width:22px;height:22px;scale:var(--s);background:${icon(s)} center/contain no-repeat;${s.fall > 0 ? "bottom:auto;top:-28px;animation-name:pfdown" : ""}}`; }).join("\n");
   document.head.append(el);
