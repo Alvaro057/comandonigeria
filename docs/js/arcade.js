@@ -9,6 +9,7 @@ const pts = (n) => `${fmt(n)} ${n === 1 ? "punto" : "puntos"}`;
 
 // Tarjeta de Inicio
 export async function homeCard(el) {
+  [["asedio", () => cover("asedio")], ["pisa", pisaArt]].forEach(([k, f]) => document.querySelector(`[data-po="${k}"]`)?.insertAdjacentHTML("afterbegin", f()));
   const s = await rpc("games_state"); if (!el.isConnected) return;
   const first = s.games.filter((k) => s.rankings[k]?.[0]?.me).length;
   el.innerHTML = `<div class="gc-txt"><span>Juegos del día</span><h2>${s.games.map((k) => GAMES[k].short).join(", ")}</h2><p>${s.earned >= s.cap ? "Límite diario de polvo alcanzado" : `Polvo ganado hoy: ${s.earned} de ${s.cap}`}${first ? `. Vas ${first === 1 ? "primero en uno" : `primero en ${first}`}` : ""}</p></div><div class="gc-three">${s.games.map((k) => `<i>${cover(k)}</i>`).join("")}</div>`;
