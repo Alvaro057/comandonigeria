@@ -73,7 +73,7 @@ function bindDaily(top) {
 function buy(btn, special) {
   const [price, have, left, coin] = special ? [me.special_price, me.crowns, me.special_left, "coronas"] : [me.pack_price, me.dust, me.buys_left, "de polvo"];
   if (left < 1) return toast(`Ya has comprado ${me.buy_limit} ${special ? "de colección" : "generales"} hoy. Mañana puedes comprar más.`, true);
-  if (have < price) return toast(`Te faltan ${fmt(price - have)} ${coin}. ${special ? "Se ganan con las misiones y la recompensa diaria." : "Se gana jugando y convirtiendo repetidas."}`, true);
+  if (have < price) return import("./tienda.js").then((m) => m.short(me, special ? "crowns" : "dust", price - have));
   ask(special ? "¿Comprar un sobre de colección?" : "¿Comprar un sobre general?", `Cuesta ${fmt(price)} ${coin} y tienes ${fmt(have)}. Hoy puedes comprar ${left} más.`, "Comprar")
     .then((yes) => yes && run(btn, async () => { await rpc("buy_pack", { p_special: special }); await refresh(); toast(special ? "Tienes un sobre de colección más" : "Tienes un sobre general más"); route(); }));
 }
@@ -98,7 +98,7 @@ const PLACE = { taller: "mias", reliquias: "mias", combates: "", pisa: "", pase:
 function drawNav(route) {
   const here = PLACE[route] ?? route, news = me.trades_in + me.trades_news + me.feed_new, prize = prizes() || weekly() || me.pass?.ready || me.ach_ready || me.news_new || me.events?.some((e) => e.ready);
   const items = [["", "home", "Inicio"], ["mias", "cards", "Álbum"], ["sobre", "pack", "Abrir sobre"], [me.trades_in + me.trades_news ? "intercambiar" : "muro", "people", "Grupo"], ["tienda", "shop", "Tienda"]];
-  nav.innerHTML = items.map(([r, i, l]) => `<a href="#/${r}" class="${r === "sobre" ? "mid" : ""}" ${(PLACE[r] ?? r) === here ? 'aria-current="page"' : ""} ${r === "sobre" ? `aria-label="${l}"` : ""}>${icon(i)}${r === "sobre" ? (packsLeft() ? `<em>${packsLeft()}</em>` : "") : `<span>${l}</span>${l === "Grupo" && news ? `<em class="dot">${Math.min(99, news)}</em>` : l === "Álbum" && fresh() ? `<em class="dot red">Nuevo</em>` : l === "Álbum" && me.new_cards ? `<em class="dot">${Math.min(99, me.new_cards)}</em>` : l === "Tienda" && me.orders_new ? `<em class="dot">${me.orders_new}</em>` : l === "Inicio" && prize ? `<em class="dot">!</em>` : ""}`}</a>`).join("");
+  nav.innerHTML = items.map(([r, i, l]) => `<a href="#/${r}" class="${r === "sobre" ? "mid" : ""}" ${(PLACE[r] ?? r) === here ? 'aria-current="page"' : ""} ${r === "sobre" ? `aria-label="${l}"` : ""}>${icon(i)}${r === "sobre" ? (packsLeft() ? `<em>${packsLeft()}</em>` : "") : `<span>${l}</span>${l === "Grupo" && news ? `<em class="dot">${Math.min(99, news)}</em>` : l === "Álbum" && fresh() ? `<em class="dot red">Nuevo</em>` : l === "Álbum" && me.new_cards ? `<em class="dot">${Math.min(99, me.new_cards)}</em>` : l === "Tienda" && (me.orders_new || me.gift) ? `<em class="dot">${me.orders_new || "!"}</em>` : l === "Inicio" && prize ? `<em class="dot">!</em>` : ""}`}</a>`).join("");
 }
 
 // ── Entrar ──

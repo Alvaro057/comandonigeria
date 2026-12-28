@@ -6,8 +6,8 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-b";
-const LATEST = ["Los combates ahora son en directo, contra la persona y no contra su mazo, con mazos de 5 cartas y tutorial", "Tapetes de combate en la tienda y dorsos nuevos, que ahora son cuadros enteros", "Las cartas estrenan un marco más moderno, y los marcos especiales ya no se parecen entre sí", "Títulos de colores según su precio", "Las cajas se abren enteras: los cinco sobres a la vez, con su propia animación", "Tu tienda es solo tuya: cada persona ve accesorios distintos", "Misiones de la semana a la vista en Inicio", "La etiqueta «Nuevo» se queda en cada carta hasta que la abres", "Las cartas brillan y suenan según su rareza al tocarlas", "Todo va más fluido al cambiar de pestaña"];
+export const EDITION = "1.1-c";
+const LATEST = ["Tienda nueva: escaparate, cofres de coronas y polvo, y un regalo gratis cada día", "El pase de pago trae tapete de la temporada, 9 sobres de colección y premios dobles en el nivel 1 y el 30", "Al abrir la app, las fotos cargan mucho más rápido", "Los combates son en directo, con tutorial, tapetes y dorsos ilustrados", "La etiqueta «Nuevo» se queda en cada carta hasta que la abres"];
 export function versions(app, { head }) {
   app.innerHTML = `${head("Versiones", "#/perfil")}<p class="lead">Tienes la versión ${VERSION}.</p>${LOG.map(([v, d, l], i) => `<section class="vlog ${i ? "" : "now"}"><h2>V-${v}</h2><p>${esc(d)}</p><ul>${l.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>`).join("")}`;
 }
