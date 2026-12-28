@@ -48,5 +48,5 @@ export async function openBox({ kind, covers, me, refresh, route }) {
   }
   if (fast) sound.reveal(Math.min(5, best)); el.onclick = null; el.classList.add("done"); music.fade(1); await refresh().catch(() => {});
   cell.forEach((b) => (b.onclick = () => { const c = list[+b.dataset.i], big = document.createElement("div"); big.className = "bxbig"; big.innerHTML = `${cardHTML(c, { full: true })}${label(c, me.rarities.find((q) => q.tier === c.tier).name)}<h2>${esc(c.name)}</h2><p class="hint">${c.is_new ? "Nueva en tu álbum" : `Repetida. Copias: ${c.copies}`}</p>`; el.append(big); loadPhotos(big); sound.reveal(Math.min(5, c.tier)); big.onclick = () => big.remove(); }));
-  const out = $(".bxend .btn", el); out.onclick = () => { el.remove(); route(); }; out.focus({ preventScroll: true });
+  const out = $(".bxend .btn", el); out.onclick = async () => { el.remove(); if (r.frags?.length) (await import("./reliquias.js")).gotFrags(r.frags, route); else route(); }; out.focus({ preventScroll: true });
 }

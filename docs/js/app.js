@@ -136,7 +136,7 @@ function home(top = prizes()) {
     me.group.prize ? note("#/misiones", "target", `Objetivo del grupo completado: +${gift("pack", me.group.prize)}`) : "",
     me.orders_new ? note("#/tienda", "shop", "Tu pedido se ha actualizado") : "",
     me.orders_in ? note("#/panel/pedidos", "shop", me.orders_in === 1 ? "Un pedido por entregar" : `${me.orders_in} pedidos por entregar`) : "",
-    me.relic.open && me.relic.chests + me.relic.packs ? note("#/reliquias", "relic", `Tienes ${[me.relic.packs && gift("relic", me.relic.packs), me.relic.chests && gift("chest", me.relic.chests)].filter(Boolean).join(" y ")} por abrir`) : "",
+    me.relic.open && me.relic.chests + me.relic.packs + me.relic.mix ? note("#/reliquias", "relic", `Tienes ${[me.relic.packs && gift("relic", me.relic.packs), me.relic.mix && gift("mix", me.relic.mix), me.relic.chests && gift("chest", me.relic.chests)].filter(Boolean).join(" y ")} por abrir`) : "",
     me.photos_new ? note("#/proponer", "camera", me.photos_new === 1 ? "Una de tus fotos ha sido revisada" : `${me.photos_new} fotos tuyas revisadas`) : "",
     me.role === "admin" && me.suggestions_in ? note("#/panel/fotos", "camera", me.suggestions_in === 1 ? "Una foto propuesta por revisar" : `${me.suggestions_in} fotos propuestas por revisar`) : "",
   ].join("");

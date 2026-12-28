@@ -5,7 +5,7 @@ import { reveal } from "./pack.js";
 import { fragHTML } from "./reliquias.js";
 
 const mini = (c) => `<figure>${cardHTML(c)}<figcaption>${esc(c.name)}<small>${esc(`${c.no || ""} ${colNames.get(c.collection_id) || ""}`.trim())}</small></figcaption></figure>`;
-const fr = (f) => `<figure>${fragHTML(f)}<figcaption>${esc(f.name)}<small>Pieza ${f.i + 1}${f.mine ? "" : ", te falta"}</small></figcaption></figure>`;
+const fr = (f) => `<figure>${fragHTML(f)}<figcaption>${esc(f.name)}<small>Pieza ${f.i + 1}${f.rare ? " rara" : ""}${f.mine ? "" : ", te falta"}</small></figcaption></figure>`;
 const list = (a) => new Intl.ListFormat("es").format(a.map((c) => c.name));
 
 export default async function trades(app, me, { refresh, route, head, arg, drawNav }) {
@@ -63,7 +63,7 @@ async function compose(app, me, { head }) {
     const L = { list: theirs.map((c) => ({ ...c, n: c.theirs, lacks: !c.owned })), set: want, other: give, title: "Quieres", lack: "Me faltan", tag: "Te falta", col: "", tier: "", need: theirs.some((c) => !c.owned), dup: false };
     const R = { list: mine.filter((c) => c.tier < 8).map((c) => ({ ...c, n: c.copies, lacks: !has.has(c.id) })), set: give, other: want, title: "Das", lack: `Le faltan`, tag: "Le falta", col: "", tier: "", need: false, dup: mine.some((c) => c.copies > 1) };
     // Los fragmentos de reliquias van como una carta más, con su propio identificador
-    const shards = (rows) => rel.flatMap((r) => r.mine.map((m, i) => ({ id: `f:${r.id}:${i}`, frag: { cell: r.cells[i], path: m.path }, name: r.name, collection_id: r.collection_id, tier: 9, no: `Pieza ${i + 1}`, n: rows.get(`${r.id}:${i}`) || 0, m: m.n })).filter((x) => x.n)), tf = new Map(frags.map((f) => [`${f.r}:${f.i}`, f.n])), mf = new Map(rel.flatMap((r) => r.mine.map((m, i) => [`${r.id}:${i}`, m.n])));
+    const shards = (rows) => rel.flatMap((r) => r.mine.map((m, i) => ({ id: `f:${r.id}:${i}`, frag: { cell: r.cells[i], path: m.path, rare: r.rare?.includes(i) }, name: r.name, collection_id: r.collection_id, tier: 9, no: `Pieza ${i + 1}${r.rare?.includes(i) ? ", rara" : ""}`, n: rows.get(`${r.id}:${i}`) || 0, m: m.n })).filter((x) => x.n)), tf = new Map(frags.map((f) => [`${f.r}:${f.i}`, f.n])), mf = new Map(rel.flatMap((r) => r.mine.map((m, i) => [`${r.id}:${i}`, m.n])));
     L.list.push(...shards(tf).map((x) => ({ ...x, lacks: !x.m }))); R.list.push(...shards(mf).map((x) => ({ ...x, copies: x.n, lacks: !tf.has(x.id.slice(2)) })));
     R.need = R.list.some((c) => c.lacks && c.n > 1); const a = L.list.filter((c) => c.lacks).length, b = R.list.filter((c) => c.lacks).length;
     app.innerHTML = `${top}<div class="match">${ava(who.display_name, "md")}<div><b>${esc(who.display_name)}</b><p>Tiene <b>${a}</b> que te ${a === 1 ? "falta" : "faltan"} y tú <b>${b}</b> que le ${b === 1 ? "falta" : "faltan"}.</p></div></div>${a && b ? `<button class="btn line" data-auto>${icon("swap")} Sugerir un cambio</button>` : ""}<section id="w"></section><section id="g"></section><div class="dealbar"><p></p><button class="btn big">Proponer a ${esc(who.display_name)}</button></div>`; loadPhotos($(".match"));

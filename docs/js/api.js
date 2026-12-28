@@ -14,6 +14,7 @@ const MSG = {
   NO_WISH: "Esa sugerencia ya no admite cambios.",
   BAD_PRICE: "Algún precio no vale. Pon números enteros a partir de 1.",
   BAD_ODDS: "Esas probabilidades no valen. Entre todas no pueden pasar de 100.",
+  RARE_FRAG: "Las piezas raras no se pueden canjear.",
   BAD_ALERT: "Revisa el aviso: falta algo o algún número se pasa del máximo.",
   ALERT_GONE: "Este aviso ha terminado.",
   ALERT_USED: "Recompensa ya reclamada.",

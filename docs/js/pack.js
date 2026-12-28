@@ -99,15 +99,16 @@ export function mountPack(host, col, { ready, onOpened, rarities }) {
     if (!ready) return toast(col.id ? "Sin sobres de colección. Consíguelos con coronas." : `Próximo sobre gratis en ${col.wait()}`, true);
     busy = true; el.classList.add("opening"); el.style.transform = "";
     rasp?.stop(); rasp = null; if (p < 0.9) sound.rip(p); buzz([12, 30, 12, 30, 20]);
+    let shards = []; const after = () => (shards.length ? import("./reliquias.js").then((m) => m.gotFrags(shards, onOpened)) : onOpened());   // el fragmento, al final
     const request = rpc("open_pack", { p_collection: col.id }).then(async (r) => {
       await Promise.race([Promise.all(r.cards.map((c) => photo(c.photo_path))), wait(8000)]);   // fotos listas antes de girar
-      return r;
+      shards = r.frags || []; return r;
     });
     request.catch(() => {});
     await glide(1, 340);
     const back = async (e) => { el.classList.remove("opening", "gone"); await glide(0, 300); busy = false; toast(e.message, true); };
-    if (calm()) { try { reveal(await request, rarities, onOpened); } catch (e) { back(e); } return; }
-    cinema(el, request, rarities, onOpened, back);
+    if (calm()) { try { reveal(await request, rarities, after); } catch (e) { back(e); } return; }
+    cinema(el, request, rarities, after, back);
   }
 
   el.addEventListener("pointerdown", (e) => {
