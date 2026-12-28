@@ -6,9 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-n";
+export const EDITION = "1.1-o";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-o", "todos", "Tienda reordenada: el cofre está ahora con las cajas, después las reliquias y los artículos, y al final las monedas"],
   ["1.1-n", "admin", "Broma mejorada: sobres generales en dorado, las cartas pasan de una en una, El admin sale cada vez más y al final cada uno se queda la carta de recuerdo"],
   ["1.1-m", "admin", "Broma de los Inocentes lista en Panel, Usuarios y solicitudes, Broma. Está apagada hasta que la actives"],
   ["1.1-l", "admin", "Sobre de reliquia, sobre mixto y cofre con dibujo y animación al abrirlos. Puedes subir tu propia imagen en Panel, Reliquias"],
