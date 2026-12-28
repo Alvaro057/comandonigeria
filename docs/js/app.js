@@ -79,10 +79,10 @@ const spare = (cards) => cards.reduce((n, c) => n + (c.owned ? (c.copies - 1) * 
 const pills = (bits) => `<div class="pills"><a href="#/taller" class="pill" aria-label="${fmt(me.dust)} de polvo">${icon("dust", "gem")}<b>${fmt(me.dust)}</b></a><a href="#/" class="pill" aria-label="${fmt(me.crowns)} coronas">${icon("crown2", "coin")}<b>${fmt(me.crowns)}</b></a>${bits ? `<span class="pill" aria-label="${fmt(me.bits)} bits">${icon("bit", "bitc")}<b>${fmt(me.bits)}</b></span>` : ""}</div>`;
 // Las cinco secciones del menú. Dentro de Álbum y Grupo hay pestañas.
 const SECTION = {
-  "Mis cartas": ["Álbum", "mias"], "Colección": ["Álbum", "coleccion"], "Taller": ["Álbum", "taller"], "Muro": ["Grupo", "muro"], "Grupo": ["Grupo", "grupo"], "Intercambiar": ["Grupo", "intercambiar"],
+  "Mis cartas": ["Álbum", "mias"], "Colección": ["Álbum", "coleccion"], "Taller": ["Álbum", "taller"], "Reliquias": ["Álbum", "reliquias"], "Muro": ["Grupo", "muro"], "Grupo": ["Grupo", "grupo"], "Intercambiar": ["Grupo", "intercambiar"],
   "Abrir sobre": ["Sobres"], "Perfil": ["Perfil"], "Tienda": ["Tienda", "tienda"], "Vestuario": ["Tienda", "vestuario"],
 };
-const TABS = { "Álbum": [["mias", "Mis cartas"], ["coleccion", "Colecciones"], ["taller", "Taller"]], "Grupo": [["muro", "Muro"], ["grupo", "Gente"], ["intercambiar", "Intercambio"]], "Tienda": [["tienda", "Tienda"], ["vestuario", "Vestuario"]] };
+const TABS = { "Álbum": [["mias", "Mis cartas"], ["coleccion", "Colecciones"], ["reliquias", "Reliquias"], ["taller", "Taller"]], "Grupo": [["muro", "Muro"], ["grupo", "Gente"], ["intercambiar", "Intercambio"]], "Tienda": [["tienda", "Tienda"], ["vestuario", "Vestuario"]] };
 const badge = (r) => (r === "intercambiar" ? me.trades_in + me.trades_news : r === "muro" ? me.feed_new : r === "coleccion" && fresh() ? "Nuevo" : 0), fresh = () => me.collections.some((k) => k.fresh);
 const head = (title, back) => {
   const [name, tab] = (!back && SECTION[title]) || [];
@@ -90,7 +90,7 @@ const head = (title, back) => {
   return `<header class="root"><h1>${name}</h1>${pills(name === "Tienda")}</header>${TABS[name] ? `<nav class="seg" aria-label="${name}">${TABS[name].map(([r, l]) => `<a href="#/${r}" ${r === tab ? 'aria-current="page"' : ""}>${l}${badge(r) && r !== tab ? `<em>${typeof badge(r) === "string" ? badge(r) : Math.min(99, badge(r))}</em>` : ""}</a>`).join("")}</nav>` : ""}`;
 };
 
-const PLACE = { taller: "mias", coleccion: "mias", version: "", vestuario: "tienda", misiones: "", perfil: "", grupo: "muro", intercambiar: "muro", proponer: "muro", panel: "", logros: "", sugerencias: "", aviso: "", evento: "", juegos: "", novedades: "" };
+const PLACE = { taller: "mias", reliquias: "mias", coleccion: "mias", version: "", vestuario: "tienda", misiones: "", perfil: "", grupo: "muro", intercambiar: "muro", proponer: "muro", panel: "", logros: "", sugerencias: "", aviso: "", evento: "", juegos: "", novedades: "" };
 function drawNav(route) {
   const here = PLACE[route] ?? route, news = me.trades_in + me.trades_news + me.feed_new, prize = prizes() || weekly() || me.ach_ready || me.news_new || me.events?.some((e) => e.ready);
   const items = [["", "home", "Inicio"], ["mias", "cards", "Álbum"], ["sobre", "pack", "Abrir sobre"], [me.trades_in + me.trades_news ? "intercambiar" : "muro", "people", "Grupo"], ["tienda", "shop", "Tienda"]];
@@ -132,6 +132,7 @@ function home(top = prizes()) {
     me.group.prize ? note("#/misiones", "target", `El grupo cumplió su objetivo: +${gift("pack", me.group.prize)}`) : "",
     me.orders_new ? note("#/tienda", "shop", "Han respondido a tu pedido") : "",
     me.orders_in ? note("#/panel/pedidos", "shop", me.orders_in === 1 ? "Un pedido por entregar" : `${me.orders_in} pedidos por entregar`) : "",
+    me.relic.open && me.relic.chests + me.relic.packs ? note("#/reliquias", "relic", `Tienes ${[me.relic.packs && gift("relic", me.relic.packs), me.relic.chests && gift("chest", me.relic.chests)].filter(Boolean).join(" y ")} por abrir`) : "",
     me.photos_new ? note("#/proponer", "camera", me.photos_new === 1 ? "Han revisado una de tus fotos" : `Han revisado ${me.photos_new} de tus fotos`) : "",
     me.role === "admin" && me.suggestions_in ? note("#/panel/fotos", "camera", me.suggestions_in === 1 ? "Una foto propuesta por revisar" : `${me.suggestions_in} fotos propuestas por revisar`) : "",
   ].join("");
@@ -363,7 +364,7 @@ addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEven
 
 // ── Rutas ──
 const screens = { "": () => home(), aviso: (id) => { history.replaceState(null, "", "#/"); home(); if (!(me.alerts || []).some((a) => a.id === id)) return toast("Ese aviso ya no está disponible"); if (!$("#welcome")) setTimeout(() => tellAlerts(id), 250); }, sobre: packScreen, coleccion: albumScreen, tienda: async () => (await import("./tienda.js")).shop(app, me, { refresh, route, head, drawNav }), vestuario: async () => (await import("./tienda.js")).wardrobe(app, me, { refresh, route, head }), misiones: async () => (await import("./misiones.js")).default(app, me, { refresh, head, missionRow, bindMissions, until }),
-  mias: mine, taller: forge, version: async () => (await import("./version.js")).versions(app, { head }), perfil: profile, juegos: async () => (await import("./arcade.js")).arcade(app, me, { refresh, route, head }), logros: async () => (await import("./logros.js")).logros(app, me, { refresh, route, head, drawNav }), evento: async (arg) => (await import("./evento.js")).evento(app, me, { refresh, head, arg, drawNav }), sugerencias: async () => (await import("./buzon.js")).buzon(app, me, { refresh, head, drawNav }), ...Object.fromEntries([["muro", "wall"], ["grupo", "group"], ["proponer", "suggest"], ["novedades", "news"]].map(([r, f]) => [r, async () => (await import("./social.js"))[f](app, me, { refresh, route, head, drawNav })])), intercambiar: async (arg) => (await import("./trade.js")).default(app, me, { refresh, route, head, arg, drawNav }), panel: async (arg) => (await import("./admin.js")).default(app, me, { refresh, route, head, arg }) };
+  mias: mine, reliquias: async (arg) => (await import("./reliquias.js")).relics(app, me, { refresh, route, head, arg }), taller: forge, version: async () => (await import("./version.js")).versions(app, { head }), perfil: profile, juegos: async () => (await import("./arcade.js")).arcade(app, me, { refresh, route, head }), logros: async () => (await import("./logros.js")).logros(app, me, { refresh, route, head, drawNav }), evento: async (arg) => (await import("./evento.js")).evento(app, me, { refresh, head, arg, drawNav }), sugerencias: async () => (await import("./buzon.js")).buzon(app, me, { refresh, head, drawNav }), ...Object.fromEntries([["muro", "wall"], ["grupo", "group"], ["proponer", "suggest"], ["novedades", "news"]].map(([r, f]) => [r, async () => (await import("./social.js"))[f](app, me, { refresh, route, head, drawNav })])), intercambiar: async (arg) => (await import("./trade.js")).default(app, me, { refresh, route, head, arg, drawNav }), panel: async (arg) => (await import("./admin.js")).default(app, me, { refresh, route, head, arg }) };
 let turn = 0;
 // Celebra las colecciones recién completadas en cuanto no haya nada delante
 async function party() {

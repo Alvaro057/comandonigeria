@@ -1,6 +1,7 @@
 // Tienda (accesorios con bits, cajas y pedidos) y vestuario.
 import { rpc } from "./api.js";
 import { $, $$, esc, fmt, icon, crown, ava, packArt, colNames, colHue, loadPhotos, toast, run, sheet, ask, sound } from "./ui.js";
+import { buyRelic, relicStore } from "./reliquias.js";
 import { KIND, KINDS, sample, ready, dress } from "./looks.js";
 
 const eur = (c) => `${(c / 100).toLocaleString("es-ES", { minimumFractionDigits: c % 100 ? 2 : 0 })} €`;
@@ -20,6 +21,7 @@ export async function shop(app, me, { refresh, route, head, drawNav }) {
     <section><h2>Cajas</h2>
       <article class="crate"><div class="cart">${[0, 1, 2].map(() => `<div>${packArt(me.general_cover, "Sobre del Comando")}</div>`).join("")}</div><div><h3>Caja general</h3><p>5 sobres del Comando por el precio de 4 y medio.</p><button class="btn" data-box="general" ${b.general_left < 1 ? "disabled" : ""}>${b.general_left < 1 ? "Mañana habrá otra" : `${icon("dust", "gem")} ${fmt(b.general)}`}</button></div></article>
       <article class="crate"><div class="cart">${(mix ? [cols[0], cols[1], cols[0]] : [cols[0], cols[0], cols[0]]).map((k) => `<div>${packArt(k?.cover_path, k?.name || "Colección", k ? colHue.get(k.id) : null)}</div>`).join("")}</div><div><h3>Caja mixta</h3><p>${mix ? `5 sobres al azar, con al menos uno de cada: ${esc(new Intl.ListFormat("es").format(cols.slice(0, 2).map((k) => k.name)))}. No caducan.` : "Mezcla sobres de dos colecciones. Vuelve cuando haya dos disponibles a la vez."}</p>${mix ? `<button class="btn" data-box="mixed" ${b.mixed_left < 1 ? "disabled" : ""}>${b.mixed_left < 1 ? "Mañana habrá otra" : `${icon("crown2", "coin")} ${fmt(b.mixed)}`}</button>` : ""}</div></article></section>
+    ${me.relic.open ? `<section><div class="sec"><h2>Reliquias</h2><a class="link" href="#/reliquias">Ver las mías</a></div>${relicStore(me)}</section>` : ""}
     ${s.products.length ? `<section><h2>${pass ? "Pase y monedas" : "Monedas"}</h2><p class="hint">Aquí solo se pide. El pago se hace fuera de la app, y el administrador te lo entrega cuando lo confirme.</p>${pass ? `<button class="passad" data-p="${pass.key}">${crown()}<b>${esc(pass.name)}</b><span>${eur(pass.cents)}</span></button>` : ""}${goods("Coronas", "crown2", "coin", coin(false))}${goods("Polvo", "dust", "gem", coin(true))}
       ${s.orders.length ? `<h3>Tus pedidos</h3>${s.orders.map((o) => `<div class="line"><div><b>${esc(o.name)}</b><span class="${o.status}">${eur(o.cents)}. ${{ pending: "Esperando al administrador", done: "Entregado", rejected: "Rechazado" }[o.status]}</span></div>${o.status === "pending" ? `<button class="link" data-c="${o.id}">Cancelar</button>` : ""}</div>`).join("")}` : ""}</section>` : ""}`;
   ready(app);
@@ -28,6 +30,7 @@ export async function shop(app, me, { refresh, route, head, drawNav }) {
     const w = sheet(`<div class="bigsmp">${sample(a, me)}</div><h2>${esc(a.name)}</h2><p>${KIND[a.kind]}</p>${a.mine ? `<a class="btn big" href="#/vestuario">Ir al vestuario</a>` : `<button class="btn big" ${miss > 0 ? "disabled" : ""}>${miss > 0 ? `Te faltan ${fmt(miss)} bits` : `Comprar por ${fmt(a.price)} bits`}</button>`}`, { cls: "buy" });
     ready(w); $("button.btn", w)?.addEventListener("click", (e) => run(e.target, async () => { await rpc("buy_accessory", { p_id: a.id }); if (a.kind !== "song") await rpc("equip", { p_kind: a.kind, p_id: a.id }); w.close(); sound.reveal(4); toast(a.kind === "song" ? "Canción desbloqueada" : "Es tuyo, y ya lo llevas puesto"); await again(); }));
   }));
+  $$("[data-buyr]").forEach((x) => (x.onclick = () => buyRelic(me, x.dataset.buyr, x, again)));
   $$("[data-box]").forEach((x) => (x.onclick = async () => {
     const g = x.dataset.box === "general", c = g ? b.general : b.mixed, have = g ? me.dust : me.crowns, n = g ? "de polvo" : "coronas";
     if (have < c) return toast(`Te faltan ${fmt(c - have)} ${n}`, true);

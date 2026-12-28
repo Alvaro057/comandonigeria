@@ -37,6 +37,8 @@ const I = {
   bit: '<path d="M12 2.500l8 4.700v9.600l-8 4.700-8-4.700V7.200z"/><path d="M12 8v8M8.500 10.200v3.600M15.500 10.200v3.600"/>',
   shop: '<path d="M4 9l1.500-5h13L20 9M4 9v11h16V9M4 9c0 3.500 5.300 3.500 5.300 0 0 3.500 5.400 3.500 5.400 0 0 3.500 5.300 3.500 5.300 0"/><path d="M10 20v-5h4v5"/>',
   hanger: '<path d="M9.500 6.500a2.500 2.500 0 113.700 2.200c-.8.500-1.200 1-1.200 1.800L21 17c.8.700.4 2-.8 2H3.800C2.600 19 2.200 17.700 3 17l9-6.500"/>',
+  relic: '<path d="M12 2l7 5-2 8-5 7-6-5-1-9z"/><path d="M12 2l-1 8 6 5M11 10l-6-2M11 10l-5 7"/>',
+  chest: '<path d="M3 11c0-4 2-6 5-6h8c3 0 5 2 5 6v8H3zM3 11h18"/><path d="M10 9.500h4v4h-4z"/>',
   box: '<path d="M3 7.500L12 3l9 4.500v9L12 21l-9-4.500zM3 7.500l9 4.500 9-4.500M12 12v9M7.500 5.200l9 4.600"/>',
   check: '<path d="M4 12.500l5.500 5.500L20 6.500"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   share: '<path d="M12 15V3M8 6.500L12 3l4 3.500M6 11H4v10h16V11h-2"/>',
@@ -204,5 +206,5 @@ export async function shareText(text, url) {
 export { sound, music, autoplay } from "./sound.js";
 
 // Premios del juego: nombre e icono
-const GIFT = { dust: ["de polvo", "de polvo", "dust", "gem"], crowns: ["corona", "coronas", "crown2", "coin"], bits: ["bit", "bits", "bit", "bitc"], pack: ["sobre del Comando", "sobres del Comando", "pack", "gold"], special: ["sobre de colección", "sobres de colección", "pack", "gem"] };
+const GIFT = { dust: ["de polvo", "de polvo", "dust", "gem"], crowns: ["corona", "coronas", "crown2", "coin"], bits: ["bit", "bits", "bit", "bitc"], pack: ["sobre del Comando", "sobres del Comando", "pack", "gold"], special: ["sobre de colección", "sobres de colección", "pack", "gem"], chest: ["cofre", "cofres", "chest", "gold"], relic: ["sobre de reliquia", "sobres de reliquia", "relic", "gem"] };
 export const gift = (k, n) => `${fmt(n)} ${GIFT[k][n === 1 ? 0 : 1]}`, giftIcon = (k) => icon(GIFT[k][2], GIFT[k][3]), GIFTS = Object.keys(GIFT);

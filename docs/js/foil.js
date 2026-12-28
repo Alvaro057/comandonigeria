@@ -12,12 +12,13 @@ const METAL = {
   5: ["#fff0b0", "#a96f10", "#f5c348", "#5e3904", "#fffdea"],
   6: ["#ff7a6b", "#80040f", "#da1420", "#330005", "#ffe0d8"],
   7: ["#ffb3f0", "#6a4cff", "#35c8ff", "#1d1150", "#ffffff"],
+  9: ["#ffffff", "#aebbd4", "#eef3ff", "#5f6b86", "#ffffff"],
 };
 const RAINBOW = ["#8a5cff", "#35d6ff", "#4dffb0", "#fff07a", "#ff9a4d", "#ff4fc3", "#8a5cff", "#35d6ff", "#58ffa8", "#ffe45c", "#ff4fc3", "#8a5cff"];
 
 function frame(t, style) {
   const [a, b, c, d, hot] = METAL[t];
-  const metal = t === 7 ? RAINBOW : [a, c, b, d, b, a, hot, c, b, d, c, a, b, c, hot, a, b, d, c];
+  const metal = t === 9 ? ["#ffffff", "#dfe8ff", "#fff3f8", "#c4d2ee", "#ffffff", "#e6fff7", "#ffffff", "#f3e8ff", "#b9c8e6", "#ffffff", "#fff6e4", "#ffffff"] : t === 7 ? RAINBOW : [a, c, b, d, b, a, hot, c, b, d, c, a, b, c, hot, a, b, d, c];
   const grad = (id, x1, y1, x2, y2, s = metal) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${s.map((k, i) => `<stop offset="${(i / (s.length - 1)).toFixed(3)}" stop-color="${k}"/>`).join("")}</linearGradient>`;
   const box = (i, r, w, s, x = "") => `<rect x="${i}" y="${i}" width="${300 - i * 2}" height="${400 - i * 2}" rx="${r}" stroke="${s}" stroke-width="${w}" ${x}/>`;
   // Esquina: chaflán con doble filo, abanico y remache
@@ -37,7 +38,7 @@ function frame(t, style) {
   const flip = (x, y) => `<g transform="translate(${x ? 300 : 0} ${y ? 400 : 0})scale(${x ? -1 : 1} ${y ? -1 : 1})">${drawn}</g>`;
   const stud = (x, y, s) => `<g transform="translate(${x} ${y})"><path d="M0 ${-s * 1.700}L${s} 0 0 ${s * 1.700} ${-s} 0Z" fill="#0a0810" stroke="url(#g)" stroke-width="1.600"/><path d="M0 ${-s}L${s * 0.55} 0 0 ${s} ${-s * 0.55} 0Z" fill="${hot}"/></g>`;
   // Remate superior: crece con la rareza
-  const wing = (n) => Array.from({ length: n }, (_, i) => `<path d="M${14 + i * 5} ${19 + i * 0.6}C${24 + i * 8} ${19 + i} ${34 + i * 9} ${23 - i * 1.500} ${46 + i * 10} 18.500" stroke-width="${1.900 - i * 0.35}"/>`).join("");
+  const wing = (n) => Array.from({ length: Math.min(4, n) }, (_, i) => `<path d="M${14 + i * 5} ${19 + i * 0.6}C${24 + i * 8} ${19 + i} ${34 + i * 9} ${23 - i * 1.500} ${46 + i * 10} 18.500" stroke-width="${1.900 - i * 0.35}"/>`).join("");
   const top = t < 4 ? "" : `<g transform="translate(150 0)"><path d="M-${t > 4 ? 50 : 34} 16.500H${t > 4 ? 50 : 34}C${t > 4 ? 26 : 18} 18 16 ${t > 4 ? 33 : 28} 0 ${t > 4 ? 36 : 30}C-16 ${t > 4 ? 33 : 28} -${t > 4 ? 26 : 18} 18 -${t > 4 ? 50 : 34} 16.500Z" fill="#0a0810" stroke="url(#h)" stroke-width="2"/>
     ${t > 4 ? `<g fill="none" stroke="url(#h)" stroke-linecap="round">${wing(t - 3)}<g transform="scale(-1 1)">${wing(t - 3)}</g></g><g transform="translate(-14 6.500)scale(.28)"><path d="${CROWN}" fill="url(#cr)" stroke="${hot}" stroke-width="3.500" stroke-linejoin="round"/></g>` : `<path d="M0 8L7 17 0 26 -7 17Z" fill="url(#cr)" stroke="${hot}" stroke-width="1.200"/><path d="M0 8L2.500 17 0 26M-7 17H7" stroke="${hot}" stroke-opacity=".6" stroke-width=".7" fill="none"/>`}</g>`;
   const glint = (x, y, rx, ry) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#k)"/>`;

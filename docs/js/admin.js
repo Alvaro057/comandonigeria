@@ -2,7 +2,7 @@
 import { sb, table, rpc, upload, removeFiles, resetPassword, removeMember } from "./api.js";
 import { FX, FOILS } from "./fx.js";
 import { thumb, thumbs, toQueue } from "./crop.js";
-import { $, $$, esc, fmt, icon, cardHTML, colNames, colHue, packArt, loadPhotos, toast, run, sheet, ask, shareText, bondCover, useFrame } from "./ui.js";
+import { $, $$, esc, fmt, icon, cardHTML, colNames, colHue, packArt, loadPhotos, toast, run, sheet, ask, shareText, bondCover, useFrame, gift, GIFTS } from "./ui.js";
 
 const W = 900, H = 1200;
 let tab = null, state = "all", view = null, queue = [], sel = null;   // view = colección abierta (null = todas)
@@ -30,10 +30,10 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
   const fxOpts = (f) => `<option value="">Ninguno</option>` + Object.entries(FX).filter(([k]) => k !== "negro").map(([k, n]) => `<option value="${k}" ${k === f ? "selected" : ""}>${n}</option>`).join("");
   const eventos = async (el) => (await import("./eventos.js")).eventos(el, { cards, me2, again, photos: (id, files) => { view = id; state = "all"; tab = "fotos"; paint(); scrollTo(0, 0); if (files) addFiles(files); }, edit });
   const avisos = async (el) => (await import("./avisos.js")).avisos(el);
-  const tabs = { fotos, colecciones, eventos, avisos, precios, gente, codigos, general, tienda, pedidos, misiones };
-  const names = { fotos: "Fotos", colecciones: "Colecciones", eventos: "Eventos", avisos: "Avisos", precios: "Precios", gente: "Gente", codigos: "Códigos", general: "General", tienda: "Tienda", pedidos: "Pedidos", misiones: "Misiones" };
+  const tabs = { fotos, colecciones, eventos, avisos, precios, gente, codigos, general, tienda, pedidos, misiones, reliquias };
+  const names = { fotos: "Fotos", colecciones: "Colecciones", eventos: "Eventos", avisos: "Avisos", precios: "Precios", gente: "Gente", codigos: "Códigos", general: "General", tienda: "Tienda", pedidos: "Pedidos", misiones: "Misiones", reliquias: "Reliquias" };
   // Cada cosa en su cajón. Un cajón con una sola sección se abre directamente
-  const CATS = [["Cartas y colecciones", "cards", "Fotos, nombres, rarezas y portadas", ["fotos", "colecciones"]], ["Sobres y tienda", "pack", "Precios, probabilidades y accesorios", ["precios", "tienda"]], ["Misiones y recompensas", "target", "Diarias, semanales y objetivo del grupo", ["misiones"]], ["Eventos", "ticket", "Ruletas y contenido temporal", ["eventos"]],
+  const CATS = [["Cartas y colecciones", "cards", "Fotos, nombres, rarezas y portadas", ["fotos", "colecciones", "reliquias"]], ["Sobres y tienda", "pack", "Precios, probabilidades y accesorios", ["precios", "tienda"]], ["Misiones y recompensas", "target", "Diarias, semanales y objetivo del grupo", ["misiones"]], ["Eventos", "ticket", "Ruletas y contenido temporal", ["eventos"]],
     ["Usuarios y solicitudes", "people", "Pedidos, gente, avisos y códigos", ["pedidos", "gente", "avisos", "codigos"]], ["Configuración general", "list", "Los números del juego", ["general"]]];
   if (arg !== undefined) tab = arg in tabs ? arg : null;
 
@@ -56,7 +56,7 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
   // ── Fotos ──
   function fotos(el) {
     const bond = cols.find((c) => c.secret), secret = !!bond && view === bond.id; if (secret) sel = null;
-    const here = cards.filter((c) => (view ? c.collection_id === view : c.tier < 8)), n = (s) => here.filter((c) => s === "all" || c.status === s).length;
+    const here = cards.filter((c) => c.tier !== 9 && (view ? c.collection_id === view : c.tier < 8)), n = (s) => here.filter((c) => s === "all" || c.status === s).length;
     if (view && !secret) last.col = view;
     const drafts = here.filter((c) => c.status === "draft");
     const pub = here.filter((c) => c.status === "published"), none = me.rarities.filter((r) => !secret && r.tier < 8 && !pub.some((c) => c.tier === r.tier));
@@ -451,8 +451,8 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
     $$("[data-rm]", el).forEach((b) => (b.onclick = () => run(b, async () => { await table(sb.from("invites").delete().eq("token", b.dataset.rm)); await gente(el); toast("Invitación anulada"); })));
     $$("[data-u]", el).forEach((b) => (b.onclick = () => {
       const p = people.find((x) => x.id === b.dataset.u);
-      const s = sheet(`<h2>${esc(p.display_name)}</h2><form class="stack"><label>Tipo de sobre<select name="t"><option value="">General</option><option value="1">De colección</option></select></label><div class="inline"><label>Regalar sobres<input name="n" type="number" inputmode="numeric" min="1" max="20" value="1" required></label><button class="btn">Regalar</button></div></form><div class="menu"><button data-nm>${icon("user")}Cambiar su nombre</button><button data-r>${icon("shield")}Darle una contraseña nueva</button>${p.id === me.id ? "" : `<button data-k>${icon("close")}Quitar del grupo</button>`}</div>`);
-      $("form", s).onsubmit = (e) => { e.preventDefault(); run($("form button", s), async () => { const n = +e.target.n.value; await rpc("admin_give_packs", { p_user: p.id, p_packs: n, p_special: !!e.target.t.value }); await refresh(); s.close(); toast(`${n} ${n === 1 ? "sobre" : "sobres"} para ${p.display_name}`); }); };
+      const s = sheet(`<h2>${esc(p.display_name)}</h2><form class="stack"><label>Regalar<select name="t">${GIFTS.map((k) => `<option value="${k}">${gift(k, 2).replace(/^2 (de )?/, "").replace(/^./, (x) => x.toUpperCase())}</option>`).join("")}</select></label><div class="inline"><label>Cantidad<input name="n" type="number" inputmode="numeric" min="1" max="10000" value="1" required></label><button class="btn">Regalar</button></div></form><div class="menu"><button data-nm>${icon("user")}Cambiar su nombre</button><button data-r>${icon("shield")}Darle una contraseña nueva</button>${p.id === me.id ? "" : `<button data-k>${icon("close")}Quitar del grupo</button>`}</div>`);
+      $("form", s).onsubmit = (e) => { e.preventDefault(); run($("form button", s), async () => { const n = +e.target.n.value; await rpc("admin_give", { p_user: p.id, p_kind: e.target.t.value, p_n: n }); await refresh(); s.close(); toast(`${gift(e.target.t.value, n)} para ${p.display_name}`); }); };
       $("[data-nm]", s).onclick = () => {
         s.close(); const n = sheet(`<h2>Cambiar nombre</h2><form><label>Nombre<input name="nm" minlength="2" maxlength="24" value="${esc(p.display_name)}" autocomplete="off" required></label><p class="hint">Es el nombre que ve el grupo. Para entrar seguirá usando «${esc(p.username)}», y no pierde nada.</p><button class="btn big">Guardar nombre</button></form>`);
         $("form", n).onsubmit = (e) => { e.preventDefault(); run($("form button", n), async () => { await rpc("rename_member", { p_user: p.id, p_name: e.target.nm.value }); n.close(); await refresh(); await gente(el); toast("Nombre cambiado"); }); };
@@ -470,6 +470,7 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
 
   // ── Tienda, pedidos y misiones ──
   async function tienda(el) { return (await import("./admin2.js")).tienda(el, me2); }
+  async function reliquias(el) { return (await import("./reliquias.js")).admin(el, me2, { cols }); }
   async function pedidos(el) { return (await import("./admin2.js")).pedidos(el, async () => { me2 = await refresh(); }); }
   async function misiones(el) { return (await import("./admin2.js")).misiones(el); }
 

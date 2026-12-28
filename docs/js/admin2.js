@@ -5,7 +5,7 @@ import { KIND, KINDS, sample, ready } from "./looks.js";
 
 const eur = (c) => `${(c / 100).toLocaleString("es-ES", { minimumFractionDigits: 2 })} €`;
 const when = (d) => new Date(d).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-const NAME = { dust: "Polvo", crowns: "Coronas", bits: "Bits", pack: "Sobres del Comando", special: "Sobres de colección" };
+const NAME = { dust: "Polvo", crowns: "Coronas", bits: "Bits", pack: "Sobres del Comando", special: "Sobres de colección", chest: "Cofres", relic: "Sobres de reliquia" };
 export const giftPick = (name, v) => `<select name="${name}" aria-label="Premio">${GIFTS.map((k) => `<option value="${k}" ${k === v ? "selected" : ""}>${NAME[k]}</option>`).join("")}</select>`;
 
 export async function pedidos(el, changed) {

@@ -6,7 +6,7 @@ import { cover } from "./games.js";
 import { wheel, segments } from "./evento.js";
 
 let general = null;
-const HUE = { mercado: 160, album: 32, juegos: 275, coronas: 45, sobres: 285, ruleta: 350, foto: 200, muro: 340, musica: 310, dos: 20, corona: 45 };
+const HUE = { mercado: 160, album: 32, juegos: 275, coronas: 45, sobres: 285, ruleta: 350, foto: 200, muro: 340, musica: 310, dos: 20, reliquia: 225, combate: 8, pase: 45, corona: 45 };
 const medal = (i) => `<div class="medal">${icon(i)}</div>`;
 const mini = (x = "") => `<div class="card back t4 ${x}"><div class="ph">${crown()}</div><i class="fr"></i></div>`;
 const ART = {
@@ -16,7 +16,7 @@ const ART = {
   sobres: () => `<div class="spk">${packArt(general, "")}</div>`,
   dos: () => `<div class="spk two">${packArt(null, "", 345)}${packArt(null, "", 170)}</div>`,
   ruleta: () => `<div class="swheel">${wheel(segments({ cards: [{ tier: 6, pct: 1 }, { tier: 5, pct: 1 }], prizes: [{ kind: "crowns", n: 5, pct: 1 }, { kind: "dust", n: 15, pct: 1 }] }), document.documentElement.classList.contains("navidad") ? "navidad" : "comando")}</div>`,
-  coronas: () => medal("crown2"), foto: () => medal("camera"), muro: () => medal("people"), musica: () => medal("music"),
+  coronas: () => medal("crown2"), reliquia: () => medal("relic"), combate: () => medal("swords"), pase: () => medal("ticket"), foto: () => medal("camera"), muro: () => medal("people"), musica: () => medal("music"),
 };
 export const lines = (n) => n.body.split("\n").filter(Boolean).map((l) => l.split("|")).map((p) => (p.length >= 3 ? { art: p[0].trim(), title: p[1].trim(), text: p.slice(2).join("|").trim() } : { text: p.join("|") }));
 const slides = (n) => {

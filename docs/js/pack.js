@@ -5,7 +5,7 @@ import { tilt } from "./tilt.js";
 import { $, $$, esc, fmt, icon, cardHTML, backHTML, label, packArt, loadPhotos, toast, wait, calm, sound, music } from "./ui.js";
 
 const SEAM = 8.4; // % de altura donde acaba el cierre del sobre
-const COLORS = { 1: "#dfe4ea", 2: "#3ddc7f", 3: "#4a9bff", 4: "#b56bff", 5: "#ffcf57", 6: "#ff3b3b", 7: "#ff7ae0", 8: "#ff2f55" };
+const COLORS = { 1: "#dfe4ea", 2: "#3ddc7f", 3: "#4a9bff", 4: "#b56bff", 5: "#ffcf57", 6: "#ff3b3b", 7: "#ff7ae0", 8: "#ff2f55", 9: "#eef3ff" };
 const BLOOD = ["#ff2f55", "#d9a441", "#fff3c0", "#b3122f"];
 const RAINBOW = ["#ff5fd0", "#7a5cff", "#35c8ff", "#4dffb0", "#ffe45c"];
 const buzz = (p) => navigator.vibrate?.(p);

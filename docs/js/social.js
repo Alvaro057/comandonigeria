@@ -52,7 +52,7 @@ export async function wall(app, me, { head, refresh, drawNav }) {
   };
   const bind = (el, f) => {
     $$("[data-v]", el).forEach((b) => (b.onclick = () => {
-      const c = f.cards[+b.dataset.v]; if (!c.photo_path) return toast("Es una secreta. Tendrás que conseguirla para verla.");
+      const c = f.cards[+b.dataset.v]; if (!c.photo_path) return toast(c.tier === 9 ? "Es una Magistral. Reúne sus fragmentos para verla." : "Es una secreta. Tendrás que conseguirla para verla.");
       const s = sheet(`<div class="tilt">${cardHTML({ ...c, owned: true }, { full: true })}</div>${label(c, rar(c.tier))}<h2>${esc(c.name)}</h2><p class="meta">${f.mine ? "La sacaste tú" : `La sacó ${esc(f.who)}`}, ${ago(f.at)}. ${c.owned ? `Tienes ${c.copies}` : "Te falta"}</p>`, { cls: "detail" });
       tilt($(".tilt", s));
     }));
@@ -79,7 +79,7 @@ export async function group(app, me, { head, refresh, route }) {
     tilt($(".tilt", s));
   }));
   $("[data-pick]")?.addEventListener("click", (e) => run(e.target, async () => {
-    const mine = (await rpc("album")).filter((c) => c.owned && c.tier < 8).sort((a, b) => b.tier - a.tier || a.number - b.number), pick = me.showcase.filter((id) => mine.some((c) => c.id === id));
+    const mine = (await rpc("album")).filter((c) => c.owned && c.tier !== 8).sort((a, b) => b.tier - a.tier || a.number - b.number), pick = me.showcase.filter((id) => mine.some((c) => c.id === id));
     if (!mine.length) return toast("Abre tu primer sobre para tener algo que enseñar", true);
     const s = sheet(`<h2>Tu vitrina</h2><p class="hint">Elige hasta 3. Todo el grupo podrá ver sus fotos, aunque no tenga esas cartas.</p><div class="grid four">${mine.map((c) => `<button class="cell" data-id="${c.id}" aria-pressed="${pick.includes(c.id)}">${cardHTML(c)}<span>${esc(c.name)}</span></button>`).join("")}</div><button class="btn big stick">Guardar vitrina</button>`);
     $$("[data-id]", s).forEach((b) => (b.onclick = () => {
