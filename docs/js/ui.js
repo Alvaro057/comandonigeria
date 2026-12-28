@@ -82,6 +82,8 @@ export const backHTML = (b = my.look.back) => { const s = b?.s || "comando"; ret
 // Tapete de combate
 export const matHTML = (m) => `<div class="mat"><img alt="" ${m?.p ? `data-photo="${esc(m.p)}"` : `data-paint="mat-${esc(m?.s || "clasico")}"`}></div>`;
 export const titleHTML = (t, tag = "p") => (t ? `<${tag} class="ttl tc-${esc(t.c || "t1")}">${esc(t.s)}</${tag}>` : "");
+// Efecto que envuelve la carta al inspeccionarla y en combate: una capa detrás y otra delante
+export const glowHTML = (g = my.look.glow) => { if (!g?.s) return ""; const n = { petalos: 9, ventisca: 14, llamas: 21, humo: 7 }[g.s] || 0; return `<div class="cglow g-${esc(g.s)}" aria-hidden="true"><i class="gb"></i>${Array.from({ length: n }, (_, i) => `<b style="--n:${i};--x:${(i * 37) % 100}%;--d:${(-(i * 0.61) % 4).toFixed(2)}s;--t:${(2.4 + ((i * 7) % 5) * 0.45).toFixed(2)}s;--z:${(0.7 + ((i * 5) % 6) * 0.12).toFixed(2)}"></b>`).join("")}</div>`; };
 // Etiquetas de carta: amarilla hasta que la abres; roja, un día, si se acaba de publicar
 export const tags = (c) => (c.owned !== false && c.fresh ? `<em class="nw">Nuevo</em>` : c.recent ? `<em class="nw red">Nuevo</em>` : "");
 

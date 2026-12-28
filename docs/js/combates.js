@@ -1,6 +1,6 @@
 // Combates de cartas: mazo de 5, duelo en directo contra otra persona (o un bot) y ranking de la semana. Las cuentas las hace el servidor.
 import { rpc } from "./api.js";
-import { $, $$, esc, fmt, icon, ava, cardHTML, backHTML, matHTML, my, loadPhotos, toast, run, sheet, ask, sound, calm, wait } from "./ui.js";
+import { $, $$, esc, fmt, icon, ava, cardHTML, backHTML, matHTML, glowHTML, my, loadPhotos, toast, run, sheet, ask, sound, calm, wait } from "./ui.js";
 import { stage } from "./golpes.js";
 
 // Tres palos en círculo: cada uno gana al siguiente
@@ -103,7 +103,7 @@ function arena(f, me, { refresh, route }) {
   const show = { me: { on: f.on, hp: f.me.map((c) => c.hp) }, ri: { on: f.ron, hp: f.ri.map((c) => (c.hidden ? 1 : c.hp)) } };
   const life = (side) => { const c = (side === "me" ? f.me : f.ri)[show[side].on], n = show[side].hp[show[side].on]; return `<b>${n}</b><div class="bar hp ${n < c.max * 0.35 ? "low" : ""}"><i style="width:${(100 * n) / c.max}%"></i></div>`; };
   const put = (side, anim) => {
-    const box = side === "me" ? mc : rc, info = $(side === "me" ? "[data-wm]" : "[data-wr]", el), i = show[side].on, c = i >= 0 && (side === "me" ? f.me : f.ri)[i]; box.className = `fcard ${c ? "" : "none"}`; box.innerHTML = c ? art(c, true) + seal(c.type) : side === "ri" ? backHTML(back) : `<div class="hole"></div>`; info.innerHTML = c ? `<p>${esc(c.name || "Carta")}</p>${tag(c.type)}<div class="life">${life(side)}</div>` : ""; if (c && show[side].hp[i] <= 0) box.classList.add("dead", "gone"); loadPhotos(box);
+    const box = side === "me" ? mc : rc, info = $(side === "me" ? "[data-wm]" : "[data-wr]", el), i = show[side].on, c = i >= 0 && (side === "me" ? f.me : f.ri)[i]; box.className = `fcard ${c ? "" : "none"}`; box.innerHTML = c ? art(c, true) + glowHTML(side === "me" ? my.look.glow : f.look.glow) + seal(c.type) : side === "ri" ? backHTML(back) : `<div class="hole"></div>`; info.innerHTML = c ? `<p>${esc(c.name || "Carta")}</p>${tag(c.type)}<div class="life">${life(side)}</div>` : ""; if (c && show[side].hp[i] <= 0) box.classList.add("dead", "gone"); loadPhotos(box);
     if (anim && !calm()) { sound.slide(side === "me" ? -0.3 : 0.3); box.animate([{ transform: `translateX(${side === "me" ? -130 : 130}%) rotateY(180deg) rotate(${side === "me" ? -20 : 20}deg) scale(1.3)`, opacity: 0 }, { transform: "rotateY(0) scale(1.14)", opacity: 1, offset: 0.7 }, { transform: "none", opacity: 1 }], { duration: 460, easing: "cubic-bezier(.2,.9,.3,1)" }); if (c.tier >= 5) { const b = box.getBoundingClientRect(); setTimeout(() => { S.fx.ring(b.left + b.width / 2, b.top + b.height / 2, "#ffe08a", 9); S.fx.burst(b.left + b.width / 2, b.top + b.height / 2, ["#ffe08a", "#fff"], 46, 1); }, 330); } }
   };
   const hands = () => {
