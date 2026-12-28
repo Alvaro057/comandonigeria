@@ -1,6 +1,7 @@
 import { xmas, theme, greeting, garland, hat, snow, decorate, setTheme } from "./navidad.js";
 import { sb, rpc, fresh as news, upload, shrink, login, join, logout, changePassword } from "./api.js";
-import { setPhoto, lvBadge, $, $$, esc, fmt, icon, logo, crown, cardHTML, colNames, colHue, avatars, looks, my, gift, giftIcon, tags, titleHTML, ava, label, packArt, loadPhotos, pour, toast, run, sheet, ask, sound, music, autoplay, useFrame } from "./ui.js";
+import { soft, setPhoto, lvBadge, $, $$, esc, fmt, icon, logo, crown, cardHTML, colNames, colHue, avatars, looks, my, gift, giftIcon, tags, titleHTML, ava, label, packArt, loadPhotos, pour, toast, run, sheet, ask, sound, music, autoplay, useFrame } from "./ui.js";
+import { flow } from "./premio.js";
 import { duelArt } from "./iconos.js";
 import { mountPack, reveal } from "./pack.js";
 import { boxArt, setShows } from "./cofre.js";
@@ -27,7 +28,7 @@ export const refresh = async () => { [me] = await Promise.all([rpc("my_state"), 
   setShows(me.relic?.shows);
   const bond = me.collections.find((k) => k.secret); if (bond) { colHue.set(bond.id, 350); useFrame(bond.frame_path); }
   const own = me.collections.filter((k) => !k.base && !k.secret); own.forEach((k, i) => colHue.set(k.id, HUES[(own.length - 1 - i) % HUES.length]));
-  me.collections.forEach((k) => colNames.set(k.id, k.name)); return me; };
+  me.collections.forEach((k) => colNames.set(k.id, k.name)); setTimeout(() => me && flow(me), 420); return me; };
 const level = () => { const l = me.level; return { lv: l.lv, pct: Math.min(100, Math.round((100 * l.at) / l.need)) }; };
 const generalLeft = () => (me.free_ready ? 1 : 0) + me.bonus_packs, packsLeft = () => generalLeft() + me.special_packs + Object.values(me.held || {}).reduce((a, b) => a + b, 0);
 const timeLeft = (to = me.reset_at) => {
@@ -93,7 +94,7 @@ function buy(btn, special) {
 const spare = (cards) => cards.reduce((n, c) => n + (c.owned ? (c.copies - 1) * rar(c.tier).dust_value * (c.market ? 5 : 1) : 0), 0);
 
 // ── Piezas comunes ──
-const pills = () => `<div class="pills"><a href="#/taller" class="pill" aria-label="${fmt(me.dust)} de polvo">${icon("dust", "gem")}<b>${fmt(me.dust)}</b></a><a href="#/" class="pill" aria-label="${fmt(me.crowns)} coronas">${icon("crown2", "coin")}<b>${fmt(me.crowns)}</b></a><a href="#/tienda/adornos" class="pill" aria-label="${fmt(me.bits)} bits">${icon("bit", "bitc")}<b>${fmt(me.bits)}</b></a></div>`;
+const pills = () => `<div class="pills"><a href="#/taller" class="pill" data-coin="dust" aria-label="${fmt(me.dust)} de polvo">${icon("dust", "gem")}<b>${fmt(me.dust)}</b></a><a href="#/" class="pill" data-coin="crowns" aria-label="${fmt(me.crowns)} coronas">${icon("crown2", "coin")}<b>${fmt(me.crowns)}</b></a><a href="#/tienda/adornos" class="pill" data-coin="bits" aria-label="${fmt(me.bits)} bits">${icon("bit", "bitc")}<b>${fmt(me.bits)}</b></a></div>`;
 // Las cinco secciones del menú. Dentro de Álbum y Grupo hay pestañas.
 const SECTION = {
   "Mis cartas": ["Álbum", "mias"], "Colección": ["Álbum", "coleccion"], "Taller": ["Álbum", "taller"], "Reliquias": ["Álbum", "reliquias"], "Muro": ["Grupo", "muro"], "Grupo": ["Grupo", "grupo"], "Intercambiar": ["Grupo", "intercambiar"],
@@ -171,22 +172,22 @@ function home(top = prizes()) {
     <nav class="sbar" aria-label="Premios">${sides()[0]}</nav><div class="stg-mid" data-fav>${fav.html || ""}</div><nav class="sbar" aria-label="Más">${sides()[1]}</nav>
     <a class="playbig ${n ? "" : "off"}" href="#/sobre"><span class="pk">${packArt(k.cover, k.name)}</span><span><b>${n ? "Abrir sobre" : "Conseguir sobres"}</b><small>${me.free_ready ? "Tienes uno gratis" : n ? `${n === 1 ? "1 disponible" : `${n} disponibles`}` : `Gratis en <span data-time>${timeLeft()}</span>`}</small></span></a></section>
   ${me.surprise ? `<div data-g28></div>` : ""}${notes ? `<div class="notes">${notes}</div>` : ""}
-  <section class="posters"><a class="poster" href="#/combates">${duelArt()}<b>Combates</b></a><a class="poster" href="#/juegos" data-po="asedio"><b>Asedio</b></a><a class="poster wide" href="#/pisa" data-po="pisa"><b>Pisa Alpargatas</b></a><a class="gamecard wait" href="#/juegos/hoy" aria-label="Juegos del día"></a></section>
-  ${(me.events || []).map(eventCard).join("")}
+  <section class="posters"><a class="poster" href="#/combates">${duelArt()}<b>Combates</b></a><a class="poster" href="#/juegos" data-po="asedio"><b>Asedio</b></a><a class="poster" href="#/pisa" data-po="pisa"><b>Pisa Alpargatas</b></a><a class="poster day" href="#/juegos/hoy" data-po="dia"><b>Juegos del día</b></a></section>
+  ${(me.events || []).slice(1).map(eventCard).join("")}
   ${top ? dailyCard() : ""}
-  <div class="cols2 ${packs().length > 2 ? "two" : ""}">${packs().slice(1).map((p) => `<a class="colcard" href="#/sobre" data-ev="${p.id}"><div class="pk">${packArt(p.cover, p.name, p.hue)}</div><div class="gc-txt"><span>${p.event ? "Sobre de evento" : "Sobre de colección"}</span><h2>${esc(p.name)}</h2>${p.ends ? `<em class="ends">${ends(p)}</em>` : `<p>${p.cards} cartas</p>`}</div>${icon("next")}</a>`).join("")}</div>
-  <div class="duo">${passCard()}${weekCard()}</div>
   ${top ? "" : dailyCard()}
+  ${packs().length > 1 ? `<section><div class="sec"><h2>Sobres de colección</h2><a class="link" href="#/sobre">Ver todos</a></div><div class="hpacks">${packs().slice(1).map((p) => `<a href="#/sobre" data-ev="${p.id}"><div class="pk">${packArt(p.cover, p.name, p.hue)}</div><b>${esc(p.name)}</b>${p.ends ? `<em class="ends">${ends(p)}</em>` : `<span>${p.cards} cartas</span>`}</a>`).join("")}</div></section>` : ""}
+  <div class="duo">${passCard()}${weekCard()}</div>
   <section class="last" hidden><div class="sec"><h2>Actividad del grupo</h2><a class="link" href="#/muro">Ver todo</a></div><div class="posts mini"></div></section>
   <div class="notes plain">${me.news_new ? "" : note("#/novedades", "news", "Novedades")}${me.role === "admin" ? note("#/panel", "shield", "Panel de administrador") : ""}</div>`;
   packs().slice(1).forEach((p) => { const a = $(`[data-ev="${p.id}"]`); a.onclick = () => (picked = p.id); tint(a, p); });
   $("[data-mid]")?.addEventListener("click", () => { albumCol = me.mid_ready[0]; albumKeep = true; });
   favorite().catch(() => {}); $$("[data-down]").forEach((x) => (x.onclick = (e) => { e.preventDefault(); $(x.dataset.down)?.scrollIntoView({ behavior: "smooth", block: "center" }); }));
-  bindDaily(top); drawNav("");
+  bindDaily(top); drawNav(""); flow(me);
   $('.pill[href="#/"]').onclick = (e) => { e.preventDefault(); $(".daily").scrollIntoView({ behavior: "smooth", block: "center" }); };
   if (me.surprise) import("./regalo.js").then((g) => { const h = $("[data-g28]"); if (!h) return; g.setCover(me.general_cover); h.innerHTML = g.giftBanner(); loadPhotos(h); if (!h.firstElementChild) return h.remove(); $("[data-gift28]", h).onclick = () => g.play(me.surprise, () => home()); }).catch(() => {});
   offerPush();
-  import("./arcade.js").then((m) => m.homeCard($(".gamecard"))).catch(() => $(".gamecard")?.remove());
+  import("./arcade.js").then((m) => m.homeCard()).catch(() => {});
   import("./social.js").then((m) => m.latest($(".last"), me)).catch(() => {});
 }
 
@@ -388,6 +389,7 @@ async function profile() {
       <label>${icon("sound")}Efectos de sonido<input type="checkbox" role="switch" data-sfx ${sound.on ? "checked" : ""}></label>
       <label>${icon("music")}Música<input type="checkbox" role="switch" data-mus ${music.on ? "checked" : ""}></label>
       <label class="vol" ${music.on ? "" : "hidden"}><span>Volumen de la música</span><input type="range" data-vol min="0" max="100" step="1" value="${Math.round(music.volume * 100)}"><output>${Math.round(music.volume * 100)} %</output></label>
+      <label>${icon("dust")}Reducir efectos<input type="checkbox" role="switch" data-soft ${document.documentElement.classList.contains("suave") ? "checked" : ""}></label>
       <label>${icon("bell")}Avisos en el móvil<input type="checkbox" role="switch" data-push></label>
       ${needsMotionPermission() ? `<button data-gyro>${icon("cards")}Brillo al mover el móvil${icon("next")}</button>` : ""}
       <button data-p>${icon("user")}Cambiar contraseña${icon("next")}</button>
@@ -410,6 +412,7 @@ async function profile() {
   $("[data-gyro]")?.addEventListener("click", async () => toast((await askMotion().catch(() => false)) ? "Listo. Abre una carta y mueve el móvil" : "No has dado permiso"));
   $("[data-mus]").onchange = (e) => { music.on = e.target.checked; $(".vol").hidden = !e.target.checked; };
   $("[data-vol]").oninput = (e) => { music.volume = e.target.value / 100; $(".vol output").textContent = `${e.target.value} %`; };
+  $("[data-soft]").onchange = (e) => soft(e.target.checked);
   $("[data-sfx]").onchange = (e) => { sound.on = e.target.checked; if (sound.on) sound.reveal(3); };
   $("[data-i]")?.addEventListener("click", install);
   $("[data-o]").onclick = async () => { await disablePush().catch(() => {}); await logout(); music.stop(); me = null; location.hash = "#/"; route(); };
@@ -439,7 +442,7 @@ let shown = null, shownName = "";
 function enter(dir) {
   nav.querySelector("[aria-current] .i")?.animate([{ transform: "scale(.7)" }, { transform: "scale(1.18)", offset: 0.55 }, { transform: "none" }], { duration: 320, easing: "ease-out" });
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  app.animate([{ opacity: 0.35, transform: `translate3d(${dir * 16}px, ${dir ? 0 : 8}px, 0)` }, { opacity: 1, transform: "none" }], { duration: 170, easing: "ease-out" });
+  [...app.children].slice(0, 7).forEach((el, i) => el.animate([{ opacity: 0, transform: `translate3d(${dir * 22}px, ${dir ? 0 : 14}px, 0)` }, { opacity: 1, transform: "none" }], { duration: 230, delay: i * 26, easing: "cubic-bezier(.2,.8,.3,1)", fill: "backwards" }));
 }
 export async function route(quiet) {
   const [, r = "", arg] = location.hash.split("/"), mine = ++turn;
@@ -459,15 +462,20 @@ export async function route(quiet) {
     $(".empty .btn").onclick = route; console.error(e);
   }
   if (mine !== turn) return;
-  loadPhotos(app); if (y) scrollTo(0, y);
+  loadPhotos(app); if (y) scrollTo(0, y); if (me) flow(me);
   if (moved) enter(dir);
   party(); clearTimeout(selling); if (me && !name) selling = setTimeout(() => import("./oferta.js").then((m) => m.offer(me, async () => { await refresh(); route(true); })).catch(() => {}), 4000);
   if (me && achs !== null && me.ach_ready > achs && name !== "logros") toast("¡Logro completado! Reclámalo en tu perfil"); achs = me ? me.ach_ready : null;
-  if (me && lvs !== null && me.level.lv > lvs && name !== "nivel") { sound.reveal(3); toast(`¡Subes al nivel ${me.level.lv}! Reclama tu premio en tu perfil`); } lvs = me ? me.level.lv : null;
+  if (me && lvs !== null && me.level.lv > lvs && name !== "nivel") levelUp(); lvs = me ? me.level.lv : null;
   ticking = setInterval(() => {
     $$("[data-time]").forEach((x) => (x.textContent = timeLeft())); $$("[data-left]").forEach((x) => (x.textContent = timeLeft(x.dataset.left)));
     if (me && !me.free_ready && new Date(me.reset_at) < Date.now() && !$("#overlay").children.length) boot();
   }, 20000);
+}
+// Subir de nivel se celebra a lo grande, si no hay nada delante
+async function levelUp() {
+  const lv = me.level.lv; if ($("#overlay").children.length || $("body > [role=dialog]")) return toast(`¡Subes al nivel ${lv}! Reclama tu premio en Nivel`);
+  const { splash } = await import("./tienda.js"); splash({ hue: "pass", title: "¡Subes de nivel!", art: lvBadge(lv, "xl"), text: "Tienes un premio esperando.", go: "Recoger", skip: "Luego" }, (w) => { w.close(); setTimeout(() => (location.hash = "#/nivel"), 220); }); sound.reveal(5);
 }
 async function boot() {
   const { data: { session } } = await sb.auth.getSession();

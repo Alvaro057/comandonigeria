@@ -1,7 +1,8 @@
 // Nivel de jugador: cuánto llevas, qué toca después y de dónde sale la experiencia.
 import { rpc } from "./api.js";
-import { $, fmt, esc, icon, gift, giftIcon, lvBadge, toast, run, sheet, sound } from "./ui.js";
+import { $, fmt, esc, icon, gift, giftIcon, lvBadge, run, sound } from "./ui.js";
 import { KIND, sample, ready } from "./looks.js";
+import { splash } from "./tienda.js";
 
 const FROM = { packs: ["pack", "Sobres abiertos"], cards: ["cards", "Cartas distintas"], games: ["game", "Partidas"], missions: ["check", "Misiones reclamadas"], trades: ["swap", "Intercambios"], medals: ["target", "Logros reclamados"], photos: ["camera", "Fotos aprobadas"] };
 const coins = (l) => (l % 10 === 0 ? ["special"] : l % 5 === 0 ? ["pack"] : []);
@@ -18,7 +19,7 @@ export async function nivel(app, me, { head, refresh, route, drawNav }) {
   ready(app);
   $("[data-up]")?.addEventListener("click", (e) => run(e.currentTarget, async () => {
     const r = await rpc("claim_levels"); await refresh(); sound.reveal(r.special ? 5 : 4); drawNav("nivel");
-    const s = sheet(`<div class="lvwin">${lvBadge(r.to, "xl")}<h2>${r.to - r.from === 1 ? `Nivel ${r.to}` : `Del nivel ${r.from} al ${r.to}`}</h2><p class="pwin">${["bits", "pack", "special"].filter((k) => r[k]).map((k) => `+${gift(k, r[k])}`).join(" · ").replaceAll(" · ", ", ")}</p>${r.acc.map((a) => `<figure>${sample(a, me)}<figcaption>${KIND[a.kind]} nuevo${a.kind === "title" ? "" : `: ${esc(a.name)}`}</figcaption></figure>`).join("")}${r.acc.length ? `<p class="hint">Póntelo en Perfil, Personalización.</p>` : ""}</div><button class="btn big stick">Continuar</button>`, { onclose: () => nivel(app, me, { head, refresh, route, drawNav }) });
-    ready(s); $(".stick", s).onclick = () => s.close();
+    const t = [["bits", "Bits"], ["pack", "Sobres del Comando"], ["special", "Sobres de colección"]].filter(([k]) => r[k]).map(([k, name]) => ({ art: `<div class="spico">${giftIcon(k)}</div>`, n: `+${r[k]}`, name: r[k] === 1 ? name.replace("Sobres", "Sobre") : name })), a = r.acc.slice(-1).map((x) => ({ art: sample(x, me), n: "", name: x.kind === "title" ? "Título nuevo" : esc(x.name) }));
+    splash({ hue: "pass", title: `¡Nivel ${r.to}!`, art: lvBadge(r.to, "xl"), tiles: [...t, ...a].slice(0, 4), text: r.acc.length ? `${r.acc.length === 1 ? "Un adorno nuevo" : `${r.acc.length} adornos nuevos`}. Póntelo en Perfil, Personalización.` : "", go: "¡Genial!", skip: "" }, (w) => { w.close(); setTimeout(() => nivel(app, me, { head, refresh, route, drawNav }), 200); });
   }));
 }

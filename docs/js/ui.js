@@ -8,7 +8,10 @@ export const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const fmt = (n) => Number(n).toLocaleString("es-ES", { useGrouping: "always" });
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Menos movimiento: lo pide el móvil o lo elige cada uno en su perfil
+export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("suave");
+export const soft = (on) => { document.documentElement.classList.toggle("suave", on); try { localStorage.setItem("suave", on ? "1" : "0"); } catch {} };
+try { if (localStorage.getItem("suave") === "1") document.documentElement.classList.add("suave"); } catch {}
 
 // ── Iconos (trazo) ──
 const I = {

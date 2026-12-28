@@ -8,12 +8,9 @@ const left = (d) => { const s = Math.max(0, (new Date(d) - Date.now()) / 1000); 
 const pts = (n) => `${fmt(n)} ${n === 1 ? "punto" : "puntos"}`;
 
 // Tarjeta de Inicio
-export async function homeCard(el) {
-  [["asedio", () => cover("asedio")], ["pisa", pisaArt]].forEach(([k, f]) => document.querySelector(`[data-po="${k}"]`)?.insertAdjacentHTML("afterbegin", f()));
-  const s = await rpc("games_state"); if (!el.isConnected) return;
-  const first = s.games.filter((k) => s.rankings[k]?.[0]?.me).length;
-  el.innerHTML = `<div class="gc-txt"><span>Juegos del día</span><h2>${s.games.map((k) => GAMES[k].short).join(", ")}</h2><p>${s.earned >= s.cap ? "Límite diario de polvo alcanzado" : `Polvo ganado hoy: ${s.earned} de ${s.cap}`}${first ? `. Vas ${first === 1 ? "primero en uno" : `primero en ${first}`}` : ""}</p></div><div class="gc-three">${s.games.map((k) => `<i>${cover(k)}</i>`).join("")}</div>`;
-  el.classList.remove("wait"); el.classList.add("three");
+export async function homeCard() {
+  const put = (k, html) => document.querySelector(`[data-po="${k}"]`)?.insertAdjacentHTML("afterbegin", html); put("asedio", cover("asedio")); put("pisa", pisaArt());
+  const s = await rpc("games_state"); put("dia", `<div class="po3">${s.games.map((k) => cover(k)).join("")}</div>`); const b = document.querySelector('[data-po="dia"] b'); if (b) b.insertAdjacentHTML("beforeend", `<small>${s.earned >= s.cap ? "Polvo de hoy completo" : `${s.earned} de ${s.cap} de polvo`}</small>`);
 }
 
 let shown = null, deck = [], hero = null;   // deck = tus mejores cartas; hero = con la que juegas
