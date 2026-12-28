@@ -374,17 +374,11 @@ async function profile() {
   album = await rpc("album");
   const bonds = album.filter((c) => c.tier === 8 && c.owned).length, base = album.filter((c) => !c.market && c.tier < 8), got = base.filter((c) => c.owned), black = album.filter((c) => c.market && c.owned).length, best = Math.max(0, ...got.map((c) => c.tier));
   app.innerHTML = `${head("Perfil")}<div class="pf ${me.look.banner ? "bn" : ""}" data-look><label class="avpick" aria-label="Cambiar foto de perfil">${ava(me.display_name, "lg")}<i>${icon("camera")}</i><input type="file" accept="image/*"></label><h2>${esc(me.display_name)}</h2>${titleHTML(me.look.title)}<a class="lvlink" href="#/nivel">${lvBadge(level().lv)}<span>Nivel ${level().lv}${me.role === "admin" ? ", administrador" : ""}</span><span class="bar"><i style="width:${level().pct}%"></i></span></a></div>
-    <dl class="stats"><div><dt>Sobres abiertos</dt><dd>${fmt(me.packs_opened)}</dd></div><div><dt>Cartas</dt><dd>${got.length} de ${base.length}</dd></div><div><dt>Mejor rareza</dt><dd class="rar t${best}">${best ? esc(rar(best).name) : "Ninguna"}</dd></div></dl>
+    <dl class="ptiles"><div>${icon("pack")}<dd>${fmt(me.packs_opened)}</dd><dt>Sobres</dt></div><div>${icon("cards")}<dd>${got.length}<small>/${base.length}</small></dd><dt>Cartas</dt></div><div>${icon("dust")}<dd class="rar t${best}">${best ? esc(rar(best).name) : "Ninguna"}</dd><dt>Mejor rareza</dt></div><div>${icon("check")}<dd>${me.streak}</dd><dt>${me.streak === 1 ? "Día seguido" : "Días seguidos"}</dt></div></dl>
+    <section class="pshowc"><div class="sec"><h2>Tu vitrina</h2><a class="link" href="#/grupo">Cambiar</a></div><div class="show">${[0, 1, 2].map((k) => { const c = got.concat(album.filter((x) => x.market && x.owned)).find((x) => x.id === me.showcase[k]); return c ? `<button data-sc="${c.id}" aria-label="${esc(c.name)}">${cardHTML(c)}</button>` : `<a class="hole" href="#/grupo" aria-label="Elegir carta">${icon("plus")}</a>`; }).join("")}</div></section>
     ${black ? `<p class="hint mid">${black} ${black === 1 ? "carta" : "cartas"} del Mercado Negro</p>` : ""}${bonds ? `<p class="hint mid"><a class="rar t8" href="#/coleccion" data-bond>${bonds} ${bonds === 1 ? "carta" : "cartas"} de Lealtad</a></p>` : ""}
-    <h2 class="cap">Jugador</h2><div class="menu">
-      <a href="#/vestuario">${icon("hanger")}Personalización${icon("next")}</a>
-      <a href="#/nivel">${icon("crown2")}Nivel y premios${me.level.ready ? `<em class="cnt">${me.level.ready}</em>` : ""}${icon("next")}</a>
-      <a href="#/logros">${icon("target")}Logros${me.ach_ready ? `<em class="cnt">${me.ach_ready}</em>` : ""}${icon("next")}</a>
-      <a href="#/proponer">${icon("camera")}Proponer fotos o una colección${icon("next")}</a>
-      <a href="#/sugerencias">${icon("bulb")}Sugerencias${me.wishes_in ? `<em class="cnt">${me.wishes_in}</em>` : ""}${icon("next")}</a>
-      <a href="#/novedades">${icon("news")}Novedades${icon("next")}</a>
-      ${me.role === "admin" ? `<a href="#/panel">${icon("shield")}Panel de administrador${icon("next")}</a>` : ""}
-      </div><h2 class="cap">Ajustes</h2><div class="menu">
+    <nav class="pgrid" aria-label="Jugador">${[["vestuario", "hanger", "Personalizar"], ["nivel", "crown2", "Nivel", me.level.ready], ["logros", "trophy", "Logros", me.ach_ready], ["proponer", "camera", "Proponer"], ["sugerencias", "bulb", "Sugerencias", me.wishes_in], me.role === "admin" ? ["panel", "shield", "Panel", me.suggestions_in + me.orders_in] : ["novedades", "news", "Novedades"]].map(([h, i, l, n]) => `<a class="sb ${n ? "hot" : ""}" href="#/${h}"><i>${icon(i)}</i><span>${l}</span>${n ? `<em>${Math.min(99, n)}</em>` : ""}</a>`).join("")}</nav>
+      <h2 class="cap">Ajustes</h2><div class="menu">
       ${isApp() ? "" : `<button data-i>${icon("plus")}Instalar en el móvil${icon("next")}</button>`}
       <label>${icon("sound")}Efectos de sonido<input type="checkbox" role="switch" data-sfx ${sound.on ? "checked" : ""}></label>
       <label>${icon("music")}Música<input type="checkbox" role="switch" data-mus ${music.on ? "checked" : ""}></label>
@@ -394,7 +388,7 @@ async function profile() {
       ${needsMotionPermission() ? `<button data-gyro>${icon("cards")}Brillo al mover el móvil${icon("next")}</button>` : ""}
       <button data-p>${icon("user")}Cambiar contraseña${icon("next")}</button>
       <button data-o>${icon("back")}Cerrar sesión</button></div><a class="ver" href="#/version">Versión ${VERSION}</a>`;
-  import("./looks.js").then((m) => m.dress($("[data-look]"), me.look));
+  import("./looks.js").then((m) => m.dress($("[data-look]"), me.look)); $$("[data-sc]").forEach((b) => (b.onclick = () => detail(album.find((c) => c.id === b.dataset.sc))));
   if (bonds) $("[data-bond]").onclick = () => { albumKeep = true; albumCol = me.collections.find((k) => k.secret).id; };
   $(".avpick input").onchange = (e) => e.target.files[0] && run(null, async () => {
     let bmp; try { bmp = await createImageBitmap(e.target.files[0]); } catch { return toast("Esa foto no se ha podido leer. Prueba en JPG o PNG.", true); }

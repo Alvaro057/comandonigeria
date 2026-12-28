@@ -25,7 +25,8 @@ function story(f, rar) {
     join: f.mine ? "Te has unido al Comando" : `${b} se ha unido al Comando`,
   }[f.kind];
 }
-const item = (f, rar) => `<article class="post" data-f="${f.id}">${ava(f.who)}<div><p>${story(f, rar)}</p><time>${ago(f.at)}</time>
+const big = (f) => f.cards.length === 1 && f.cards[0].photo_path && (f.cards[0].tier >= 5 || f.cards[0].market);
+const item = (f, rar) => `<article class="post ${big(f) ? `pbig t${f.cards[0].tier}` : ""}" data-f="${f.id}">${ava(f.who)}<div><p>${story(f, rar)}</p><time>${ago(f.at)}</time>${f.kind === "level" ? `<div class="plvl">${lvBadge(+f.detail)}</div>` : ""}
   ${f.cards.length ? `<div class="minis">${f.cards.slice(0, 5).map((c, i) => `<button data-v="${i}" aria-label="Ver ${esc(c.name)}">${cardHTML(c.photo_path ? { ...c, owned: true } : c)}</button>`).join("")}</div>` : ""}
   ${reacts(f)}</div></article>`;
 // A la vista, solo lo que ya tiene; el resto sale al tocar la cara
@@ -79,7 +80,8 @@ export async function wall(app, me, { head, refresh, drawNav }) {
 export async function group(app, me, { head, refresh, route }) {
   app.innerHTML = `${head("Grupo")}<div class="load"></div>`;
   const all = (await rpc("group_members")).sort((a, b) => b.me - a.me || b.lv - a.lv || b.cards - a.cards), rar = (t) => me.rarities.find((r) => r.tier === t).name;
-  app.innerHTML = `${head("Grupo")}${all.map((p) => `<article class="member" data-who="${esc(p.display_name)}"><div class="who2">${ava(p.display_name)}<div><b>${esc(p.display_name)}${p.me ? " (tú)" : ""}${p.premium ? ` <i class="prem" role="img" aria-label="Pase Premium">${icon("ticket")}</i>` : ""}</b>${titleHTML(looks[p.display_name]?.title, "span")}<span>Nivel ${p.lv}, ${fmt(p.cards)} ${p.cards === 1 ? "carta" : "cartas"}${p.streak > 1 ? `, racha de ${p.streak} días` : ""}${p.medals ? `, ${p.medals} ${p.medals === 1 ? "logro" : "logros"}` : ""}</span></div>${lvBadge(p.lv)}</div>
+  const rank = [...all].sort((a, b) => b.lv - a.lv || b.cards - a.cards), top = rank.slice(0, 3);
+  app.innerHTML = `${head("Grupo")}${top.length > 2 ? `<div class="podium lpod">${[1, 0, 2].map((i) => { const p = top[i]; return `<div class="pod p${i + 1}">${ava(p.display_name)}<b>${esc(p.me ? "Tú" : p.display_name)}</b><span>Nivel ${p.lv}</span><i>${i + 1}</i></div>`; }).join("")}</div>` : ""}${all.map((p) => `<article class="member" data-who="${esc(p.display_name)}"><div class="who2">${ava(p.display_name)}<div><b>${esc(p.display_name)}${p.me ? " (tú)" : ""}${p.premium ? ` <i class="prem" role="img" aria-label="Pase Premium">${icon("ticket")}</i>` : ""}</b>${titleHTML(looks[p.display_name]?.title, "span")}<span>Nivel ${p.lv}, ${fmt(p.cards)} ${p.cards === 1 ? "carta" : "cartas"}${p.streak > 1 ? `, racha de ${p.streak} días` : ""}${p.medals ? `, ${p.medals} ${p.medals === 1 ? "logro" : "logros"}` : ""}</span></div>${lvBadge(p.lv)}</div>
     ${p.showcase.length || p.me ? `<div class="show">${[0, 1, 2].map((i) => p.showcase[i] ? `<button data-c="${p.id}/${i}" aria-label="${esc(p.showcase[i].name)}">${cardHTML(p.showcase[i])}</button>` : `<div class="hole"></div>`).join("")}</div>` : `<p class="hint">Vitrina vacía.</p>`}
     ${p.me ? `<button class="btn line" data-pick>${p.showcase.length ? "Cambiar mi vitrina" : "Elegir mi vitrina"}</button>` : ""}</article>`).join("")}`;
   import("./looks.js").then((m) => $$("[data-who]").forEach((el) => m.dress(el, looks[el.dataset.who])));
