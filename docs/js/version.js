@@ -6,9 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-j";
+export const EDITION = "1.1-k";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-k", "admin", "Las reliquias pueden ser la edición especial de una carta: eliges la original y le pones nombre a la versión"],
   ["1.1-j", "todos", "Personalización con pestañas y vista previa de tus cartas, tu perfil y tu tapete"],
   ["1.1-j", "todos", "El historial de duelos enseña el marcador y cuándo fue"],
   ["1.1-i", "todos", "Muro más corto: los sobres que alguien abre seguidos van juntos, y reaccionas desde un solo botón"],

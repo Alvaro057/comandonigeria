@@ -68,7 +68,7 @@ export async function useFrame(path) {
   if (!path || path === framed) return;
   const u = await photo(path); if (u) { framed = path; document.documentElement.style.setProperty("--frame-8", `url("${u}")`); }
 }
-const plate = (c) => { const n = colNames.get(c.collection_id); return n ? `<span class="plate ${n.length > 17 ? "long" : ""}"><b>${esc(n)}</b></span>` : ""; };
+const plate = (c) => { const n = c.edition || colNames.get(c.collection_id);   /* las reliquias llevan el nombre de su versión */ return n ? `<span class="plate ${n.length > 17 ? "long" : ""}"><b>${esc(n)}</b></span>` : ""; };
 export function cardHTML(c, { full = false } = {}) {
   const has = c.owned !== false;
   // Acabado holográfico: el del efecto o, si no lleva, el propio de su rareza
