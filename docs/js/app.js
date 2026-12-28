@@ -1,11 +1,11 @@
 import { xmas, theme, greeting, garland, hat, snow, decorate, setTheme } from "./navidad.js";
-import { sb, rpc, upload, login, join, logout, changePassword } from "./api.js";
-import { $, $$, esc, fmt, icon, logo, crown, cardHTML, colNames, colHue, avatars, looks, my, gift, giftIcon, ava, label, packArt, loadPhotos, toast, run, sheet, ask, sound, music, autoplay, useFrame } from "./ui.js";
+import { sb, rpc, fresh as news, upload, login, join, logout, changePassword } from "./api.js";
+import { $, $$, esc, fmt, icon, logo, crown, cardHTML, colNames, colHue, avatars, looks, my, gift, giftIcon, tags, titleHTML, ava, label, packArt, loadPhotos, toast, run, sheet, ask, sound, music, autoplay, useFrame } from "./ui.js";
 import { mountPack, reveal } from "./pack.js";
 import { binder } from "./binder.js";
 import { eventCard } from "./evento.js";
 import { alerta, KINDS, waiting } from "./alerta.js";
-import { VERSION } from "./version.js";
+import { VERSION, EDITION } from "./version.js";
 import { wearFrames } from "./foil.js";
 import { seasonStyles, SEASONS } from "./temporadas.js";
 seasonStyles();
@@ -48,20 +48,21 @@ const tint = (el, p) => el.style.setProperty("--k", p.id ? `hsl(${p.hue} 85% 64%
 const n1 = (n, a, b) => (n === 1 ? a : `${fmt(n)} ${b}`);
 export const MISSION = { open: (n) => `Abre ${n1(n, "un sobre", "sobres")}`, open3: (n) => `Abre ${n1(n, "un sobre", "sobres")}`, play: (n) => `Juega ${n1(n, "una partida", "partidas")} a los juegos de hoy`, new: (n) => `Consigue ${n1(n, "una carta nueva", "cartas nuevas")}`, earn: (n) => `Gana ${fmt(n)} de polvo jugando`,
   "w:open": (n) => `Abre ${n1(n, "un sobre", "sobres")}`, "w:play": (n) => `Juega ${n1(n, "una partida", "partidas")} a lo que sea`, "w:new": (n) => `Consigue ${n1(n, "una carta nueva", "cartas nuevas")}`, "w:trade": (n) => (n === 1 ? "Cambia cartas con alguien" : `Cambia cartas con ${n} personas distintas`), "w:daily": (n) => `Completa ${n1(n, "una misión diaria", "misiones diarias")}`, "w:group": () => "Que el grupo llegue a su objetivo, aportando tú el mínimo", "w:fight": (n) => `Gana ${n1(n, "un combate", "combates")}` };
-export const missionRow = (m) => { const t = MISSION[m.key]?.(m.goal) || m.key; return `<div class="mission ${m.claimed ? "ok" : ""}"><div><b>${t}</b><div class="bar" role="progressbar" aria-label="${t}" aria-valuenow="${m.have}" aria-valuemin="0" aria-valuemax="${m.goal}"><i style="width:${(100 * m.have) / m.goal}%"></i></div></div>${m.claimed ? icon("check", "gold") : m.have >= m.goal ? `<button class="btn" data-m="${m.key}" aria-label="Recoger ${gift(m.kind, m.reward)}">+${m.reward} ${giftIcon(m.kind)}</button>` : `<span>${fmt(m.have)}/${fmt(m.goal)} <em title="${gift(m.kind, m.reward)}">+${m.reward} ${giftIcon(m.kind)}</em></span>`}</div>`; };
+export const missionRow = (m) => { const t = MISSION[m.key]?.(m.goal) || m.key; return `<div class="mission ${m.key[1] === ":" ? "wkm" : ""} ${m.claimed ? "ok" : ""}"><div><b>${t}</b><div class="bar" role="progressbar" aria-label="${t}" aria-valuenow="${m.have}" aria-valuemin="0" aria-valuemax="${m.goal}"><i style="width:${(100 * m.have) / m.goal}%"></i></div></div>${m.claimed ? icon("check", "gold") : m.have >= m.goal ? `<button class="btn" data-m="${m.key}" aria-label="Recoger ${gift(m.kind, m.reward)}">+${m.reward} ${giftIcon(m.kind)}</button>` : `<span>${fmt(m.have)}/${fmt(m.goal)} <em title="${gift(m.kind, m.reward)}">+${m.reward} ${giftIcon(m.kind)}</em></span>`}</div>`; };
 export const bindMissions = (paint) => $$("[data-m]").forEach((b) => (b.onclick = () => run(b, async () => { const m = [...me.missions, ...me.weekly].find((x) => x.key === b.dataset.m); await rpc("claim_mission", { p_key: m.key }); await refresh(); sound.reveal(m.key[1] === ":" ? 4 : 2); paint(); toast(`+${gift(m.kind, m.reward)}`); })));
 const weekly = () => me.weekly.some((m) => !m.claimed && m.have >= m.goal);
 const passCard = () => { const p = me.pass; if (!p) return ""; const lv = Math.min(p.levels, Math.floor(p.points / p.step)), full = lv >= p.levels; return `<a class="passcard ${SEASONS[p.theme] ? `bn-${p.theme} sea` : ""}" href="#/pase" style="--h:${p.hue}"><div class="plv"><b>${lv}</b>nivel</div><div><h2>${esc(p.name)}</h2><p>${p.ready ? `${p.ready === 1 ? "Un premio" : `${p.ready} premios`} por recoger` : full ? "¡Pase completo!" : `${p.points % p.step} de ${p.step} para el siguiente`}</p><div class="bar"><i style="width:${full ? 100 : (100 * (p.points % p.step)) / p.step}%"></i></div></div>${p.ready ? `<em class="cnt">${p.ready}</em>` : icon("next")}</a>`; };
-// Lo de la semana en una línea: objetivo de grupo y misiones largas
-const weekCard = () => { const g = me.group, done = me.weekly.filter((m) => m.claimed).length; return `<a class="weekcard" href="#/misiones"><div class="sec"><h2>Esta semana</h2><span>${weekly() ? `<em class="cnt">Recoger</em>` : `${done} de ${me.weekly.length} misiones`}</span></div><p>Objetivo del grupo: <b>${fmt(g.total)}</b> de ${fmt(g.goal)} partidas</p><div class="bar"><i style="width:${Math.min(100, (100 * g.total) / g.goal)}%"></i></div></a>`; };
-const prizes = () => me.daily.ready || me.missions.some((m) => !m.claimed && m.have >= m.goal);
+// Objetivo del grupo, en una línea
+const weekCard = () => { const g = me.group; return `<a class="weekcard" href="#/misiones"><div class="sec"><h2>Objetivo del grupo</h2>${icon("next")}</div><p><b>${fmt(g.total)}</b> de ${fmt(g.goal)} partidas entre todos</p><div class="bar"><i style="width:${Math.min(100, (100 * g.total) / g.goal)}%"></i></div></a>`; };
+const prizes = () => me.daily.ready || weekly() || me.missions.some((m) => !m.claimed && m.have >= m.goal);
 const dailyCard = () => {
   const d = me.daily, done = me.missions.filter((m) => m.claimed).length;
   return `<section class="daily"><div class="sec"><h2>Recompensa diaria</h2>${me.streak > 1 ? `<span>Racha de ${me.streak} días</span>` : ""}</div>
     <ol class="week">${d.rewards.map((n, i) => { const got = i + 1 < d.day || (i + 1 === d.day && !d.ready); return `<li class="${got ? "got" : ""} ${i + 1 === d.day && d.ready ? "now" : ""}" aria-label="Día ${i + 1}: ${n ? `${n} coronas` : "un sobre de colección"}${got ? ", recogido" : ""}">${icon(got ? "check" : n ? "crown2" : "pack", got ? "gold" : "coin")}<b>${n || "Sobre"}</b></li>`; }).join("")}</ol>
     ${d.ready ? `<button class="btn big" data-daily>Recoger ${d.rewards[d.day - 1] ? `${d.rewards[d.day - 1]} coronas` : "sobre de colección"}</button>` : `<p class="hint">Recogida. Vuelve mañana para no perder la racha.</p>`}
     <div class="sec"><h2>Misiones de hoy</h2><span>${done} de ${me.missions.length}</span></div>
-    ${me.missions.map(missionRow).join("")}</section>`;
+    ${me.missions.map(missionRow).join("")}
+    <div class="wks"><div class="sec"><h2>Misiones de la semana</h2><span>${me.weekly.filter((m) => m.claimed).length} de ${me.weekly.length}</span></div>${me.weekly.map(missionRow).join("")}</div></section>`;
 };
 function bindDaily(top) {
   const paint = () => { const y = scrollY; home(top); loadPhotos(app); scrollTo(0, y); };
@@ -79,25 +80,25 @@ function buy(btn, special) {
 const spare = (cards) => cards.reduce((n, c) => n + (c.owned ? (c.copies - 1) * rar(c.tier).dust_value * (c.market ? 5 : 1) : 0), 0);
 
 // ── Piezas comunes ──
-const pills = (bits) => `<div class="pills"><a href="#/taller" class="pill" aria-label="${fmt(me.dust)} de polvo">${icon("dust", "gem")}<b>${fmt(me.dust)}</b></a><a href="#/" class="pill" aria-label="${fmt(me.crowns)} coronas">${icon("crown2", "coin")}<b>${fmt(me.crowns)}</b></a>${bits ? `<span class="pill" aria-label="${fmt(me.bits)} bits">${icon("bit", "bitc")}<b>${fmt(me.bits)}</b></span>` : ""}</div>`;
+const pills = () => `<div class="pills"><a href="#/taller" class="pill" aria-label="${fmt(me.dust)} de polvo">${icon("dust", "gem")}<b>${fmt(me.dust)}</b></a><a href="#/" class="pill" aria-label="${fmt(me.crowns)} coronas">${icon("crown2", "coin")}<b>${fmt(me.crowns)}</b></a><a href="#/tienda" class="pill" aria-label="${fmt(me.bits)} bits">${icon("bit", "bitc")}<b>${fmt(me.bits)}</b></a></div>`;
 // Las cinco secciones del menú. Dentro de Álbum y Grupo hay pestañas.
 const SECTION = {
   "Mis cartas": ["Álbum", "mias"], "Colección": ["Álbum", "coleccion"], "Taller": ["Álbum", "taller"], "Reliquias": ["Álbum", "reliquias"], "Muro": ["Grupo", "muro"], "Grupo": ["Grupo", "grupo"], "Intercambiar": ["Grupo", "intercambiar"],
-  "Abrir sobre": ["Sobres"], "Perfil": ["Perfil"], "Tienda": ["Tienda", "tienda"], "Vestuario": ["Tienda", "vestuario"],
+  "Abrir sobre": ["Sobres"], "Perfil": ["Perfil"], "Tienda": ["Tienda"],
 };
-const TABS = { "Álbum": [["mias", "Mis cartas"], ["coleccion", "Colecciones"], ["reliquias", "Reliquias"], ["taller", "Taller"]], "Grupo": [["muro", "Muro"], ["grupo", "Gente"], ["intercambiar", "Intercambio"]], "Tienda": [["tienda", "Tienda"], ["vestuario", "Vestuario"]] };
-const badge = (r) => (r === "intercambiar" ? me.trades_in + me.trades_news : r === "muro" ? me.feed_new : r === "coleccion" && fresh() ? "Nuevo" : 0), fresh = () => me.collections.some((k) => k.fresh);
+const TABS = { "Álbum": [["mias", "Mis cartas"], ["coleccion", "Colecciones"], ["reliquias", "Reliquias"], ["taller", "Taller"]], "Grupo": [["muro", "Muro"], ["grupo", "Gente"], ["intercambiar", "Intercambio"]] };
+const badge = (r) => (r === "intercambiar" ? me.trades_in + me.trades_news : r === "muro" ? me.feed_new : r === "coleccion" && fresh() ? "Nuevo" : r === "mias" ? me.new_cards : 0), fresh = () => me.collections.some((k) => k.fresh);
 const head = (title, back) => {
   const [name, tab] = (!back && SECTION[title]) || [];
   if (!name) return `<header class="top"><a class="ib" href="${back || "#/"}" aria-label="Volver">${icon("back")}</a><h1>${esc(title)}</h1><span class="ib"></span></header>`;
-  return `<header class="root"><h1>${name}</h1>${pills(name === "Tienda")}</header>${TABS[name] ? `<nav class="seg" aria-label="${name}">${TABS[name].map(([r, l]) => `<a href="#/${r}" ${r === tab ? 'aria-current="page"' : ""}>${l}${badge(r) && r !== tab ? `<em>${typeof badge(r) === "string" ? badge(r) : Math.min(99, badge(r))}</em>` : ""}</a>`).join("")}</nav>` : ""}`;
+  return `<header class="root"><h1>${name}</h1>${pills()}</header>${TABS[name] ? `<nav class="seg" aria-label="${name}">${TABS[name].map(([r, l]) => `<a href="#/${r}" ${r === tab ? 'aria-current="page"' : ""}>${l}${badge(r) && r !== tab ? `<em class="${r === "coleccion" ? "red" : ""}">${typeof badge(r) === "string" ? badge(r) : Math.min(99, badge(r))}</em>` : ""}</a>`).join("")}</nav>` : ""}`;
 };
 
-const PLACE = { taller: "mias", reliquias: "mias", combates: "", pisa: "", pase: "", coleccion: "mias", version: "", vestuario: "tienda", misiones: "", perfil: "", grupo: "muro", intercambiar: "muro", proponer: "muro", panel: "", logros: "", sugerencias: "", aviso: "", evento: "", juegos: "", novedades: "" };
+const PLACE = { taller: "mias", reliquias: "mias", combates: "", pisa: "", pase: "", coleccion: "mias", version: "", vestuario: "", misiones: "", perfil: "", grupo: "muro", intercambiar: "muro", proponer: "muro", panel: "", logros: "", sugerencias: "", aviso: "", evento: "", juegos: "", novedades: "" };
 function drawNav(route) {
   const here = PLACE[route] ?? route, news = me.trades_in + me.trades_news + me.feed_new, prize = prizes() || weekly() || me.pass?.ready || me.ach_ready || me.news_new || me.events?.some((e) => e.ready);
   const items = [["", "home", "Inicio"], ["mias", "cards", "Álbum"], ["sobre", "pack", "Abrir sobre"], [me.trades_in + me.trades_news ? "intercambiar" : "muro", "people", "Grupo"], ["tienda", "shop", "Tienda"]];
-  nav.innerHTML = items.map(([r, i, l]) => `<a href="#/${r}" class="${r === "sobre" ? "mid" : ""}" ${(PLACE[r] ?? r) === here ? 'aria-current="page"' : ""} ${r === "sobre" ? `aria-label="${l}"` : ""}>${icon(i)}${r === "sobre" ? (packsLeft() ? `<em>${packsLeft()}</em>` : "") : `<span>${l}</span>${l === "Grupo" && news ? `<em class="dot">${Math.min(99, news)}</em>` : l === "Álbum" && fresh() ? `<em class="dot">Nuevo</em>` : l === "Tienda" && me.orders_new ? `<em class="dot">${me.orders_new}</em>` : l === "Inicio" && prize ? `<em class="dot">!</em>` : ""}`}</a>`).join("");
+  nav.innerHTML = items.map(([r, i, l]) => `<a href="#/${r}" class="${r === "sobre" ? "mid" : ""}" ${(PLACE[r] ?? r) === here ? 'aria-current="page"' : ""} ${r === "sobre" ? `aria-label="${l}"` : ""}>${icon(i)}${r === "sobre" ? (packsLeft() ? `<em>${packsLeft()}</em>` : "") : `<span>${l}</span>${l === "Grupo" && news ? `<em class="dot">${Math.min(99, news)}</em>` : l === "Álbum" && fresh() ? `<em class="dot red">Nuevo</em>` : l === "Álbum" && me.new_cards ? `<em class="dot">${Math.min(99, me.new_cards)}</em>` : l === "Tienda" && me.orders_new ? `<em class="dot">${me.orders_new}</em>` : l === "Inicio" && prize ? `<em class="dot">!</em>` : ""}`}</a>`).join("");
 }
 
 // ── Entrar ──
@@ -230,7 +231,7 @@ async function albumScreen() {
   app.innerHTML = `${head("Colección")}<div class="load"></div>`;
   album = (await rpc("album")).sort((a, b) => (a.no || "z").localeCompare(b.no || "z") || a.number - b.number);
   const cols = me.collections.filter((c) => album.some((x) => x.collection_id === c.id));
-  if (!cols.some((c) => c.id === albumCol)) albumCol = cols[0]?.id;
+  if (!cols.some((c) => c.id === albumCol)) albumCol = (cols.find((k) => k.fresh) || cols[0])?.id; albumKeep = false;
   const open = (id) => { const c = album.find((x) => x.id === id); c.owned ? detail(c) : craftSheet(c); };
   const paint = () => {
     const all = album.filter((c) => c.collection_id === albumCol && !c.market), dark = album.filter((c) => c.collection_id === albumCol && c.market), col = cols.find((c) => c.id === albumCol);
@@ -245,23 +246,22 @@ async function albumScreen() {
     $("[data-mn]")?.addEventListener("click", () => { if (book) return book.go(book.market); filter = 9; paint(); });
     $("[data-view]").onclick = () => { asList = !asList; filter = 0; try { localStorage.setItem("lista", asList ? "1" : "0"); } catch {} paint(); };
     $$("[data-f]").forEach((b) => (b.onclick = () => { filter = +b.dataset.f; paint(); }));
-    const go = (id) => { albumCol = id; filter = 0; seen(); paint(); };
+    const go = (id) => { albumCol = id; filter = 0; paint(); };
     if ($("[data-c]")) $("[data-c]").onchange = (e) => go(e.target.value);
     $$("[data-step]").forEach((b) => (b.onclick = () => go(cols[(cols.findIndex((c) => c.id === albumCol) + +b.dataset.step + cols.length) % cols.length].id)));
     $$(".grid [data-id]").forEach((b) => (b.onclick = () => open(b.dataset.id)));
   };
-  // Al entrar en una colección, sus cartas nuevas dejan de estar marcadas
-  const seen = () => { const c = cols.find((k) => k.id === albumCol); if (!c?.fresh) return; c.fresh = 0; rpc("see_collection", { p_id: c.id }).catch(() => {}); drawNav("coleccion"); };
-  const first = cols.find((k) => k.fresh); if (first && !cols.find((k) => k.id === albumCol)?.fresh && !albumKeep) albumCol = first.id; albumKeep = false;
-  if (albumCol) seen(); paint();
+  paint();
 }
 function listView(all, dark) {
   const list = filter === 9 ? dark : all.filter((c) => !filter || c.tier === filter);
   return `<div class="chips" role="group" aria-label="Rareza"><button data-f="0" aria-pressed="${!filter}">Todas</button>${me.rarities.filter((r) => all.some((c) => c.tier === r.tier)).map((r) => `<button data-f="${r.tier}" class="t${r.tier}" aria-pressed="${filter === r.tier}">${esc(r.name)}</button>`).join("")}${dark.length ? `<button data-f="9" aria-pressed="${filter === 9}">Mercado Negro</button>` : ""}</div>
-      <div class="grid">${list.map((c) => `<button class="cell" data-id="${c.id}" aria-label="${c.owned ? esc(c.name) : `Te falta la número ${c.no || c.number}`}, ${esc(rar(c.tier).name)}">${cardHTML(c)}${c.copies > 1 ? `<em class="x2">×${c.copies}</em>` : ""}<span>${c.owned ? esc(c.name) : `N.º ${c.no || c.number}`}</span></button>`).join("")}</div>`;
+      <div class="grid">${list.map((c) => `<button class="cell" data-id="${c.id}" aria-label="${c.owned ? esc(c.name) : `Te falta la número ${c.no || c.number}`}, ${esc(rar(c.tier).name)}">${cardHTML(c)}${c.copies > 1 ? `<em class="x2">×${c.copies}</em>` : ""}${tags(c)}<span>${c.owned ? esc(c.name) : `N.º ${c.no || c.number}`}</span></button>`).join("")}</div>`;
 }
 
-async function detail(c) { (await import("./inspect.js")).inspect(c, me, { spare: spare([c]), done: async () => { await refresh(); route(); } }); }
+// La etiqueta amarilla se va al abrir esa carta, y solo esa
+function opened(c) { if (!c.fresh) return; c.fresh = false; me.new_cards = Math.max(0, me.new_cards - 1); $$(`[data-id="${c.id}"] .nw:not(.red)`).forEach((x) => (c.recent ? (x.className = "nw red") : x.remove())); const t = $('.seg [href="#/mias"] em'); if (t) me.new_cards ? (t.textContent = Math.min(99, me.new_cards)) : t.remove(); drawNav(shownName); rpc("see_card", { p_card: c.id }).catch(() => {}); }
+async function detail(c) { opened(c); (await import("./inspect.js")).inspect(c, me, { spare: spare([c]), done: async () => { await refresh(); route(); } }); }
 
 // ── Mis cartas: todo lo que tienes, de cualquier colección ──
 const mf = { col: "", tier: "", sort: "new", rep: false };
@@ -270,12 +270,12 @@ async function mine() {
   album = await rpc("album"); const own = album.filter((c) => c.owned);
   if (!own.length) return (app.innerHTML = `${head("Mis cartas")}<div class="empty">${crown()}<h2>Todavía no tienes cartas</h2><p>Abre tu primer sobre y aparecerán aquí.</p><a class="btn" href="#/sobre">Abrir un sobre</a></div>`);
   const cols = me.collections.filter((k) => own.some((c) => c.collection_id === k.id)), opt = (v, n, on) => `<option value="${v}" ${on ? "selected" : ""}>${esc(n)}</option>`;
-  app.innerHTML = `${head("Mis cartas")}<div class="filters"><label><span class="vh">Colección</span><select data-k="col">${opt("", "Todas las colecciones")}${cols.map((k) => opt(k.id, k.name, k.id === mf.col)).join("")}</select></label><label><span class="vh">Rareza</span><select data-k="tier">${opt("", "Todas las rarezas")}${me.rarities.filter((r) => own.some((c) => c.tier === r.tier && !c.market)).map((r) => opt(r.tier, r.name, String(r.tier) === mf.tier)).join("")}${own.some((c) => c.market) ? opt("m", "Mercado Negro", mf.tier === "m") : ""}</select></label><label><span class="vh">Orden</span><select data-k="sort">${[["new", "Más recientes"], ["tier", "Por rareza"], ["col", "Por colección"], ["name", "Por nombre"]].map(([v, n]) => opt(v, n, v === mf.sort)).join("")}</select></label><button data-rep aria-pressed="${mf.rep}">Repetidas</button></div><p class="hint tally" aria-live="polite"></p><div class="grid mine"></div>`;
+  app.innerHTML = `${head("Mis cartas")}<div class="filters"><label><span class="vh">Colección</span><select data-k="col">${opt("", "Todas las colecciones")}${cols.map((k) => opt(k.id, k.name, k.id === mf.col)).join("")}</select></label><label><span class="vh">Rareza</span><select data-k="tier">${opt("", "Todas las rarezas")}${me.rarities.filter((r) => own.some((c) => c.tier === r.tier && !c.market)).map((r) => opt(r.tier, r.name, String(r.tier) === mf.tier)).join("")}${own.some((c) => c.market) ? opt("m", "Mercado Negro", mf.tier === "m") : ""}</select></label><label><span class="vh">Orden</span><select data-k="sort">${[["new", "Más recientes"], ["tier", "Por rareza"], ["col", "Por colección"], ["name", "Por nombre"]].map(([v, n]) => opt(v, n, v === mf.sort)).join("")}</select></label><button data-rep aria-pressed="${mf.rep}">Repetidas</button></div><p class="hint mtally" aria-live="polite"></p><div class="grid mine"></div>`;
   const paint = () => {
     const by = { new: (a, b) => (b.at || "").localeCompare(a.at || ""), tier: (a, b) => b.tier - a.tier || !!b.market - !!a.market, col: (a, b) => (colNames.get(a.collection_id) || "").localeCompare(colNames.get(b.collection_id) || "") || (a.no || "").localeCompare(b.no || ""), name: (a, b) => a.name.localeCompare(b.name) }[mf.sort];
     const list = own.filter((c) => (!mf.col || c.collection_id === mf.col) && (!mf.tier || (mf.tier === "m" ? c.market : String(c.tier) === mf.tier && !c.market)) && (!mf.rep || c.copies > 1)).sort(by), extra = list.reduce((n, c) => n + c.copies - 1, 0);
-    $(".tally").textContent = list.length ? `${fmt(list.length)} ${list.length === 1 ? "carta" : "cartas"}${extra ? ` y ${fmt(extra)} ${extra === 1 ? "repetida" : "repetidas"}` : ""}` : "";
-    $(".mine").innerHTML = list.map((c) => `<button class="cell" data-id="${c.id}" aria-label="${esc(c.name)}, ${esc(rar(c.tier).name)}">${cardHTML(c)}${c.copies > 1 ? `<em class="x2">×${c.copies}</em>` : ""}<span>${esc(c.name)}</span></button>`).join("") || `<p class="hint wide">Ninguna carta con esos filtros.</p>`;
+    $(".mtally").textContent = list.length ? `${fmt(list.length)} ${list.length === 1 ? "carta" : "cartas"}${extra ? ` y ${fmt(extra)} ${extra === 1 ? "repetida" : "repetidas"}` : ""}` : "";
+    $(".mine").innerHTML = list.map((c) => `<button class="cell" data-id="${c.id}" aria-label="${esc(c.name)}, ${esc(rar(c.tier).name)}">${cardHTML(c)}${c.copies > 1 ? `<em class="x2">×${c.copies}</em>` : ""}${tags(c)}<span>${esc(c.name)}</span></button>`).join("") || `<p class="hint wide">Ninguna carta con esos filtros.</p>`;
     $$(".mine [data-id]").forEach((b) => (b.onclick = () => detail(own.find((c) => c.id === b.dataset.id)))); loadPhotos(app);
   };
   $$("[data-k]").forEach((x) => (x.onchange = () => { mf[x.dataset.k] = x.value; paint(); }));
@@ -315,11 +315,11 @@ async function profile() {
   app.innerHTML = `${head("Perfil")}<div class="load"></div>`;
   album = await rpc("album");
   const bonds = album.filter((c) => c.tier === 8 && c.owned).length, base = album.filter((c) => !c.market && c.tier < 8), got = base.filter((c) => c.owned), black = album.filter((c) => c.market && c.owned).length, best = Math.max(0, ...got.map((c) => c.tier));
-  app.innerHTML = `${head("Perfil")}<div class="pf ${me.look.banner ? "bn" : ""}" data-look><label class="avpick" aria-label="Cambiar foto de perfil">${ava(me.display_name, "lg")}<i>${icon("camera")}</i><input type="file" accept="image/*"></label><h2>${esc(me.display_name)}</h2>${me.look.title ? `<p class="ttl">${esc(me.look.title.s)}</p>` : ""}<p>Nivel ${level().lv}${me.role === "admin" ? ", administrador" : ""}</p></div>
+  app.innerHTML = `${head("Perfil")}<div class="pf ${me.look.banner ? "bn" : ""}" data-look><label class="avpick" aria-label="Cambiar foto de perfil">${ava(me.display_name, "lg")}<i>${icon("camera")}</i><input type="file" accept="image/*"></label><h2>${esc(me.display_name)}</h2>${titleHTML(me.look.title)}<p>Nivel ${level().lv}${me.role === "admin" ? ", administrador" : ""}</p></div>
     <dl class="stats"><div><dt>Sobres abiertos</dt><dd>${fmt(me.packs_opened)}</dd></div><div><dt>Cartas</dt><dd>${got.length} de ${base.length}</dd></div><div><dt>Mejor rareza</dt><dd class="rar t${best}">${best ? esc(rar(best).name) : "Ninguna"}</dd></div></dl>
     ${black ? `<p class="hint mid">Y ${black} ${black === 1 ? "carta" : "cartas"} del Mercado Negro</p>` : ""}${bonds ? `<p class="hint mid"><a class="rar t8" href="#/coleccion" data-bond>${bonds} ${bonds === 1 ? "carta" : "cartas"} de Lealtad</a></p>` : ""}
     <h2 class="cap">Tú y el grupo</h2><div class="menu">
-      <a href="#/vestuario">${icon("hanger")}Vestuario${icon("next")}</a>
+      <a href="#/vestuario">${icon("hanger")}Vestuario: marcos, dorsos, tapetes y títulos${icon("next")}</a>
       <a href="#/logros">${icon("target")}Logros${me.ach_ready ? `<em class="cnt">${me.ach_ready}</em>` : ""}${icon("next")}</a>
       <a href="#/proponer">${icon("camera")}Proponer fotos o una colección${icon("next")}</a>
       <a href="#/sugerencias">${icon("bulb")}Sugerencias${me.wishes_in ? `<em class="cnt">${me.wishes_in}</em>` : ""}${icon("next")}</a>
@@ -381,11 +381,9 @@ let shown = null, shownName = "";
 function enter(dir) {
   nav.querySelector("[aria-current] .i")?.animate([{ transform: "scale(.7)" }, { transform: "scale(1.18)", offset: 0.55 }, { transform: "none" }], { duration: 320, easing: "ease-out" });
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const from = dir ? `translate3d(${dir * 26}px, 0, 0)` : "translate3d(0, 14px, 0)";
-  [...app.children].slice(0, 8).forEach((x, i) => x.animate([{ opacity: 0, transform: from }, { opacity: 1, transform: "none" }], { duration: 300, delay: i * 28, easing: "cubic-bezier(.2,.8,.3,1)", fill: "backwards" }));
-  $$(".grid > *", app).slice(0, 12).forEach((x, i) => x.animate([{ opacity: 0, transform: "scale(.86)" }, { opacity: 1, transform: "none" }], { duration: 280, delay: 60 + i * 24, easing: "cubic-bezier(.2,1.2,.4,1)", fill: "backwards" }));
+  app.animate([{ opacity: 0.35, transform: `translate3d(${dir * 16}px, ${dir ? 0 : 8}px, 0)` }, { opacity: 1, transform: "none" }], { duration: 170, easing: "ease-out" });
 }
-export async function route() {
+export async function route(quiet) {
   const [, r = "", arg] = location.hash.split("/"), mine = ++turn;
   clearInterval(ticking);
   if (r === "invitacion" && !me) return auth(arg);
@@ -394,7 +392,7 @@ export async function route() {
   if (r === "panel" && me.role !== "admin") return (location.hash = "#/");
   const name = r in screens ? r : "", key = name + (arg || ""), moved = shown !== null && shown !== key, dir = Math.sign(ORDER.indexOf(PLACE[name] ?? name) - ORDER.indexOf(PLACE[shownName] ?? shownName));
   shown = key; shownName = name;
-  app.className = `s-${name || "inicio"}`; nav.hidden = false; drawNav(name); scrollTo(0, 0);
+  app.className = `s-${name || "inicio"}`; nav.hidden = false; drawNav(name); const y = quiet === true ? scrollY : 0; if (!y) scrollTo(0, 0);
   try { await screens[name](arg); }
   catch (e) {
     if (mine !== turn) return;
@@ -402,8 +400,9 @@ export async function route() {
     app.innerHTML = `${head("Comando")}<div class="empty"><h2>No se ha podido cargar</h2><p>${esc(e.code ? e.message : "Algo ha fallado.")}</p><button class="btn">Reintentar</button></div>`;
     $(".empty .btn").onclick = route; console.error(e);
   }
-  loadPhotos(app);
-  if (mine === turn && moved) enter(dir);
+  if (mine !== turn) return;
+  loadPhotos(app); if (y) scrollTo(0, y);
+  if (moved) enter(dir);
   party();
   if (me && achs !== null && me.ach_ready > achs && name !== "logros") toast("¡Logro conseguido! Recógelo en tu perfil"); achs = me ? me.ach_ready : null;
   ticking = setInterval(() => {
@@ -424,7 +423,7 @@ async function boot() {
     }
   }
   await route();
-  if (me) welcome();
+  if (me) { welcome(); setTimeout(warm, 900); }
 }
 // Portada al abrir la app. El toque en Entrar es también el que permite que empiece la música.
 function welcome() {
@@ -444,8 +443,8 @@ function welcome() {
 // Lo nuevo desde la última vez, en tarjetas
 async function tellNews() {
   // Una sola vez por versión: qué ha cambiado
-  let ver = VERSION; try { ver = localStorage.getItem("version"); } catch {}
-  if (me && ver !== VERSION && !$("#overlay").children.length) { try { localStorage.setItem("version", VERSION); } catch {} if (me.packs_opened || ver) return (await import("./version.js")).whatsNew(sheet, () => setTimeout(tellNews, 350), ver); }
+  let ver = EDITION; try { ver = localStorage.getItem("version"); } catch {}
+  if (me && ver !== EDITION && !$("#overlay").children.length) { try { localStorage.setItem("version", EDITION); } catch {} if (me.packs_opened || ver) return (await import("./version.js")).whatsNew(sheet, () => setTimeout(tellNews, 350), ver); }
   if (me?.bond_new && !$("#overlay").children.length && !$("#lazos")) {
     const { unveil } = await import("./bond.js");
     return unveil(me, async () => { await refresh(); albumKeep = true; albumCol = me.collections.find((k) => k.secret)?.id ?? albumCol; page[albumCol] = 1; if (location.hash === "#/coleccion") route(); else location.hash = "#/coleccion"; }).catch(console.error);
@@ -460,6 +459,22 @@ function tellAlerts(id) {
   if (!me || $("#alerta") || $("#story") || $("#welcome") || $("#overlay").children.length || /panel/.test(location.hash)) return;
   alerta(id ? me.alerts.filter((a) => a.id === id) : waiting(me), { done: async (used) => { if (!used) return; await run(null, refresh); if (!$("#overlay").children.length) route(); } });
 }
+// Datos nuevos de lo que se está viendo: se repinta sin mover nada, salvo que haya algo abierto o a medio escribir
+let again; news.on = () => { clearTimeout(again); again = setTimeout(() => { if (!me || $("#overlay").children.length || /panel|proponer|nuevo|mazo/.test(location.hash) || (shownName === "muro" && scrollY > 300) || document.activeElement?.matches("input, textarea, select")) return; route(true); }, 60); };
+// Mientras la app está a la vista: dice que estás y mira si alguien te reta
+let calling = null;
+async function ping() {
+  if (!me || document.hidden) return; let p; try { p = await rpc("duel_ping"); } catch { return; }
+  const box = $("#duelask"), a = p.ask; if (!a || $("#overlay > .play") || $("#welcome")) { if (!a) calling = null; return box?.remove(); }
+  if (box?.dataset.id === a.id || calling === a.id) return; box?.remove();
+  document.body.insertAdjacentHTML("beforeend", `<div id="duelask" data-id="${a.id}" role="alertdialog" aria-label="Te retan a un combate">${ava(a.who)}<div><b>${esc(a.who)} te reta</b><span>Combate de cartas, en directo</span></div><div class="row"><button class="btn line" data-no>Ahora no</button><button class="btn" data-si>¡Aceptar!</button></div></div>`);
+  const el = $("#duelask"), ctx = { refresh, route, head }; loadPhotos(el); sound.reveal(3); navigator.vibrate?.([60, 60, 60]);
+  $("[data-no]", el).onclick = () => { calling = a.id; el.remove(); rpc("duel_answer", { p_id: a.id, p_ok: false }).catch(() => {}); };
+  $("[data-si]", el).onclick = (e) => run(e.currentTarget, async () => { calling = a.id; try { await (await import("./combates.js")).accept(a.id, me, ctx); $$("#overlay > .sheet").forEach((s) => s.close()); } finally { el.remove(); } });
+}
+setInterval(ping, 7000);
+// Con la app ya en marcha, se adelanta el trabajo de las pestañas
+const warm = () => { if (!me) return; ["tienda", "social", "inspect", "trade", "arcade", "pase"].forEach((m) => import(`./${m}.js`).catch(() => {})); rpc("album").catch(() => {}); rpc("shop").catch(() => {}); ping(); };
 decorate();
 autoplay(() => !!me);
 document.addEventListener("touchstart", () => {}, { passive: true });   // sin esto iOS no aplica :active

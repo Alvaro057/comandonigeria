@@ -1,6 +1,7 @@
 import { photo } from "./api.js";
 import { FX, FOILS, startFx } from "./fx.js";
 import "./foil.js";
+import { picture, BACK_FX } from "./cuadros.js";
 
 export const $ = (s, el = document) => el.querySelector(s);
 export const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -76,7 +77,13 @@ export function cardHTML(c, { full = false } = {}) {
     : SIL}${foil ? `<i class="foil f-${foil}"></i>` : ""}${has && full ? '<i class="glare"></i>' : ""}</div><i class="fr"></i>${full ? plate(c) : ""}${has && c.tier >= 4 ? '<i class="sheen"></i>' : ""}</div>`;
 }
 export const label = (c, rarity) => `<p class="rar t${c.tier}">${esc(rarity)}</p>${c.market ? `<p class="fxn mn">Mercado Negro</p>` : c.effect ? `<p class="fxn">${FX[c.effect]}</p>` : ""}`;
-export const backHTML = (b = my.look.back) => `<div class="card back t4 ${b ? (b.p ? "bk-img" : `bk-${b.s}`) : ""}"><div class="ph">${b?.p ? `<img alt="" data-photo="${esc(b.p)}">` : crown()}</div><i class="fr"></i></div>`;
+// El dorso es un cuadro entero: el de la casa o el que lleve puesto. Los caros, además, se mueven
+export const backHTML = (b = my.look.back) => { const s = b?.s || "comando"; return `<div class="card back whole ${b?.p ? "bk-img" : ""}"><div class="ph">${b?.p ? `<img alt="" data-photo="${esc(b.p)}">` : `${crown()}<img alt="" data-paint="${esc(s)}">`}</div>${!b?.p && BACK_FX[s] ? `<i class="bkfx b-${BACK_FX[s]}"></i>` : ""}</div>`; };
+// Tapete de combate
+export const matHTML = (m) => `<div class="mat"><img alt="" ${m?.p ? `data-photo="${esc(m.p)}"` : `data-paint="mat-${esc(m?.s || "clasico")}"`}></div>`;
+export const titleHTML = (t, tag = "p") => (t ? `<${tag} class="ttl tc-${esc(t.c || "t1")}">${esc(t.s)}</${tag}>` : "");
+// Etiquetas de carta: amarilla hasta que la abres; roja, un día, si se acaba de publicar
+export const tags = (c) => (c.owned !== false && c.fresh ? `<em class="nw">Nuevo</em>` : c.recent ? `<em class="nw red">Nuevo</em>` : "");
 
 // Carga las fotos solo cuando están a punto de verse
 const io = new IntersectionObserver((es) => es.forEach((e) => {
@@ -112,11 +119,11 @@ function dyed(path, hue) {
   return dyes.get(key);
 }
 async function setPhoto(img) {
-  const u = await (img.dataset.hue ? dyed(img.dataset.photo, +img.dataset.hue) : photo(img.dataset.photo));
+  const u = await (img.dataset.paint ? picture(img.dataset.paint) : img.dataset.hue ? dyed(img.dataset.photo, +img.dataset.hue) : photo(img.dataset.photo));
   if (u) { img.onload = () => img.classList.add("on"); img.src = u; }
   else img.closest(".ava") ? img.remove() : img.closest(".card,.pack,.banner")?.classList.add("nophoto");
 }
-export const loadPhotos = (el) => $$("img[data-photo]:not([src]), canvas[data-fx]:not([width])", el).forEach((i) => io.observe(i));
+export const loadPhotos = (el) => $$("img[data-photo]:not([src]), img[data-paint]:not([src]), canvas[data-fx]:not([width])", el).forEach((i) => io.observe(i));
 
 // ── Lazos de Sangre ──
 // Dos anillos enlazados y una gota

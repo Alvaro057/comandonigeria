@@ -24,6 +24,7 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
     if (!cols.some((c) => c.id === view)) view = null;
     if (!cols.some((c) => c.id === last.col && !c.secret)) last.col = cols[0]?.id;
   };
+  let people = []; table(sb.from("profiles").select("id, display_name").order("display_name")).then((l) => (people = l || [])).catch(() => {});
   const again = async () => { [, me2] = await Promise.all([load(), refresh()]); paint(); };
   const rarOpts = (t) => me.rarities.filter((r) => r.tier < 8).map((r) => `<option value="${r.tier}" ${r.tier === t ? "selected" : ""}>${esc(r.name)}</option>`).join("");
   const colOpts = (id, all) => cols.filter((c) => all || !c.secret).map((c) => `<option value="${c.id}" ${c.id === id ? "selected" : ""}>${esc(c.name)}</option>`).join("");
@@ -320,10 +321,10 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
 
   function edit(c) {
     const s = sheet(`<div class="tilt">${cardHTML(c, { full: true })}</div>
-      <form><label>Nombre<input name="nm" maxlength="40" value="${esc(c.name)}" required></label><label>Rareza<select name="tier">${rarOpts(c.tier)}</select></label><label>Efecto especial<select name="fx">${fxOpts(c.effect)}</select></label><label>Colección<select name="col">${colOpts(c.collection_id)}</select></label><button class="btn big">Guardar cambios</button></form><button class="btn line" data-frame>Encuadrar foto</button>
+      <form><label>Nombre<input name="nm" maxlength="40" value="${esc(c.name)}" required></label><label>Rareza<select name="tier">${rarOpts(c.tier)}</select></label><label>Efecto especial<select name="fx">${fxOpts(c.effect)}</select></label><label>Colección<select name="col">${colOpts(c.collection_id)}</select></label><label>Foto de<select name="who">${people.map((p) => `<option value="${p.id}" ${p.id === c.author ? "selected" : ""}>${esc(p.display_name)}</option>`).join("")}${c.author && people.some((p) => p.id === c.author) ? "" : `<option value="" selected>Sin indicar</option>`}</select></label><button class="btn big">Guardar cambios</button></form><button class="btn line" data-frame>Encuadrar foto</button>
       <div class="row">${c.status === "published" ? `<button class="btn line" data-st="withdrawn">Retirar</button>` : `<button class="btn line" data-st="published">Publicar</button>`}<button class="btn danger" data-del>Eliminar</button></div>`, { cls: "detail" });
     const upd = (v) => table(sb.from("cards").update(v).eq("id", c.id));
-    $("form", s).onsubmit = (e) => { e.preventDefault(); const f = e.target; run($("form .btn", s), async () => { await upd({ name: f.nm.value.trim(), tier: +f.tier.value, effect: f.fx.value || null, collection_id: f.col.value }); s.close(); toast("Cambios guardados"); await again(); }); };
+    $("form", s).onsubmit = (e) => { e.preventDefault(); const f = e.target; run($("form .btn", s), async () => { await upd({ name: f.nm.value.trim(), tier: +f.tier.value, effect: f.fx.value || null, collection_id: f.col.value, author: f.who.value || null }); s.close(); toast("Cambios guardados"); await again(); }); };
     $("[data-frame]", s).onclick = async (e) => { const b = e.target; run(b, async () => { const m = await import("./crop.js"); s.close(); await m.frame(c, again); }); };
     $("[data-st]", s).onclick = (e) => run(e.target, async () => { const st = e.target.dataset.st; await upd({ status: st, withdrawn_by: null }); s.close(); toast(st === "published" ? "Publicada" : "Retirada de sobres y álbumes"); await again(); });
     $("[data-del]", s).onclick = async (e) => {

@@ -32,19 +32,30 @@ export function spin(host, { intro = 0, onFlip } = {}) {
   return { flip };
 }
 
+// Brillo, chispas y sonido al enseñar una carta: cuanto más rara, más espectáculo
+const SHOW = { 1: [0, 10, 0.5], 2: [1, 22, 0.6], 3: [1, 38, 0.8], 4: [2, 60, 1], 5: [3, 90, 1.2], 6: [4, 130, 1.5], 7: [5, 150, 1.6], 8: [4, 110, 1.3], 9: [5, 150, 1.5] };
+const AURA = { 1: ["#dfe4ea"], 2: ["#3ddc7f", "#c8ffe0"], 3: ["#4a9bff", "#cfe6ff"], 4: ["#b56bff", "#f0dcff", "#7a3cff"], 5: ["#ffcf57", "#fff3c0", "#ff9a3c"], 6: ["#ff3b3b", "#ffb0a0", "#ffcf57"], 7: ["#ff5fd0", "#35c8ff", "#4dffb0", "#ffe45c", "#8a5cff"], 8: ["#ff2f55", "#d9a441", "#fff3c0"], 9: ["#ffffff", "#cfdcff", "#ffe6f2", "#d6fff2"] };
+export function shine(s, host, c) {
+  const t = c.market ? Math.max(5, c.tier) : c.tier, [lv, n, force] = SHOW[t], cols = c.market ? ["#7dffd8", "#c04dff", "#35c8ff"] : AURA[t], still = calm();
+  host.insertAdjacentHTML("afterbegin", `<div class="aura a${lv}" style="--a:${cols[0]};--b:${cols[1] || cols[0]};--d:${cols[2] || cols[0]}" aria-hidden="true"><i></i><i></i></div>`);
+  sound.whoosh(); setTimeout(() => { if (!s.isConnected) return; sound.reveal(t === 8 ? 5 : t === 9 ? 7 : t); if (t >= 5) sound.boom(t >= 6 ? 0.7 : 0.3); if (c.market) sound.effect("negro"); else if (c.effect) sound.effect(c.effect); }, still ? 0 : 260);
+  if (still) return; const cv = document.createElement("canvas"); cv.className = "ifx"; cv.setAttribute("aria-hidden", "true"); s.append(cv); const fx = sparks(cv), at = () => { const b = host.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b]; };
+  setTimeout(() => { if (!s.isConnected) return; const [x, y] = at(); fx.burst(x, y, [...cols, "#fff"], n, force); if (lv > 0) fx.ring(x, y, cols[0], 4 + lv * 2); if (lv >= 3) { setTimeout(() => fx.ring(x, y, cols[1], 8), 140); fx.foil(x, y, lv * 8); navigator.vibrate?.(30 + lv * 12); } }, 380);
+  // Las altas siguen soltando chispas mientras la miras
+  if (lv >= 2) { const go = setInterval(() => { if (!s.isConnected || s.classList.contains("closing")) return clearInterval(go); if (document.hidden) return; const [, , b] = at(); fx.burst(b.left + Math.random() * b.width, b.top + Math.random() * b.height, cols, 2 + lv * 2, 0.35); }, 1500 - lv * 210); }
+}
+
 export function inspect(c, me, { spare = 0, done }) {
   const r = me.rarities.find((x) => x.tier === c.tier), high = c.tier >= 4, col = colNames.get(c.collection_id) || "";
-  const s = sheet(`<canvas class="ifx" aria-hidden="true"></canvas><div class="tilt spin3" tabindex="0" role="button" aria-label="${esc(c.name)}. Toca para darle la vuelta"><div class="flip3">${cardHTML(c, { full: true })}${backHTML()}</div></div><p class="hint spinhint">Arrastra para girarla o tócala para ver el reverso</p>
+  const s = sheet(`<div class="tilt spin3" tabindex="0" role="button" aria-label="${esc(c.name)}. Toca para darle la vuelta"><div class="flip3">${cardHTML(c, { full: true })}${backHTML()}</div></div><p class="hint spinhint">Arrastra para girarla o tócala para ver el reverso</p>
     ${label(c, r.name)}<h2>${esc(c.name)}</h2>
     <dl class="ficha">${c.no ? `<div><dt>Número</dt><dd>${c.no}</dd></div>` : ""}<div><dt>Colección</dt><dd>${esc(col)}</dd></div><div><dt>Tienes</dt><dd>${c.tier === 8 ? "Una, de por vida" : c.copies === 1 ? "Una" : fmt(c.copies)}</dd></div><div data-x="added"><dt>Añadida</dt><dd>…</dd></div><div data-x="author"><dt>Foto de</dt><dd>…</dd></div></dl>
     ${c.tier === 8 ? `<p class="with"></p>` : ""}<div class="row"><button class="btn line" data-dl>${icon("share")} Descargar</button>${c.copies > 1 && c.tier < 8 ? `<a class="btn line" href="#/intercambiar/nuevo">${icon("swap")} Cambiar</a>` : ""}</div>
     ${spare ? `<button class="btn line" data-r>${icon("dust")} Convertir ${c.copies === 2 ? "la repetida" : "las repetidas"} en ${fmt(spare)} de polvo</button>` : ""}`, { cls: `detail insp t${c.tier}` });
   const host = $(".spin3", s), still = calm();
   spin(host, { intro: still ? 0 : high ? -360 : -90, onFlip: () => sound.slide(0.2) });
-  // Cuanto más rara, más ruido al enseñarla
-  sound.reveal(c.tier === 8 ? 5 : Math.min(5, c.tier));
-  if (c.tier >= 5 && !still) { const cv = $(".ifx", s), fx = sparks(cv), color = c.market ? "#7dffd8" : FX_COLOR[c.effect] || getComputedStyle($(".card", s)).getPropertyValue("--c").trim() || "#ffcf4d"; wait(480).then(() => { if (!s.isConnected) return; const b = host.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2; fx.ring(x, y, color, 7); fx.burst(x, y, [color, "#fff"], c.tier >= 6 ? 90 : 55, 0.9); }); }
-  rpc("card_info", { p_card: c.id }).then((i) => { if (!s.isConnected) return; $('[data-x="added"] dd', s).textContent = day(i.added); const a = $('[data-x="author"]', s); i.author ? ($("dd", a).innerHTML = `<span class="who1">${ava(i.author)}${esc(i.author)}</span>`) : ($("dd", a).textContent = "El Comando"); loadPhotos(s); }).catch(() => { $('[data-x="added"]', s)?.remove(); $('[data-x="author"]', s)?.remove(); });
+  shine(s, host, c);
+  rpc("card_info", { p_card: c.id }).then((i) => { if (!s.isConnected) return; $('[data-x="added"] dd', s).textContent = day(i.added); const a = $('[data-x="author"]', s); i.author ? ($("dd", a).innerHTML = `<span class="who1">${ava(i.author)}${esc(i.author)}</span>`) : ($("dd", a).textContent = "Administrador"); loadPhotos(s); }).catch(() => { $('[data-x="added"]', s)?.remove(); $('[data-x="author"]', s)?.remove(); });
   if (c.tier === 8) rpc("bond_people", { p_card: c.id }).then((l) => { const p = $(".with", s); if (p) p.innerHTML = `<span>Estuvisteis</span>${l.map((x) => `<span class="who1">${ava(x.name)}${esc(x.name)}</span>`).join("")}`; loadPhotos(s); }).catch(() => {});
   $("[data-dl]", s).onclick = (e) => run(e.currentTarget, () => save(c, r.name, s));
   $("[data-r]", s)?.addEventListener("click", (e) => run(e.currentTarget, async () => { const g = await rpc("recycle", { p_card: c.id }); s.close(); toast(`+${fmt(g)} de polvo`); await done(); }));

@@ -1,8 +1,7 @@
 // Marcos y texturas de las cartas. Todo se dibuja aquí una vez y se guarda
 // como variable CSS: --frame-1…8 y --tx-*.
-import { SEASONS } from "./temporadas.js";
+import { hasFrame, cardFrame } from "./marcos.js";
 const root = document.documentElement.style;
-const CROWN = "M12 62L2 18l27 17L50 2l21 33 27-17-10 44c-25-7-51-7-76 0z";
 
 // claro, oscuro, medio, sombra, destello
 const METAL = {
@@ -22,28 +21,16 @@ function frame(t, style) {
   const metal = t === 9 ? ["#ffffff", "#dfe8ff", "#fff3f8", "#c4d2ee", "#ffffff", "#e6fff7", "#ffffff", "#f3e8ff", "#b9c8e6", "#ffffff", "#fff6e4", "#ffffff"] : t === 7 ? RAINBOW : [a, c, b, d, b, a, hot, c, b, d, c, a, b, c, hot, a, b, d, c];
   const grad = (id, x1, y1, x2, y2, s = metal) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${s.map((k, i) => `<stop offset="${(i / (s.length - 1)).toFixed(3)}" stop-color="${k}"/>`).join("")}</linearGradient>`;
   const box = (i, r, w, s, x = "") => `<rect x="${i}" y="${i}" width="${300 - i * 2}" height="${400 - i * 2}" rx="${r}" stroke="${s}" stroke-width="${w}" ${x}/>`;
-  // Esquina: chaflán con doble filo, abanico y remache
-  const corner = `<path d="M18.500 18.500H70L18.500 70Z" fill="#0a0810"/><path d="M18.500 18.500H70L18.500 70Z" fill="url(#in)"/><g fill="none" stroke="url(#h)" stroke-linecap="round">
-    <path d="M73 18L18 73" stroke-width="4"/><path d="M72 17.600L17.600 72" stroke="${hot}" stroke-opacity=".75" stroke-width=".8"/><path d="M63 19L19 63" stroke-width="1.200"/>
-    <path d="M23 50A27 27 0 0 1 50 23M23 41A18 18 0 0 1 41 23" stroke-width="1.700"/><path d="M27.500 27.500L42 42M25 34.500L33.500 46M34.500 25L46 33.500" stroke-width="1.200"/></g>
-    <path d="M27 21.500L32.500 27 27 32.500 21.500 27Z" fill="url(#g)" stroke="#0a0810" stroke-width=".8"/>`;
-  // Marcos alternativos: mismos colores, tamaño y márgenes de cada rareza, con otro dibujo
-  const line = (d, w = 1.4, k = "url(#h)") => `<path d="${d}" fill="none" stroke="${k}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
-  const ALT = {
-    fino: () => line("M20 44V28A8 8 0 0 1 28 20H44", 2.4) + `<path d="M20 20L29 24 24 29Z" fill="${hot}"/>`,
-    deco: () => `<path d="M18.500 18.500H66V26H52V34H42V42H34V52H26V66H18.500Z" fill="#0a0810" stroke="url(#h)" stroke-width="1.600"/>` + [[18, 30], [18, 40], [18, 50]].map(([o, n]) => line(`M${o + 2} ${o + 2}L${n * 0.95} ${o + 2}M${o + 2} ${o + 2}L${o + 2} ${n * 0.95}M${o + 2} ${o + 2}L${n * 0.8} ${n * 0.8}`, 1, n === 50 ? hot : "url(#g)")).join("") + `<circle cx="21" cy="21" r="4" fill="url(#g)" stroke="${hot}" stroke-width=".8"/>`,
-    gotico: () => `<path d="M18.500 18.500H78C60 21 54 28 52 38 46 36 38 38 38 46 36 52 24 58 18.500 78Z" fill="#0a0810"/>` + line("M78 18.500C60 21 54 28 52 38 46 36 38 38 38 46 36 52 24 58 18.500 78", 2.6) + line("M22 22C32 24 40 30 44 40M22 22C24 32 30 40 40 44M30 23C36 21 44 22 48 27M23 30C21 36 22 44 27 48", 1.3) + `<path d="M44 40L52 52 40 44Z" fill="${hot}"/><circle cx="26" cy="26" r="3" fill="url(#g)"/>`,
-    real: () => `<path d="M18.500 18.500H72C60 24 58 30 58 38 48 36 36 36 38 58 30 58 24 60 18.500 72Z" fill="#0a0810"/>` + line("M72 18.500C60 24 58 30 58 38 48 36 36 36 38 58 30 58 24 60 18.500 72", 2.2) + `<g transform="translate(20 21)rotate(-45 12 12)scale(.27)"><path d="${CROWN}" fill="url(#g)" stroke="${hot}" stroke-width="4" stroke-linejoin="round"/></g><circle cx="58" cy="38" r="2.600" fill="${hot}"/><circle cx="38" cy="58" r="2.600" fill="${hot}"/>`,
-    circuito: () => `<path d="M18.500 18.500H58L18.500 58Z" fill="#0a0810e0"/>` + line("M20 34H30L40 24H62M20 46H34L48 32H54M20 58V52M26 20V26L20 30M74 20H58", 1.5) + [[62, 24], [54, 32], [20, 60], [34, 46]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.600" fill="#0a0810" stroke="${hot}" stroke-width="1.300"/>`).join(""),
-  };
-  // Los del pase llevan en cada esquina el dibujo de su mes, en el metal de la rareza
-  const sea = SEASONS[style], drawn = sea ? `<path d="M18.500 18.500H88Q68 68 18.500 88Z" fill="#0a0810"/>${line("M88 18.500Q68 68 18.500 88", 3)}${line("M79 18.500Q61 61 18.500 79", 1, hot)}<g transform="translate(20 20)scale(1.500)"><path d="${sea.p}" fill="url(#g)" stroke="${hot}" stroke-width=".7" stroke-linejoin="round"/></g>` : ALT[style]?.() || corner;
-  const flip = (x, y) => `<g transform="translate(${x ? 300 : 0} ${y ? 400 : 0})scale(${x ? -1 : 1} ${y ? -1 : 1})">${drawn}</g>`;
-  const stud = (x, y, s) => `<g transform="translate(${x} ${y})"><path d="M0 ${-s * 1.700}L${s} 0 0 ${s * 1.700} ${-s} 0Z" fill="#0a0810" stroke="url(#g)" stroke-width="1.600"/><path d="M0 ${-s}L${s * 0.55} 0 0 ${s} ${-s * 0.55} 0Z" fill="${hot}"/></g>`;
-  // Remate superior: crece con la rareza
-  const wing = (n) => Array.from({ length: Math.min(4, n) }, (_, i) => `<path d="M${14 + i * 5} ${19 + i * 0.6}C${24 + i * 8} ${19 + i} ${34 + i * 9} ${23 - i * 1.500} ${46 + i * 10} 18.500" stroke-width="${1.900 - i * 0.35}"/>`).join("");
-  const top = t < 4 ? "" : `<g transform="translate(150 0)"><path d="M-${t > 4 ? 50 : 34} 16.500H${t > 4 ? 50 : 34}C${t > 4 ? 26 : 18} 18 16 ${t > 4 ? 33 : 28} 0 ${t > 4 ? 36 : 30}C-16 ${t > 4 ? 33 : 28} -${t > 4 ? 26 : 18} 18 -${t > 4 ? 50 : 34} 16.500Z" fill="#0a0810" stroke="url(#h)" stroke-width="2"/>
-    ${t > 4 ? `<g fill="none" stroke="url(#h)" stroke-linecap="round">${wing(t - 3)}<g transform="scale(-1 1)">${wing(t - 3)}</g></g><g transform="translate(-14 6.500)scale(.28)"><path d="${CROWN}" fill="url(#cr)" stroke="${hot}" stroke-width="3.500" stroke-linejoin="round"/></g>` : `<path d="M0 8L7 17 0 26 -7 17Z" fill="url(#cr)" stroke="${hot}" stroke-width="1.200"/><path d="M0 8L2.500 17 0 26M-7 17H7" stroke="${hot}" stroke-opacity=".6" stroke-width=".7" fill="none"/>`}</g>`;
+  // Esquina moderna: corte limpio en diagonal, con un filo de luz y dos muescas
+  const corner = `<path d="M18.500 18.500H${t > 4 ? 62 : 50}L18.500 ${t > 4 ? 62 : 50}Z" fill="#0a0810"/><path d="M${t > 4 ? 65 : 53} 17.500L17.500 ${t > 4 ? 65 : 53}" stroke="url(#h)" stroke-width="4" fill="none"/><path d="M${t > 4 ? 63 : 51} 17.500L17.500 ${t > 4 ? 63 : 51}" stroke="${hot}" stroke-opacity=".8" stroke-width=".9" fill="none"/>
+    <path d="M4 27L27 4H${t > 2 ? 47 : 39}L4 ${t > 2 ? 47 : 39}Z" fill="url(#g)"/><path d="M4 27L27 4" stroke="${hot}" stroke-width="1" fill="none"/>${t > 2 ? `<path d="M56 4H66L4 66V56Z" fill="${c}" opacity=".85"/>` : ""}${t > 4 ? `<path d="M75 4H80L4 80V75Z" fill="${hot}" opacity=".75"/>` : ""}`;
+  if (hasFrame(style)) return cardFrame(style, METAL[t], grad("g", 0, 0, 300, 400) + grad("h", 300, 0, 0, 400));
+  const flip = (x, y) => `<g transform="translate(${x ? 300 : 0} ${y ? 400 : 0})scale(${x ? -1 : 1} ${y ? -1 : 1})">${corner}</g>`;
+  // Laterales: barras finas de luz en vez de remaches
+  const bar = (x, y, h, w = 3.4) => `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${w / 2}" fill="${hot}"/><rect x="${x - w / 2 - 2}" y="${y - h / 2 - 2}" width="${w + 4}" height="${h + 4}" rx="${w / 2 + 2}" fill="none" stroke="url(#g)" stroke-width="1"/>`;
+  // Remate superior: placa angular que crece con la rareza
+  const W = t > 4 ? 46 : 28, top = t < 4 ? "" : `<g transform="translate(150 0)"><path d="M-${W + 12} 2H${W + 12}L${W - 4} ${t > 4 ? 27 : 23}H-${W - 4}Z" fill="#0a0810" stroke="url(#h)" stroke-width="2.400"/>
+    ${t > 4 ? `<g fill="${hot}">${Array.from({ length: Math.min(4, t - 3) }, (_, i) => `<path d="M${19 + i * 7} 9h4l-5 11h-4z" opacity="${1 - i * 0.2}"/><path d="M-${19 + i * 7} 9h-4l5 11h4z" opacity="${1 - i * 0.2}"/>`).join("")}</g><path d="M-13 21L-15 8-7 13 0 5 7 13 15 8 13 21Z" fill="url(#cr)" stroke="${hot}" stroke-width="1" stroke-linejoin="miter"/>` : `<path d="M-9 8H3L9 17H-3Z" fill="url(#cr)"/><path d="M-17 8h4l6 9h-4zM10 8h4l6 9h-4z" fill="${hot}" opacity=".7"/>`}</g>`;
   const glint = (x, y, rx, ry) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#k)"/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><defs>${grad("g", 0, 0, 300, 400)}${grad("h", 300, 0, 0, 400)}${grad("cr", 0, 0, 0, 34, [hot, a, c, b])}
     <linearGradient id="in" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${b}" stop-opacity=".75"/><stop offset=".5" stop-color="${d}" stop-opacity=".3"/></linearGradient>
@@ -52,7 +39,7 @@ function frame(t, style) {
     ${box(9, 19, 18, "#0a0810")}${box(3, 24, 6, "url(#g)")}${box(1, 26, 0.9, hot, 'stroke-opacity=".6"')}${box(5.400, 22, 0.8, d)}${box(6.600, 21, 0.7, hot, 'stroke-opacity=".45"')}
     ${box(11, 17, 1.700, "url(#h)")}${box(13.500, 15, 0.6, d)}${box(17.500, 11, 4, "url(#g)")}${box(16, 12, 0.7, hot, 'stroke-opacity=".7"')}${box(19.600, 9, 0.7, "#000", 'stroke-opacity=".8"')}</g>
     ${flip(0, 0)}${flip(1, 0)}${flip(0, 1)}${flip(1, 1)}
-    ${t >= 3 ? stud(11, 200, 5) + stud(289, 200, 5) : ""}${t >= 5 ? stud(11, 172, 3) + stud(11, 228, 3) + stud(289, 172, 3) + stud(289, 228, 3) : ""}${top}
+    ${t >= 3 ? bar(10.5, 200, 44) + bar(289.5, 200, 44) : ""}${t >= 5 ? [148, 252].map((y) => bar(10.5, y, 18) + bar(289.5, y, 18)).join("") + bar(150, 390, 3.4, 44) : ""}${top}
     ${glint(214, 3, 50, 4.500)}${glint(3, 268, 4.500, 62)}${glint(297, 122, 4.500, 54)}${glint(92, 397, 48, 4.500)}${t >= 5 ? glint(27, 27, 13, 13) + glint(273, 373, 13, 13) : ""}</svg>`;
 }
 

@@ -35,6 +35,7 @@ const GROUND = {
   bosque: (a, b, s) => `${range(8, (i) => `<g transform="translate(${10 + i * 82} ${150 + ((i * 47) % 50)})"><rect x="-6" y="60" width="12" height="200" fill="#2a130a"/><circle cy="40" r="46" fill="${s.pal[i % 3]}" opacity=".85"/><circle cx="26" cy="66" r="30" fill="${s.pal[(i + 1) % 3]}" opacity=".8"/></g>`)}<path d="M0 350Q300 310 600 350V400H0z" fill="${a}"/><path d="M0 380Q300 350 600 380V400H0z" fill="${b}"/>`,
   nieve: (a, b) => `<path d="M0 300Q170 240 340 300T600 270V400H0z" fill="${a}"/>${range(7, (i) => { const x = 40 + i * 88, y = 330 + ((i * 31) % 26), k = 0.8 + (i % 3) * 0.25; return `<g transform="translate(${x} ${y})scale(${k})"><rect x="-4" width="8" height="16" fill="#4a2a14"/><path d="M0-90L22-50H12L32-18H18L40 2H-40L-18-18H-32L-12-50H-22z" fill="#17603a"/><path d="M0-90L10-72-10-72zM-32-18h20l12 8 12-8h20l-6 6H-26z" fill="#fff"/></g>`; })}<path d="M0 362Q300 325 600 362V400H0z" fill="${b}"/>`,
 };
+export const land = (k) => { const s = SEASONS[k]; return GROUND[s.ground](s.land[0], s.land[1], s); };
 const cache = {};
 export function scene(key) {
   if (cache[key]) return cache[key]; const s = SEASONS[key], R = rnd(s.m * 977 + 3), night = key !== "julio" && key !== "mayo";
@@ -45,8 +46,7 @@ let done = false;
 // Los estilos de las doce, una sola vez
 export function seasonStyles() {
   if (done) return; done = true; const el = document.createElement("style");
-  el.textContent = Object.entries(SEASONS).map(([k, s]) => { const [a, b, c, d] = s.pal; return `.fr-${k}{background:linear-gradient(140deg,${s.sky[1]},${s.sky[0]}) padding-box,conic-gradient(${a} 0 12%,${b} 16%,${a} 22% 34%,${c} 38% 46%,${d} 50%,${a} 56% 68%,${b} 72%,${c} 78% 88%,${a}) border-box;box-shadow:0 0 11px ${a}99}
-.bk-${k} .ph{background:radial-gradient(circle at 50% 50%,${s.sky[1]}f2 0 27%,${s.sky[0]}66 44%,transparent 70%),${tile(s)} 50%/46% auto,linear-gradient(160deg,${s.sky.join(",")})!important}.bk-${k} .crown{stroke:${b}!important;filter:drop-shadow(0 0 5px ${a})}
+  el.textContent = Object.entries(SEASONS).map(([k, s]) => { const [a, b, c, d] = s.pal; return `.fr-${k}{background:linear-gradient(140deg,${s.sky[1]},${s.sky[0]}) padding-box,${s.sky[0]} border-box}
 .bn-${k}{background:linear-gradient(#0003,#0006),${scene(k)} center/cover!important}
 .px-${k} i{width:22px;height:22px;scale:var(--s);background:${icon(s)} center/contain no-repeat;${s.fall > 0 ? "bottom:auto;top:-28px;animation-name:pfdown" : ""}}`; }).join("\n");
   document.head.append(el);
