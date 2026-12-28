@@ -518,7 +518,8 @@ export function play(canvas, key, { onScore, onOver }) {
   const game = info.make(k);
   const at = (e) => { const r = canvas.getBoundingClientRect(), s = Math.min(r.width / W, r.height / H); return [(e.clientX - r.left - (r.width - W * s) / 2) / s, (e.clientY - r.top - (r.height - H * s) / 2) / s]; };
   const down = (e) => { e.preventDefault(); if (!over) { sound.ctx(); game.tap?.(...at(e)); } }, up = () => game.release?.(), move = (e) => { if (!over && (e.buttons || e.pointerType === "touch")) game.move?.(...at(e)); };
-  const key_ = (e) => { if (game.arrows && !over) game.arrows(e.code, e.type === "keydown"); if (e.type === "keydown" && !over && /^Arrow(Left|Right)$/.test(e.code)) game.key?.(e.code === "ArrowLeft" ? -1 : 1); if (e.code !== "Space" || over) return; e.preventDefault(); if (e.repeat) return; e.type === "keydown" ? game.tap?.(W / 2, H / 2) : up(); };
+  const WASD = { KeyA: "ArrowLeft", KeyD: "ArrowRight", KeyW: "ArrowUp", KeyS: "ArrowDown" };
+  const key_ = (ev) => { const e = { code: WASD[ev.code] || ev.code, type: ev.type, repeat: ev.repeat, preventDefault: () => ev.preventDefault() }; if (/^Arrow/.test(e.code)) e.preventDefault(); if (game.arrows && !over) game.arrows(e.code, e.type === "keydown"); if (e.type === "keydown" && !over && /^Arrow(Left|Right)$/.test(e.code)) game.key?.(e.code === "ArrowLeft" ? -1 : 1); if (e.code !== "Space" || over) return; e.preventDefault(); if (e.repeat) return; e.type === "keydown" ? game.tap?.(W / 2, H / 2) : up(); };
   canvas.addEventListener("pointerdown", down); addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up); addEventListener("keydown", key_); addEventListener("keyup", key_);
 
   function step() {

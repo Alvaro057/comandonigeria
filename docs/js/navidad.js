@@ -43,7 +43,7 @@ export function garland() {
   if (!T) return ""; let wire = "M0 3", out = ""; const span = 86, n = 7;
   for (let i = 0; i < n; i++) { const x = i * span, dip = 26; wire += `Q${x + span / 2} ${3 + dip * 1.600} ${x + span} 3`;
     for (let k = 0; k < 4; k++) { const t = (k + 0.5) / 4, bx = x + span * t, by = 3 + 2 * t * (1 - t) * dip * 1.600, a = (0.5 - t) * -34; out += `<g transform="translate(${bx.toFixed(1)} ${by.toFixed(1)})rotate(${a.toFixed(0)})" style="--c:${T.colors[(i * 4 + k) % T.colors.length]};--d:${((i * 4 + k) % 5) * -0.55}s">${HANG[T.hang]}</g>`; } }
-  return `<div class="garland" aria-hidden="true"><svg viewBox="0 0 602 48" width="602" height="48"><path d="${wire}" fill="none" stroke="${T.wire}" stroke-width="1.800"/>${out}</svg></div>`;
+  return `<div class="garland" aria-hidden="true"><svg viewBox="0 0 602 48" width="602" height="48"><path d="${wire}" fill="none" stroke="${T.wire}" stroke-width="1.800"/>${out}</svg></div>`.replace(/<svg.*<\/svg>/s, (one) => (matchMedia("(min-width: 1000px)").matches ? one.repeat(5) : one));
 }
 export const hat = (cls) => `<svg class="hat ${cls}" viewBox="0 0 60 46" aria-hidden="true"><path d="M8 36C10 16 24 4 38 6C50 8 55 18 54 27C48 21 44 20 41 21C44 27 45 31 45 36Z" fill="#d8223f"/><path d="M24 12C31 6 42 7 48 14C42 11 33 12 28 18Z" fill="#ff6b7e" opacity=".6"/><rect x="3" y="32" width="47" height="11" rx="5.500" fill="#fff"/><circle cx="54" cy="29" r="5.500" fill="#fff"/><path d="M6 39c8 3 30 3 41 0" stroke="#c9d3e2" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
 

@@ -11,6 +11,7 @@ import { wearFrames } from "./foil.js";
 import { seasonStyles, SEASONS } from "./temporadas.js";
 seasonStyles();
 import { tilt, needsMotionPermission, askMotion } from "./tilt.js";
+import "./pc.js";
 import { canPush, pushOn, enablePush, disablePush, isApp, isIOS } from "./push.js";
 
 const app = $("#app"), nav = $("#nav");
@@ -210,12 +211,12 @@ function packScreen(from = 0) {
       <div class="shelf">${peeks()}<div class="packhost"><div class="pack ${n ? "" : "spent"}"><div class="glow"></div><div class="lay">${boxArt(k.relic, k.cover)}</div><i class="shine"></i></div></div></div>
       <p class="tip">${n ? "Toca para abrir" : "Consíguelo con coronas"}</p>
       <button class="btn big" data-open ${n ? "" : "disabled"}>${icon("relic")} ${n ? `Abrir sobre (${k.left})` : "Sin sobres"}</button>
-      <div class="row"><button class="btn line" data-buy>${icon("crown2", "coin")} Comprar (${fmt(k.price)})</button><a class="btn line" href="#/reliquias">${icon("relic")} Mis reliquias</a></div>
+      <div class="row">${k.relic === "mix" && me.relic.open < 2 ? "" : `<button class="btn line" data-buy>${icon("crown2", "coin")} Comprar (${fmt(k.price)})</button>`}<a class="btn line" href="#/reliquias">${icon("relic")} Mis reliquias</a></div>
       <p class="hint mid">Con los fragmentos se forjan las cartas Magistrales.</p>`;
     tint(app, k); hopOn(); loadPhotos($(".shelf")); slideIn();
     const rel = import("./reliquias.js"), open = () => rel.then((m) => m.openPack(k.relic, me, { refresh, route }, $("[data-open]")));
     $("[data-open]").onclick = open; if (n) $(".packhost .pack").onclick = open;
-    $("[data-buy]").onclick = (e) => { const b = e.currentTarget; rel.then((m) => m.buyRelic(me, k.relic, b, async () => { await refresh(); route(); })); };
+    if ($("[data-buy]")) $("[data-buy]").onclick = (e) => { const b = e.currentTarget; rel.then((m) => m.buyRelic(me, k.relic, b, async () => { await refresh(); route(); })); };
     return;
   }
   app.innerHTML = `${head("Abrir sobre")}

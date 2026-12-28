@@ -6,9 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-s";
+export const EDITION = "1.1-t";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-t", "todos", "La app se adapta al ordenador: menú a la izquierda, más contenido en pantalla, y teclado para abrir sobres, girar cartas, pasar el álbum y jugar"],
   ["1.1-s", "todos", "Pisa Alpargatas se juega también en el ordenador con el teclado: D, F, J y K, las flechas o del 1 al 4. Puedes asignar las teclas que quieras"],
   ["1.1-r", "todos", "Pisa Alpargatas renovado: pista en perspectiva sobre negro y efectos de neón en cada pisada"],
   ["1.1-r", "admin", "Ya puedes poner canciones gratis para todos en Panel, Canciones. Los sobres de reliquia están a la izquierda del general"],

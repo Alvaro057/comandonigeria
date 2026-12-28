@@ -133,7 +133,7 @@ export function asedio(k, kit) {
       const sec = Math.floor(t / 60); g.textAlign = "right"; g.fillStyle = "#fff"; g.font = "500 17px Outfit, sans-serif"; if (mode !== "ready") g.fillText(`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`, W - 14, 604);
       g.fillStyle = "#ffffff1c"; rr(g, 14, 618, W - 28, 8, 4); g.fill(); g.fillStyle = "#8fdcff"; if (xp) { rr(g, 14, 618, Math.max(8, (W - 28) * clamp(xp / need, 0, 1)), 8, 4); g.fill(); } g.font = "400 13px Outfit, sans-serif"; g.fillStyle = "#cdbfe6"; g.textAlign = "center"; g.fillText(`Nivel ${level}`, CX, 604);
       if (banner && mode === "play") { g.globalAlpha = Math.min(1, banner.l / 30); g.font = "34px Marcellus, serif"; g.fillStyle = "#ffb3c0"; g.shadowColor = "#000"; g.shadowBlur = 12; g.fillText(banner.txt, CX, 200); g.shadowBlur = 0; g.globalAlpha = 1; }
-      if (mode === "ready") { k.hint(g, "Arrastra el dedo para moverte", 440); }
+      if (mode === "ready") { k.hint(g, matchMedia("(hover: hover) and (pointer: fine)").matches ? "Flechas o WASD para moverte" : "Arrastra el dedo para moverte", 440); }
       if (mode === "pick") {
         const q = Math.min(1, pickAt / 14); g.fillStyle = `rgba(6,3,12,${0.78 * q})`; g.fillRect(-900, -900, 2200, 2600); g.textAlign = "center"; g.fillStyle = "#ffe08a"; g.font = "32px Marcellus, serif"; g.globalAlpha = q; g.fillText(`Nivel ${level}`, CX, 160); g.font = "400 16px Outfit, sans-serif"; g.fillStyle = "#cdbfe6"; g.fillText("Elige una mejora", CX, 188);
         opts.forEach((o, i) => {

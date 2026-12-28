@@ -720,3 +720,27 @@ label[hidden] { display: none; }
 .keys4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 6px 0; } .keys4 button { height: 72px; border-radius: 16px; border: 2px solid var(--kc); background: #000; color: #fff; font: 600 24px Outfit; box-shadow: 0 0 12px color-mix(in srgb, var(--kc) 45%, transparent); } .keys4 button:nth-child(1) { --kc: #a94bff; } .keys4 button:nth-child(2) { --kc: #ffc21f; } .keys4 button:nth-child(3) { --kc: #ff2f7d; } .keys4 button:nth-child(4) { --kc: #1fffa0; } .keys4 .on { background: var(--kc); color: #000; box-shadow: 0 0 26px var(--kc); }
 .play.pisa { box-shadow: 0 0 0 200vmax #000; }
 .ptools { display: flex; flex-wrap: wrap; gap: 10px; }
+.pgo.pisa { max-width: none; margin: 0; }
+/* ── Ordenador: menú a la izquierda, contenido ancho y ventanas centradas ── */
+@media (min-width: 1000px) {
+  body:has(> #nav:not([hidden])) { padding-left: 216px; }
+  #nav { inset: 0 auto 0 0; width: 216px; max-width: none; margin: 0; grid-template-columns: 1fr; align-content: start; gap: 6px; padding: 30px 14px; border: 0; border-right: 1px solid var(--edge); border-radius: 0; background: linear-gradient(#17101f, #101012 60%); }
+  :root body #nav::before { order: -2; position: static; width: auto; height: auto; background: none; -webkit-mask: none; mask: none; content: "COMANDO\A NIGERIA"; white-space: pre; font: 400 24px/1.15 Marcellus, serif; letter-spacing: .5px; padding: 0 12px 20px; color: #f0d9ff; }
+  #nav a { display: flex; align-items: center; gap: 14px; min-height: 50px; padding: 0 14px; border-radius: 14px; font-size: 17px; transition: background-color .15s; } #nav a:hover { background: #ffffff0f; } #nav [aria-current] { background: #3b1c6699; color: #f0d9ff; } #nav a:active { transform: none; }
+  #nav .mid { order: -1; justify-self: stretch; width: auto; height: 58px; margin: 0 0 10px; padding: 0 16px; place-content: normal; border-radius: 18px; } #nav .mid::after { content: "Sobres"; font-size: 18px; font-weight: 500; } #nav .mid:hover { background: radial-gradient(circle at 30% 35%, #8d3ed6, #43206f); } #nav .mid::after { order: 1; } #nav .mid em { order: 2; } #nav .mid em, #nav .dot, #nav .dot.red { position: static; translate: none; margin-left: auto; }
+  #app { max-width: 760px; padding: 28px 28px 60px; } .fiesta #app:not(.auth) { padding-top: 62px; } #app.auth { max-width: 400px; }
+  #app:has(.grid.mine, .wares, .bhost, .member, .songs, .rlist, .grid.four, .cards2) { max-width: 1120px; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 22px 18px; } .grid.four { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+  .wares, .wares.three { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 14px; } .packs2 { grid-template-columns: repeat(4, 1fr); }
+  #t-cajas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; } #t-cajas > h2 { grid-column: 1/-1; } #t-cajas .crate { margin: 0; align-content: center; }
+  #app:has(> .member) { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; } #app:has(> .member) > :not(.member) { grid-column: 1/-1; } #app:has(> .member) > * { margin-top: 0; }
+  .sum .five { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; width: min(100%, 940px); } .sum .five figure { width: 160px; }
+  .play.arena { box-shadow: 0 0 0 200vmax #050507; }
+  .shelf { overflow: visible; margin: 0; } .peek { width: 176px; } .peek.l { left: 0; } .peek.r { right: 0; }
+  .songs, .rlist { grid-template-columns: 1fr 1fr; gap: 16px; } .filters { grid-template-columns: repeat(4, 1fr) !important; }
+  .sheet { align-items: center; padding: 24px; } .panel { max-width: 560px; max-height: calc(100dvh - 48px); border-radius: 26px; border-bottom: 1px solid #3a3a40; padding: 28px 30px; animation-name: pop; } .panel::before { display: none; } @keyframes pop { from { transform: translateY(26px) scale(.97); opacity: 0; } }
+  .garland { display: flex; } .garland svg { position: static; margin: 0; flex: none; } body:has(> #nav:not([hidden])) > .garland { left: 216px; }
+  .strip, .schips, .chips { scrollbar-width: thin; scrollbar-color: #55555f transparent; }
+}
+@media (hover: hover) and (pointer: fine) { :is(.btn, .cell, .ware, .colcard, .gamecard, .pgo, .song, .rcard, .fightcard, .packs2 button, .chips button, .schips button):not(:disabled):hover { filter: brightness(1.13); } button, a, summary, select, label:has(input[type=checkbox], input[type=file]) { cursor: pointer; } button:disabled { cursor: default; } }
+@media (min-width: 1000px) { .dealbar { bottom: 20px; } #fresh { bottom: 24px; } }
