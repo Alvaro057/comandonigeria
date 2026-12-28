@@ -1,6 +1,6 @@
 // Intercambios: proponer, aceptar y ver respuestas.
 import { rpc } from "./api.js";
-import { $, $$, esc, icon, crown, ava, colNames, cardHTML, loadPhotos, toast, run, ask } from "./ui.js";
+import { $, $$, esc, icon, crown, ava, colNames, cardHTML, loadPhotos, pour, toast, run, ask } from "./ui.js";
 import { reveal } from "./pack.js";
 import { fragHTML } from "./reliquias.js";
 
@@ -71,20 +71,18 @@ async function compose(app, me, { head }) {
     const side = (el, S) => {
       const cards = S.list.filter((c) => ok(S, c)).sort((x, y) => S.set.has(y.id) - S.set.has(x.id) || y.tier - x.tier || (x.no || "").localeCompare(y.no || "")), cols = [...new Set(S.list.map((c) => c.collection_id))], tiers = [...new Set(S.list.map((c) => c.tier))].sort();
       el.innerHTML = `<h2>${S.title}</h2><div class="filters"><button data-t="need" aria-pressed="${S.need}">${S.lack}</button><button data-t="dup" aria-pressed="${S.dup}">Repetidas</button><label><span class="vh">Colección</span><select data-f="col"><option value="">Todas las colecciones</option>${cols.map((id) => `<option value="${id}" ${id === S.col ? "selected" : ""}>${esc(colNames.get(id) || "")}</option>`).join("")}</select></label><label><span class="vh">Rareza</span><select data-f="tier"><option value="">Todas las rarezas</option>${tiers.map((t) => `<option value="${t}" ${String(t) === S.tier ? "selected" : ""}>${esc(me.rarities.find((r) => r.tier === t)?.name || "")}</option>`).join("")}</select></label></div>
-        ${cards.length ? `<div class="grid ${S.all || cards.length <= 24 ? "" : "cut"}">${cards.slice(0, S.all ? 9999 : 24).map((c) => `<button class="cell" data-id="${c.id}" aria-pressed="${S.set.has(c.id)}">${c.frag ? fragHTML(c.frag) : cardHTML(c)}${c.n > 1 ? `<em class="x2">×${c.n}</em>` : ""}${c.lacks ? `<em class="need">${S.tag}</em>` : ""}<span>${esc(c.name)}</span><small>${esc(pos(c))}</small></button>`).join("")}</div>${!S.all && cards.length > 24 ? `<button class="btn line" data-all>Ver las ${cards.length}</button>` : ""}` : `<p class="hint">Sin resultados.</p>`}`;
+        ${cards.length ? `<div class="grid ${S.all || cards.length <= 24 ? "" : "cut"}"></div>${!S.all && cards.length > 24 ? `<button class="btn line" data-all>Ver las ${cards.length}</button>` : ""}` : `<p class="hint">Sin resultados.</p>`}`;
       const again = () => side(el, S);
       $$("[data-t]", el).forEach((x) => (x.onclick = () => { S[x.dataset.t] = !S[x.dataset.t]; S.all = false; again(); }));
       $$("[data-f]", el).forEach((x) => (x.onchange = () => { S[x.dataset.f] = x.value; S.all = false; again(); }));
       $("[data-all]", el)?.addEventListener("click", () => { S.all = true; again(); });
-      $$("[data-id]", el).forEach((x) => (x.onclick = () => {
-        const id = x.dataset.id;
+      if (cards.length) pour($(".grid", el), S.all ? cards : cards.slice(0, 24), (c) => `<button class="cell" data-id="${c.id}" aria-pressed="${S.set.has(c.id)}">${c.frag ? fragHTML(c.frag) : cardHTML(c)}${c.n > 1 ? `<em class="x2">×${c.n}</em>` : ""}${c.lacks ? `<em class="need">${S.tag}</em>` : ""}<span>${esc(c.name)}</span><small>${esc(pos(c))}</small></button>`, (id, x) => {
         if (S.set.has(id)) S.set.delete(id);
         else if (S.other.has(id)) return toast("Esa carta ya está en el otro lado del cambio", true);
         else if (S.set.size >= 3) return toast("Máximo 3 cartas por lado", true);
         else S.set.add(id);
         x.setAttribute("aria-pressed", S.set.has(id)); bar();
-      }));
-      loadPhotos(el);
+      });
     };
     const draw = () => { side($("#w"), L); side($("#g"), R); bar(); };
     const bar = () => {
@@ -95,7 +93,7 @@ async function compose(app, me, { head }) {
     // Una que me falta por una repetida mía que le falta, de la misma rareza si se puede
     let tries = 0;
     $("[data-auto]")?.addEventListener("click", () => {
-      const w = L.list.filter((c) => c.lacks), g = R.list.filter((c) => c.lacks && c.n > 1).concat(R.list.filter((c) => c.lacks && c.n === 1)), duo = [];
+      const some = (l) => (l.length > 150 ? [...l].sort(() => Math.random() - 0.5).slice(0, 150) : l), w = some(L.list.filter((c) => c.lacks)), two = some(R.list.filter((c) => c.lacks && c.n > 1)), g = two.length > 20 ? two : two.concat(some(R.list.filter((c) => c.lacks && c.n === 1))), duo = [];
       for (const x of w) for (const y of g) duo.push([x, y, Math.abs(x.tier - y.tier) * 10 + (y.n === 1 ? 25 : 0) + (x.n === 1 ? 4 : 0) - x.tier]);
       duo.sort((p, q) => p[2] - q[2]); const best = duo.filter((d) => d[2] <= duo[0][2] + 12), [x, y] = best[tries++ % best.length];
       want.clear(); give.clear(); want.add(x.id); give.add(y.id); draw(); toast(`${x.name} por ${y.name}`);

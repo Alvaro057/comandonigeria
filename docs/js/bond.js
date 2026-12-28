@@ -1,5 +1,5 @@
 // Lazos de Sangre: repartir la carta de una quedada, subir su marco y destaparla.
-import { sb, table, rpc, upload, removeFiles, photo, shrink } from "./api.js";
+import { sb, table, rpc, upload, removeFiles, photo, shrink, Q } from "./api.js";
 import { $, $$, esc, icon, ava, bondMark, loadPhotos, toast, run, sheet, ask, calm, wait, sound, useFrame } from "./ui.js";
 import { reveal } from "./pack.js";
 
@@ -63,7 +63,7 @@ export async function meet({ bond, again, file, card }) {
       if (!id) {
         const u = crypto.randomUUID(), photo_path = `cartas/${u}.jpg`, thumb_path = `cartas/${u}_m.jpg`, big = canvas(W, H), small = canvas(360, 480);
         go.textContent = "Subiendo la foto"; draw(q, big); draw(q, small);
-        await Promise.all([upload(photo_path, await shrink(big, 0.84)), upload(thumb_path, await shrink(small, 0.8))]);
+        await Promise.all([upload(photo_path, await shrink(big, Q.big)), upload(thumb_path, await shrink(small, Q.mini))]);
         try { id = (await table(sb.from("cards").insert({ collection_id: bond.id, tier: 8, name, photo_path, thumb_path, status: "published" }).select("id").single())).id; }
         catch (err) { await removeFiles([photo_path, thumb_path]).catch(() => {}); throw err; }
       } else if (card && name !== card.name) await table(sb.from("cards").update({ name }).eq("id", id));

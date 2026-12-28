@@ -74,12 +74,33 @@ const ok = ({ data, error }) => { if (error) throw new AppError(error.message); 
 
 // Lo que ya se ha pedido se enseña al momento y se vuelve a pedir por detrás; si ha cambiado, la pantalla se repinta.
 // Cualquier acción que cambie algo vacía la memoria, para no enseñar nunca datos viejos.
-const READ = new Set(["album", "shop", "wardrobe", "pass_view", "songs_home", "group_members", "get_feed", "achievements", "relics", "my_trades", "trade_people", "get_news", "wishes", "games_state"]), QUIET = /^(my_state|avatars|looks|see_|duel_ping|duel_state|card_info|bond_people|admin_|game_|trade_view)/, kept = new Map();
+const READ = new Set(["shop", "wardrobe", "pass_view", "songs_home", "group_members", "get_feed", "achievements", "relics", "my_trades", "trade_people", "get_news", "wishes", "games_state"]), QUIET = /^(my_state|avatars|looks|see_|duel_ping|duel_state|card_info|bond_people|admin_|game_|trade_view)/, kept = new Map();
 export const fresh = { on: null };
-export const forget = () => kept.clear();
+export const forget = () => { kept.clear(); asked = null; };
 async function ask(fn, args) { return ok(await sb.rpc(fn, args)); }
+// El álbum se guarda en el dispositivo y solo se baja lo que ha cambiado: el catálogo (igual para todos) o lo tuyo
+const SHELF = "./_guardado/album"; let shelf = null, asked = null;
+const onShelf = async () => { if (shelf) return shelf; try { const r = await (await caches.open(BOX)).match(SHELF); shelf = r ? await r.json() : null; } catch {} return (shelf ||= { ct: null, mt: null }); };
+const lay = (s) => {
+  const now = Date.now() / 1000, fr = new Set(s.f), have = new Set(s.m.map((c) => c.id)), rec = (p) => !!p && now - p < 86400;
+  const mine = s.m.map((c) => ({ id: c.id, number: c.n, no: c.no, at: c.at, fresh: fr.has(c.id), recent: rec(c.p), collection_id: c.k, tier: c.t, effect: c.m ? "negro" : c.e, market: !!c.m, name: c.name, edition: c.ed, owned: true, copies: c.q, times: c.x, photo_path: c.ph, thumb_path: c.th }));
+  const rest = s.c.filter((c) => !have.has(c[0])).map(([id, k, tier, no, number, e, m, p]) => ({ id, number, no, at: null, fresh: false, recent: rec(p), collection_id: s.k[k], tier, effect: m ? "negro" : e, market: !!m, name: null, edition: null, owned: false, copies: 0, times: 0, photo_path: null, thumb_path: null }));
+  return [...mine, ...rest].sort((a, b) => a.number - b.number || a.market - b.market);
+};
+async function album() {
+  const mineEra = era, s = await onShelf(), d = ok(await sb.rpc("album_sync", { p_cat: s.ct, p_mine: s.mt })), n = { ct: d.ct, mt: d.mt, f: d.f, k: d.k || s.k, c: d.c || s.c, m: d.m || s.m };
+  if (mineEra !== era) return lay(n);   // se ha cerrado la sesión mientras tanto: no se guarda
+  shelf = n; if (d.c || d.m) try { await (await caches.open(BOX)).put(SHELF, new Response(JSON.stringify({ ...n, f: [] }), { headers: { "x-dia": String(Date.now()) } })); } catch {}
+  return lay(n);
+}
+// Lo ya bajado se enseña al momento y se mira por detrás si hay algo nuevo
+async function albumNow() {
+  if (!asked) { const d = await album(); asked = shelf && shelf.mt + shelf.f.length; return d; }
+  const was = asked, out = lay(shelf); album().then(() => { const is = shelf.mt + shelf.f.length; if (asked === was && is !== was) { asked = is; fresh.on?.("album"); } }).catch(() => {}); return out;
+}
 export async function rpc(fn, args) {
-  if (!READ.has(fn)) { try { return await ask(fn, args); } finally { if (!QUIET.test(fn)) forget(); else if (/^see_(card|all_cards)$/.test(fn)) kept.forEach((_, k) => k.startsWith("album") && kept.delete(k)); } }
+  if (fn === "album") return albumNow();
+  if (!READ.has(fn)) { try { return await ask(fn, args); } finally { if (!QUIET.test(fn)) forget(); else if (/^see_(card|all_cards)$/.test(fn)) asked = null; } }
   const k = fn + JSON.stringify(args || 0), old = kept.get(k);
   if (!old) { const d = await ask(fn, args); kept.set(k, JSON.stringify(d)); return d; }
   ask(fn, args).then((d) => { const t = JSON.stringify(d); if (kept.get(k) === old && t !== old) { kept.set(k, t); fresh.on?.(fn); } }).catch(() => {});
@@ -122,8 +143,8 @@ export const resetPassword = (user) => access({ action: "reset_password", user }
 export const removeMember = (user) => access({ action: "remove_member", user });
 
 // Las fotos se bajan con tu sesión: no hay enlaces que se puedan copiar y mandar fuera del grupo.
-// Se guardan en este dispositivo para no bajarlas cada vez, y se borran al cerrar sesión o al mes.
-const BOX = "comando-fotos", MONTH = 30 * 864e5, MOST = 1500;
+// Se guardan en este dispositivo para no bajarlas cada vez, y se borran al cerrar sesión o a los seis meses.
+const BOX = "comando-fotos", MONTH = 180 * 864e5, MOST = 6000;
 let puts = 0, era = 0;
 export async function pull(bucket, path) {
   const key = `./_guardado/${bucket}/${encodeURIComponent(path.split("#")[0])}`, mine = era; let box = null;
@@ -132,7 +153,7 @@ export async function pull(bucket, path) {
   if (box && mine === era) box.put(key, new Response(data, { headers: { "content-type": data.type || "application/octet-stream", "x-dia": String(Date.now()) } })).then(async () => { if (++puts % 60 === 1) { const k = await box.keys(); await Promise.all(k.slice(0, Math.max(0, k.length - MOST)).map((q) => box.delete(q))); } }).catch(() => {});
   return data;
 }
-const wipe = async () => { era++; try { await caches.delete(BOX); } catch {} };
+const wipe = async () => { era++; shelf = asked = null; try { await caches.delete(BOX); } catch {} };
 const photos = new Map();
 export function photo(path) {
   if (!path) return Promise.resolve(null);
@@ -144,6 +165,11 @@ export async function shrink(canvas, q = 0.8) {
   const to = (t, k) => new Promise((ok) => canvas.toBlob(ok, t, k)); let b = await to("image/webp", q);
   if (b?.type !== "image/webp") b = await to("image/jpeg", Math.min(0.9, q + 0.06)); if (!b) throw new Error("blob"); return b;
 }
+// Para que quepan miles de fotos: carta grande, miniatura y original, cada una con lo justo
+export const Q = { big: 0.74, mini: 0.7, src: 0.72, most: 1600 };
+export function slim(c, most = Q.most) { const k = most / Math.max(c.width, c.height); if (k >= 1) return c; const o = document.createElement("canvas"); o.width = Math.round(c.width * k); o.height = Math.round(c.height * k); const g = o.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(c, 0, 0, o.width, o.height); return o; }
+// Las listas largas de cartas van por partes: en una sola petición no caben
+export async function byParts(ids, fn, n = 150) { for (let i = 0; i < ids.length; i += n) await fn(ids.slice(i, i + n)); }
 export const upload = async (path, blob) =>
   ok(await sb.storage.from("fotos").upload(path, blob, { contentType: blob.type, cacheControl: "300" }));
 export const removeFiles = async (paths) => ok(await sb.storage.from("fotos").remove(paths.filter(Boolean)));

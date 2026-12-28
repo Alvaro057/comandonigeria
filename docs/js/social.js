@@ -2,7 +2,7 @@
 import { rpc, sb, table, upload, shrink, removeFiles, sendPics } from "./api.js";
 import { FX } from "./fx.js";
 import { GAMES } from "./games.js";
-import { $, $$, esc, titleHTML, fmt, icon, crown, cardHTML, colNames, colHue, ava, looks, label, packArt, loadPhotos, toast, run, sheet, ask, gift, picsHTML, wirePics } from "./ui.js";
+import { $, $$, esc, titleHTML, fmt, icon, crown, cardHTML, colNames, colHue, ava, looks, label, packArt, loadPhotos, pour, toast, run, sheet, ask, gift, picsHTML, wirePics } from "./ui.js";
 import { tilt } from "./tilt.js";
 import { lines } from "./story.js";
 import { editor, frameOf, framed, thumb as mini, thumbs } from "./crop.js";
@@ -91,12 +91,12 @@ export async function group(app, me, { head, refresh, route }) {
   $("[data-pick]")?.addEventListener("click", (e) => run(e.target, async () => {
     const mine = (await rpc("album")).filter((c) => c.owned && c.tier !== 8).sort((a, b) => b.tier - a.tier || a.number - b.number), pick = me.showcase.filter((id) => mine.some((c) => c.id === id));
     if (!mine.length) return toast("Abre tu primer sobre para usar la vitrina", true);
-    const s = sheet(`<h2>Tu vitrina</h2><p class="hint">Elige hasta 3 cartas. Serán visibles para todo el grupo.</p><div class="grid four">${mine.map((c) => `<button class="cell" data-id="${c.id}" aria-pressed="${pick.includes(c.id)}">${cardHTML(c)}<span>${esc(c.name)}</span></button>`).join("")}</div><button class="btn big stick">Guardar vitrina</button>`);
-    $$("[data-id]", s).forEach((b) => (b.onclick = () => {
-      const i = pick.indexOf(b.dataset.id);
-      if (i >= 0) pick.splice(i, 1); else if (pick.length >= 3) return toast("Máximo 3 cartas", true); else pick.push(b.dataset.id);
-      b.setAttribute("aria-pressed", pick.includes(b.dataset.id));
-    }));
+    const s = sheet(`<h2>Tu vitrina</h2><p class="hint">Elige hasta 3 cartas. Serán visibles para todo el grupo.</p><div class="grid four"></div><button class="btn big stick">Guardar vitrina</button>`);
+    pour($(".grid", s), mine, (c) => `<button class="cell" data-id="${c.id}" aria-pressed="${pick.includes(c.id)}">${cardHTML(c)}<span>${esc(c.name)}</span></button>`, (id, b) => {
+      const i = pick.indexOf(id);
+      if (i >= 0) pick.splice(i, 1); else if (pick.length >= 3) return toast("Máximo 3 cartas", true); else pick.push(id);
+      b.setAttribute("aria-pressed", pick.includes(id));
+    });
     $(".stick", s).onclick = (ev) => run(ev.target, async () => { await rpc("set_showcase", { p_cards: pick }); await refresh(); s.close(); toast("Vitrina guardada"); route(); });
   }));
 }
@@ -149,7 +149,7 @@ export async function suggest(app, me, { head, route }) {
         try {
           const bmp = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), cv = document.createElement("canvas");
           cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k); cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height); bmp.close();
-          const blob = await shrink(cv, 0.82); pics.push({ blob, url: URL.createObjectURL(blob) });
+          const blob = await shrink(cv, 0.74); pics.push({ blob, url: URL.createObjectURL(blob) });
         } catch { bad++; }
       }
       if (bad) toast(`${bad === 1 ? "Una foto no se ha podido leer" : `${bad} fotos no se han podido leer`}. Prueba en JPG o PNG.`, true); else if (files.length > 40) toast("Máximo 40 fotos por propuesta");

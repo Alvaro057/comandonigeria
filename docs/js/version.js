@@ -6,9 +6,11 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-w";
+export const EDITION = "1.1-x";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-x", "todos", "El álbum y Mis cartas abren más rápido y gastan muchos menos datos"],
+  ["1.1-x", "admin", "Preparado para 4.000 fotos: pesan menos de la mitad al subirlas. En Panel, Configuración general, Espacio ves cuánto queda y puedes aligerar las antiguas"],
   ["1.1-w", "todos", "Los sobres de reliquia tienen nombres más claros: al azar (3 fragmentos de cualquiera) y a elegir (2 de la que tú quieras)"],
   ["1.1-v", "todos", "El sobre de reliquia lleva en la portada la reliquia que está activa"],
   ["1.1-u", "admin", "Al aceptar un pedido, la persona recibe «¡Compra confirmada!» con las gracias, en el móvil y dentro de la app"],

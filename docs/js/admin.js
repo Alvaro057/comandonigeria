@@ -1,8 +1,8 @@
 // Panel de administrador: fotos, colecciones, gente y códigos.
-import { sb, table, rpc, upload, removeFiles, resetPassword, removeMember, shrink } from "./api.js";
+import { sb, table, rpc, upload, removeFiles, resetPassword, removeMember, shrink, Q, slim, byParts } from "./api.js";
 import { FX, FOILS } from "./fx.js";
 import { thumb, thumbs, toQueue } from "./crop.js";
-import { $, $$, esc, fmt, icon, cardHTML, colNames, colHue, packArt, loadPhotos, toast, run, sheet, ask, shareText, bondCover, useFrame, gift, GIFTS } from "./ui.js";
+import { $, $$, esc, fmt, icon, cardHTML, colNames, colHue, packArt, loadPhotos, pour, toast, run, sheet, ask, shareText, bondCover, useFrame, gift, GIFTS } from "./ui.js";
 
 const W = 900, H = 1200;
 let tab = null, state = "all", view = null, queue = [], sel = null;   // view = colección abierta (null = todas)
@@ -34,11 +34,11 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
   const eventos = async (el) => (await import("./eventos.js")).eventos(el, { cards, me2, again, photos: (id, files) => { view = id; state = "all"; tab = "fotos"; paint(); scrollTo(0, 0); if (files) addFiles(files); }, edit });
   const broma = async (el) => (await import("./regalo.js")).admin(el);
   const avisos = async (el) => (await import("./avisos.js")).avisos(el);
-  const tabs = { fotos, colecciones, eventos, avisos, precios, gente, codigos, general, tienda, pedidos, misiones, reliquias, combates, canciones, pase, temas, colaborar, broma };
-  const names = { broma: "Broma", fotos: "Fotos", colecciones: "Colecciones", eventos: "Eventos", avisos: "Avisos", precios: "Precios", gente: "Gente", codigos: "Códigos", general: "General", tienda: "Tienda", pedidos: "Pedidos", misiones: "Misiones", reliquias: "Reliquias", combates: "Combates", canciones: "Canciones", pase: "Pase", temas: "Temáticas", colaborar: "Colaborar" };
+  const tabs = { fotos, colecciones, eventos, avisos, precios, gente, codigos, general, tienda, pedidos, misiones, reliquias, combates, canciones, pase, temas, colaborar, broma, espacio };
+  const names = { broma: "Broma", espacio: "Espacio", fotos: "Fotos", colecciones: "Colecciones", eventos: "Eventos", avisos: "Avisos", precios: "Precios", gente: "Gente", codigos: "Códigos", general: "General", tienda: "Tienda", pedidos: "Pedidos", misiones: "Misiones", reliquias: "Reliquias", combates: "Combates", canciones: "Canciones", pase: "Pase", temas: "Temáticas", colaborar: "Colaborar" };
   // Cada cosa en su cajón. Un cajón con una sola sección se abre directamente
   const CATS = [["Cartas y colecciones", "cards", "Fotos, nombres, rarezas y portadas", ["fotos", "colecciones", "reliquias"]], ["Sobres y tienda", "pack", "Precios, probabilidades y accesorios", ["precios", "tienda"]], ["Misiones y recompensas", "target", "Misiones, objetivo del grupo y premios por colaborar", ["misiones", "colaborar"]], ["Pase de batalla", "ticket", "Crear pases y sus premios", ["pase"]], ["Minijuegos", "game", "Canciones y combates", ["canciones", "combates"]], ["Eventos", "target", "Ruletas y temáticas", ["eventos", "temas"]],
-    ["Usuarios y solicitudes", "people", "Pedidos, gente, avisos y códigos", ["pedidos", "gente", "avisos", "codigos", "broma"]], ["Configuración general", "list", "Los números del juego", ["general"]]];
+    ["Usuarios y solicitudes", "people", "Pedidos, gente, avisos y códigos", ["pedidos", "gente", "avisos", "codigos", "broma"]], ["Configuración general", "list", "Los números del juego y el espacio", ["general", "espacio"]]];
   if (arg !== undefined) tab = arg in tabs ? arg : null;
 
   function paint() {
@@ -78,7 +78,7 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
       ${!secret && !sel && cards.length + sugg.length > 1 ? `<button class="btn line" data-dup>Buscar fotos repetidas</button>` : ""}
       ${drafts.length && !sel ? `<button class="btn line" data-puball>${drafts.length === 1 ? "Publicar el borrador" : `Publicar los ${drafts.length} borradores`}</button>` : ""}
       <div class="chips" role="group" aria-label="Estado">${[["all", "Todas"], ["published", "Publicadas"], ["draft", "Borradores"], ["withdrawn", "Retiradas"]].map(([k, l]) => `<button data-s="${k}" aria-pressed="${state === k}">${l} ${n(k)}</button>`).join("")}</div>
-      <div class="grid">${list.map((c) => `<button class="cell ${c.status}" data-id="${c.id}" ${sel ? `aria-pressed="${sel.has(c.id)}"` : ""}>${cardHTML(c)}<span>${esc(c.name)}</span>${c.status === "published" ? "" : `<em>${c.status === "draft" ? "Borrador" : "Retirada"}</em>`}</button>`).join("")}</div>
+      <div class="grid allp"></div>
       ${here.length || secret ? "" : `<div class="empty"><h2>Sube la primera foto</h2><p>Elige una o varias. Luego les pones nombre, rareza y colección.</p></div>`}`;
     if (sel) el.insertAdjacentHTML("beforeend", `<div class="dealbar selbar"><div class="row"><p></p><button class="link" data-all></button></div><div class="row"><button class="btn" data-do="pub">Publicar</button><button class="btn line" data-do="edit">Cambiar</button><button class="btn danger" data-do="del">Eliminar</button></div></div>`);
     loadPhotos(el); thumbs(el);
@@ -95,14 +95,14 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
     $("[data-puball]", el)?.addEventListener("click", async (e) => {
       const b = e.currentTarget, blank = drafts.filter((c) => c.name === "Sin nombre").length, many = drafts.length > 1;
       if (!(await ask(many ? `¿Publicar ${drafts.length} cartas?` : "¿Publicar esta carta?", `${many ? "Podrán" : "Podrá"} salir en los sobres desde ya.${blank ? ` Ojo: ${blank === 1 ? "hay 1" : `hay ${blank}`} sin nombre.` : ""}`, "Publicar"))) return;
-      run(b, async () => { await table(sb.from("cards").update({ status: "published" }).in("id", drafts.map((c) => c.id))); await again(); toast(many ? `${drafts.length} cartas publicadas` : "Carta publicada"); });
+      run(b, async () => { await byParts(drafts.map((c) => c.id), (ids) => table(sb.from("cards").update({ status: "published" }).in("id", ids))); await again(); toast(many ? `${drafts.length} cartas publicadas` : "Carta publicada"); });
     });
     $$("[data-s]", el).forEach((b) => (b.onclick = () => { state = b.dataset.s; fotos(el); }));
-    $$("[data-id]", el).forEach((b) => (b.onclick = () => {
-      if (!sel) { const c = cards.find((x) => x.id === b.dataset.id); return c.tier === 8 ? meet(bond, { card: c }) : edit(c); }
-      sel.has(b.dataset.id) ? sel.delete(b.dataset.id) : sel.add(b.dataset.id);
-      b.setAttribute("aria-pressed", sel.has(b.dataset.id)); el.bar();
-    }));
+    pour($(".allp", el), list, (c) => `<button class="cell ${c.status}" data-id="${c.id}" ${sel ? `aria-pressed="${sel.has(c.id)}"` : ""}>${cardHTML(c)}<span>${esc(c.name)}</span>${c.status === "published" ? "" : `<em>${c.status === "draft" ? "Borrador" : "Retirada"}</em>`}</button>`, (id, b) => {
+      if (!sel) { const c = cards.find((x) => x.id === id); return c.tier === 8 ? meet(bond, { card: c }) : edit(c); }
+      sel.has(id) ? sel.delete(id) : sel.add(id);
+      b.setAttribute("aria-pressed", sel.has(id)); el.bar();
+    });
     $$("[data-g]", el).forEach((d) => {
       const g = sugg.find((x) => x.id === d.dataset.g);
       d.use = () => use(g);
@@ -182,7 +182,7 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
   function selection(el, list) {
     for (const id of sel) if (!list.some((c) => c.id === id)) sel.delete(id);   // solo cuenta lo que se ve
     const some = () => cards.filter((c) => sel.has(c.id)), count = (n) => (n === 1 ? "1 carta" : `${n} cartas`);
-    const upd = (v) => table(sb.from("cards").update(v).in("id", [...sel]));
+    const upd = (v) => byParts([...sel], (ids) => table(sb.from("cards").update(v).in("id", ids)));
     const all = $("[data-all]", el), done = async (msg) => { sel = null; await again(); toast(msg); };
     el.bar = () => {
       $(".selbar p", el).textContent = sel.size ? `${count(sel.size)} ${sel.size === 1 ? "seleccionada" : "seleccionadas"}` : "Toca las que quieras";
@@ -194,11 +194,11 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
     $('[data-do="pub"]', el).onclick = async (e) => {
       const go = some().filter((c) => c.status !== "published"), blank = go.filter((c) => c.name === "Sin nombre").length;
       if (blank && !(await ask(`¿Publicar ${count(go.length)}?`, `Ojo: ${blank === 1 ? "hay 1" : `hay ${blank}`} sin nombre.`, "Publicar"))) return;
-      run(e.target, async () => { await table(sb.from("cards").update({ status: "published", withdrawn_by: null }).in("id", go.map((c) => c.id))); await done(`${count(go.length)} en los sobres`); });
+      run(e.target, async () => { await byParts(go.map((c) => c.id), (ids) => table(sb.from("cards").update({ status: "published", withdrawn_by: null }).in("id", ids))); await done(`${count(go.length)} en los sobres`); });
     };
     $('[data-do="del"]', el).onclick = async (e) => {
       if (!(await ask(`¿Eliminar ${count(sel.size)}?`, "Se borran para siempre, también de los álbumes de quien las tenga.", "Eliminar", true))) return;
-      run(e.target, async () => { const go = some(); await table(sb.from("cards").delete().in("id", go.map((c) => c.id))); await removeFiles(go.flatMap((c) => [c.photo_path, c.thumb_path, c.source_path].filter(Boolean))); await done(`${count(go.length)} menos`); });
+      run(e.target, async () => { const go = some(); await byParts(go.map((c) => c.id), (ids) => table(sb.from("cards").delete().in("id", ids))); await byParts(go.flatMap((c) => [c.photo_path, c.thumb_path, c.source_path].filter(Boolean)), removeFiles); await done(`${count(go.length)} menos`); });
     };
     $('[data-do="edit"]', el).onclick = () => {
       const keep = `<option value="-" selected>Sin cambios</option>`;
@@ -311,7 +311,7 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
         while (queue.length) {
           const q = queue[0], id = crypto.randomUUID(), photo_path = `cartas/${id}.jpg`, thumb_path = `cartas/${id}_m.jpg`, source_path = `cartas/${id}_o.jpg`;
           btn.textContent = `Subiendo ${done + 1} de ${done + queue.length}`;
-          await Promise.all([upload(photo_path, await blob(q, W, H, 0.82)), upload(thumb_path, await blob(q, 360, 480, 0.78)), upload(source_path, await shrink(q.src, 0.8))]);
+          await Promise.all([upload(photo_path, await blob(q, W, H, Q.big)), upload(thumb_path, await blob(q, 360, 480, Q.mini)), upload(source_path, await shrink(slim(q.src), Q.src))]);
           try { await table(sb.from("cards").insert({ collection_id: q.col, tier: q.tier, effect: q.fx || null, name: q.name.trim(), photo_path, thumb_path, source_path, status, author: q.by || me.id })); }
           catch (e) { await removeFiles([photo_path, thumb_path, source_path]).catch(() => {}); throw e; }
           if (q.sug) { const p = await rpc("resolve_suggestion", { p_id: q.sug, p_accept: true }); if (p) await removeFiles([p]).catch(() => {}); }
@@ -476,6 +476,7 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
   async function reliquias(el) { return (await import("./reliquias.js")).admin(el, me2, { cols }); }
   async function pase(el) { return (await import("./pase.js")).admin(el, me2); }
   async function temas(el) { return (await import("./pase.js")).themes(el, conf, async () => { await again(); }); }
+  async function espacio(el) { return (await import("./espacio.js")).admin(el); }
   async function canciones(el) { return (await import("./pisa.js")).admin(el); }
   async function combates(el) { return (await import("./combates.js")).admin(el, me2, async () => { me2 = await refresh(); }); }
   async function pedidos(el) { return (await import("./admin2.js")).pedidos(el, async () => { me2 = await refresh(); }); }

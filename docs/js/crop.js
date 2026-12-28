@@ -1,6 +1,6 @@
 // Encuadrar una foto: arrastrar, pellizcar, girar o usar el control de tamaño.
 // Lo usan el admin con las cartas y cualquiera con las fotos que propone.
-import { sb, table, photo, upload, shrink, removeFiles } from "./api.js";
+import { sb, table, photo, upload, shrink, removeFiles, Q } from "./api.js";
 import { $, $$, esc, icon, sheet, toast, run } from "./ui.js";
 
 const W = 900, H = 1200;
@@ -50,7 +50,7 @@ export async function frame(card, done) {
   if (!bmp) return toast("Esa foto no se ha podido abrir. Prueba otra vez.", true);
   editor(bmp, { name: card.name, tier: card.tier, hint: own ? "" : " De esta no se guardó la original, así que solo se puede acercar." }, async (q, s) => {
     const id = crypto.randomUUID(), photo_path = `cartas/${id}.jpg`, thumb_path = `cartas/${id}_m.jpg`, big = cv(W, H), small = cv(360, 480); draw(q, big); small.getContext("2d").imageSmoothingQuality = "high"; small.getContext("2d").drawImage(big, 0, 0, 360, 480);
-    await Promise.all([upload(photo_path, await shrink(big, 0.84)), upload(thumb_path, await shrink(small, 0.8))]);
+    await Promise.all([upload(photo_path, await shrink(big, Q.big)), upload(thumb_path, await shrink(small, Q.mini))]);
     // La primera vez, la foto que había pasa a ser la original
     try { await table(sb.from("cards").update({ photo_path, thumb_path, source_path: card.source_path || card.photo_path }).eq("id", card.id)); } catch (e) { await removeFiles([photo_path, thumb_path]).catch(() => {}); throw e; }
     await removeFiles([own ? card.photo_path : null, card.thumb_path].filter(Boolean)).catch(() => {}); s.close(); await done(); toast("Encuadre guardado");

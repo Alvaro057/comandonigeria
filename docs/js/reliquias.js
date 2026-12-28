@@ -1,5 +1,5 @@
 // Reliquias de Nigeria: cartas Magistrales partidas en fragmentos.
-import { rpc, sb, table, upload, removeFiles } from "./api.js";
+import { rpc, sb, table, upload, removeFiles, shrink } from "./api.js";
 import { $, $$, esc, fmt, icon, crown, cardHTML, colNames, colHue, gift, giftIcon, loadPhotos, toast, run, sheet, ask, sound, calm, wait } from "./ui.js";
 import { reveal, sparks } from "./pack.js";
 import { boxArt, unseal, NAMES } from "./cofre.js";
@@ -144,7 +144,7 @@ export async function admin(el, me, { cols }) {
       const blob = (c, t, k) => new Promise((ok) => c.toBlob(ok, t, k)), id = crypto.randomUUID(), base = `cartas/${id}`, photo = `${base}.jpg`, thumb = `${base}_m.jpg`, source = `${base}_o.jpg`, small = document.createElement("canvas"), orig = document.createElement("canvas"), k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height)), paths = [];
       small.width = 360; small.height = 480; small.getContext("2d").drawImage(big, 0, 0, 360, 480); orig.width = bmp.width * k; orig.height = bmp.height * k; orig.getContext("2d").drawImage(bmp, 0, 0, orig.width, orig.height);
       try {
-        await Promise.all([upload(photo, await blob(big, "image/jpeg", 0.88)), upload(thumb, await blob(small, "image/jpeg", 0.82)), upload(source, await blob(orig, "image/jpeg", 0.86))]);
+        await Promise.all([upload(photo, await shrink(big, 0.82)), upload(thumb, await shrink(small, 0.78)), upload(source, await shrink(orig, 0.78))]);
         for (const c of cells) {
           b.textContent = `Subiendo ${paths.length + 1} de ${cells.length}`; const p = document.createElement("canvas"), g = p.getContext("2d"), x = c.x * 900, y = c.y * 1200; p.width = Math.ceil(c.w * 900); p.height = Math.ceil(c.h * 1200);
           g.beginPath(); c.p.forEach(([a, z], i) => g[i ? "lineTo" : "moveTo"](a * 900 - x, z * 1200 - y)); g.closePath(); g.clip(); g.drawImage(big, -x, -y); const path = `reliquias/${crypto.randomUUID()}`; await upload(path, await blob(p, "image/webp", 0.86)); paths.push(path);

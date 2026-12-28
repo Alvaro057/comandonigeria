@@ -140,6 +140,14 @@ async function setPhoto(img) {
 }
 export const loadPhotos = (el) => $$("img[data-photo]:not([src]), img[data-paint]:not([src]), canvas[data-fx]:not([width])", el).forEach((i) => io.observe(i));
 
+// Listas largas: se pintan por tandas según se baja, para que miles de cartas no atasquen el móvil. Un solo clic para todas
+export function pour(box, list, html, pick, step = 90) {
+  let n = 0; box.pouring?.disconnect(); box.innerHTML = "";
+  const see = (box.pouring = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && more(), { rootMargin: "1500px" }));
+  const more = () => { see.disconnect(); box.insertAdjacentHTML("beforeend", list.slice(n, (n += step)).map(html).join("")); loadPhotos(box); if (n < list.length && box.lastElementChild) see.observe(box.lastElementChild); };
+  more(); box.onclick = (e) => { const b = e.target.closest("[data-id]"); if (b && box.contains(b)) pick(b.dataset.id, b); };
+}
+
 // ── Lazos de Sangre ──
 // Dos anillos enlazados y una gota
 export const bondMark = (cls = "bmark") => `<svg class="${cls}" viewBox="0 0 200 140" aria-hidden="true"><g fill="none" stroke-width="11"><circle cx="72" cy="62" r="44" stroke="#c4163a"/><circle cx="128" cy="62" r="44" stroke="#d9a441"/><path d="M89.600 21.700A44 44 0 0 1 115.900 60" stroke="#c4163a"/></g><path d="M100 82c10 15 16 23 16 33a16 16 0 0 1-32 0c0-10 6-18 16-33z" fill="#e11d48" stroke="#12040a" stroke-width="4"/></svg>`;

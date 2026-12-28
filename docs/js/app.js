@@ -1,6 +1,6 @@
 import { xmas, theme, greeting, garland, hat, snow, decorate, setTheme } from "./navidad.js";
 import { sb, rpc, fresh as news, upload, shrink, login, join, logout, changePassword } from "./api.js";
-import { $, $$, esc, fmt, icon, logo, crown, cardHTML, colNames, colHue, avatars, looks, my, gift, giftIcon, tags, titleHTML, ava, label, packArt, loadPhotos, toast, run, sheet, ask, sound, music, autoplay, useFrame } from "./ui.js";
+import { $, $$, esc, fmt, icon, logo, crown, cardHTML, colNames, colHue, avatars, looks, my, gift, giftIcon, tags, titleHTML, ava, label, packArt, loadPhotos, pour, toast, run, sheet, ask, sound, music, autoplay, useFrame } from "./ui.js";
 import { mountPack, reveal } from "./pack.js";
 import { boxArt, setShows } from "./cofre.js";
 import { binder } from "./binder.js";
@@ -304,8 +304,8 @@ async function mine() {
     const by = { new: (a, b) => (b.at || "").localeCompare(a.at || ""), tier: (a, b) => b.tier - a.tier || !!b.market - !!a.market, col: (a, b) => (colNames.get(a.collection_id) || "").localeCompare(colNames.get(b.collection_id) || "") || (a.no || "").localeCompare(b.no || ""), name: (a, b) => a.name.localeCompare(b.name) }[mf.sort];
     const list = own.filter((c) => (!mf.col || c.collection_id === mf.col) && (!mf.tier || (mf.tier === "m" ? c.market : String(c.tier) === mf.tier && !c.market)) && (!mf.rep || c.copies > 1)).sort(by), extra = list.reduce((n, c) => n + c.copies - 1, 0);
     $(".mtally").textContent = list.length ? `${fmt(list.length)} ${list.length === 1 ? "carta" : "cartas"}${extra ? ` y ${fmt(extra)} ${extra === 1 ? "repetida" : "repetidas"}` : ""}` : "";
-    $(".mine").innerHTML = list.map((c) => `<button class="cell" data-id="${c.id}" aria-label="${esc(c.name)}, ${esc(rar(c.tier).name)}">${cardHTML(c)}${c.copies > 1 ? `<em class="x2">×${c.copies}</em>` : ""}${tags(c)}<span>${esc(c.name)}</span></button>`).join("") || `<p class="hint wide">Sin resultados.</p>`;
-    $$(".mine [data-id]").forEach((b) => (b.onclick = () => detail(own.find((c) => c.id === b.dataset.id)))); loadPhotos(app);
+    if (!list.length) $(".mine").innerHTML = `<p class="hint wide">Sin resultados.</p>`;
+    else pour($(".mine"), list, (c) => `<button class="cell" data-id="${c.id}" aria-label="${esc(c.name)}, ${esc(rar(c.tier).name)}">${cardHTML(c)}${c.copies > 1 ? `<em class="x2">×${c.copies}</em>` : ""}${tags(c)}<span>${esc(c.name)}</span></button>`, (id) => detail(own.find((c) => c.id === id)));
   };
   $$("[data-k]").forEach((x) => (x.onchange = () => { mf[x.dataset.k] = x.value; paint(); }));
   $("[data-seen]")?.addEventListener("click", (e) => run(e.currentTarget, async () => { await rpc("see_all_cards"); own.forEach((c) => (c.fresh = false)); me.new_cards = 0; $$(".mine .nw").forEach((x) => x.remove()); counts(); }));
@@ -332,12 +332,12 @@ async function forge() {
   const wheel = new Set(me.collections.filter((k) => k.wheel).map((k) => k.id)), miss = album.filter((c) => !c.owned && !c.market && !wheel.has(c.collection_id) && rar(c.tier).craft_cost !== null).sort((a, b) => a.tier - b.tier || a.number - b.number);
   app.innerHTML = `${head("Taller")}<div class="dustbox">${icon("dust", "gem")}<b>${fmt(me.dust)}</b><span>de polvo</span></div>
     ${extra ? `<button class="btn big" data-all>${icon("dust")} Convertir repetidas: +${fmt(extra)}</button>` : ""}<p class="lead">${extra ? "Conservas siempre una copia de cada carta. Las repetidas también sirven para intercambiar." : "Convierte cartas repetidas en polvo y fabrica las que te faltan. No tienes repetidas."}</p>
-    ${miss.length ? me.rarities.filter((r) => miss.some((c) => c.tier === r.tier)).map((r) => `<section><div class="sec"><h2 class="rar t${r.tier}">${esc(r.name)}</h2><span>${icon("dust")} ${fmt(r.craft_cost)}</span></div><div class="grid ${me.dust < r.craft_cost ? "poor" : ""}">${miss.filter((c) => c.tier === r.tier).map((c) => `<button class="cell" data-id="${c.id}" aria-label="Fabricar la ${c.no || c.number} de ${esc(colNames.get(c.collection_id) || "")}">${cardHTML(c)}<span>${esc(colNames.get(c.collection_id) || "")} ${c.no || ""}</span></button>`).join("")}</div></section>`).join("") : `<div class="empty">${crown()}<h2>${album.length ? "Colección completa" : "Nada que fabricar"}</h2><p>${album.length ? "Tienes todas las cartas que se pueden fabricar." : "Las cartas aparecerán aquí cuando se publiquen."}</p></div>`}`;
+    ${miss.length ? me.rarities.filter((r) => miss.some((c) => c.tier === r.tier)).map((r) => `<section><div class="sec"><h2 class="rar t${r.tier}">${esc(r.name)}</h2><span>${icon("dust")} ${fmt(r.craft_cost)}</span></div><div class="grid ${me.dust < r.craft_cost ? "poor" : ""}" data-t="${r.tier}"></div></section>`).join("") : `<div class="empty">${crown()}<h2>${album.length ? "Colección completa" : "Nada que fabricar"}</h2><p>${album.length ? "Tienes todas las cartas que se pueden fabricar." : "Las cartas aparecerán aquí cuando se publiquen."}</p></div>`}`;
   $("[data-all]")?.addEventListener("click", async (e) => {
     const b = e.currentTarget;
     if (await ask("¿Convertir todas las repetidas?", `Recibirás ${fmt(extra)} de polvo y conservarás una copia de cada carta.`, "Convertir")) run(b, async () => { const g = await rpc("recycle", { p_card: null }); await refresh(); toast(`+${fmt(g)} de polvo`); route(); });
   });
-  $$("[data-id]").forEach((b) => (b.onclick = () => craftSheet(album.find((x) => x.id === b.dataset.id))));
+  $$(".grid[data-t]").forEach((g) => pour(g, miss.filter((c) => c.tier === +g.dataset.t), (c) => `<button class="cell" data-id="${c.id}" aria-label="Fabricar la ${c.no || c.number} de ${esc(colNames.get(c.collection_id) || "")}">${cardHTML(c)}<span>${esc(colNames.get(c.collection_id) || "")} ${c.no || ""}</span></button>`, (id) => craftSheet(album.find((x) => x.id === id)), 30));
 }
 
 // ── Perfil ──
