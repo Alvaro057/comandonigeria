@@ -2,7 +2,7 @@
 import { rpc, sb, table, upload, shrink, removeFiles, sendPics } from "./api.js";
 import { FX } from "./fx.js";
 import { GAMES } from "./games.js";
-import { $, $$, esc, titleHTML, fmt, icon, crown, cardHTML, colNames, colHue, ava, looks, label, packArt, loadPhotos, pour, toast, run, sheet, ask, gift, picsHTML, wirePics } from "./ui.js";
+import { lvBadge, $, $$, esc, titleHTML, fmt, icon, crown, cardHTML, colNames, colHue, ava, looks, label, packArt, loadPhotos, pour, toast, run, sheet, ask, gift, picsHTML, wirePics } from "./ui.js";
 import { tilt } from "./tilt.js";
 import { lines } from "./story.js";
 import { editor, frameOf, framed, thumb as mini, thumbs } from "./crop.js";
@@ -21,6 +21,7 @@ function story(f, rar) {
     trade: `${b} y <b>${esc(f.other)}</b> ${f.mine ? "habéis" : "han"} cambiado cartas`,
     complete: `${b} ${has} completado <b>${esc(f.detail)}</b>`, streak: `${b} ${f.mine ? "llevas" : "lleva"} ${esc(f.detail)} días seguidos abriendo sobres`,
     game: `${b} ${has} ganado <b>${esc(GAMES[(f.detail || "").split(":")[0]]?.name || "el juego del día")}</b> con ${esc((f.detail || "").split(":")[1])} puntos`,
+    level: `${b} ${f.mine ? "has llegado" : "ha llegado"} al <b>nivel ${esc(f.detail)}</b>`,
     join: f.mine ? "Te has unido al Comando" : `${b} se ha unido al Comando`,
   }[f.kind];
 }
@@ -77,8 +78,8 @@ export async function wall(app, me, { head, refresh, drawNav }) {
 
 export async function group(app, me, { head, refresh, route }) {
   app.innerHTML = `${head("Grupo")}<div class="load"></div>`;
-  const all = (await rpc("group_members")).sort((a, b) => b.me - a.me), rar = (t) => me.rarities.find((r) => r.tier === t).name;
-  app.innerHTML = `${head("Grupo")}${all.map((p) => `<article class="member" data-who="${esc(p.display_name)}"><div class="who2">${ava(p.display_name)}<div><b>${esc(p.display_name)}${p.me ? " (tú)" : ""}</b>${titleHTML(looks[p.display_name]?.title, "span")}<span>${fmt(p.cards)} ${p.cards === 1 ? "carta" : "cartas"}${p.streak > 1 ? `, racha de ${p.streak} días` : ""}${p.medals ? `, ${p.medals} ${p.medals === 1 ? "logro" : "logros"}` : ""}</span></div></div>
+  const all = (await rpc("group_members")).sort((a, b) => b.me - a.me || b.lv - a.lv || b.cards - a.cards), rar = (t) => me.rarities.find((r) => r.tier === t).name;
+  app.innerHTML = `${head("Grupo")}${all.map((p) => `<article class="member" data-who="${esc(p.display_name)}"><div class="who2">${ava(p.display_name)}<div><b>${esc(p.display_name)}${p.me ? " (tú)" : ""}</b>${titleHTML(looks[p.display_name]?.title, "span")}<span>Nivel ${p.lv}, ${fmt(p.cards)} ${p.cards === 1 ? "carta" : "cartas"}${p.streak > 1 ? `, racha de ${p.streak} días` : ""}${p.medals ? `, ${p.medals} ${p.medals === 1 ? "logro" : "logros"}` : ""}</span></div>${lvBadge(p.lv)}</div>
     ${p.showcase.length || p.me ? `<div class="show">${[0, 1, 2].map((i) => p.showcase[i] ? `<button data-c="${p.id}/${i}" aria-label="${esc(p.showcase[i].name)}">${cardHTML(p.showcase[i])}</button>` : `<div class="hole"></div>`).join("")}</div>` : `<p class="hint">Vitrina vacía.</p>`}
     ${p.me ? `<button class="btn line" data-pick>${p.showcase.length ? "Cambiar mi vitrina" : "Elegir mi vitrina"}</button>` : ""}</article>`).join("")}`;
   import("./looks.js").then((m) => $$("[data-who]").forEach((el) => m.dress(el, looks[el.dataset.who])));

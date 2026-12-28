@@ -11,7 +11,7 @@ export function binder(host, { col, hue, cards, market, start = 0, onOpen, onPag
   const got = (l) => l.filter((c) => c.owned).length;
 
   const art = () => (col.secret && !col.cover_path ? bondCover(col.name) : packArt(col.cover_path, col.name, col.secret ? null : hue));
-  const pocket = (c, i) => (c ? `<button class="pocket" data-id="${c.id}" aria-label="${c.owned ? esc(c.name) : `Te falta la ${c.no || c.number}`}">${cardHTML(c)}${c.copies > 1 ? `<em class="x2">×${c.copies}</em>` : ""}${tags(c)}${c.owned ? "" : `<span>${c.no ? +c.no.split("/")[0] : c.number}</span>`}</button>` : `<div class="pocket none"></div>`);
+  const pocket = (c, i) => (c ? `<button class="pocket" data-id="${c.id}" aria-label="${c.owned ? esc(c.name) : c.loose ? "Te falta una carta suelta" : `Te falta la ${c.no || c.number}`}">${cardHTML(c)}${c.copies > 1 ? `<em class="x2">×${c.copies}</em>` : ""}${tags(c)}${c.owned ? "" : `<span>${c.loose ? "Suelta" : c.no ? +c.no.split("/")[0] : c.number}</span>`}</button>` : `<div class="pocket none"></div>`);
   const face = (p, i) => {
     if (!p) return "";
     if (p.cover) return `<div class="bcover art-cover" role="img" aria-label="Tapa de ${esc(col.name)}"><div class="cback">${art()}</div><div class="cart">${art()}</div><i class="vinyl"></i></div>`;

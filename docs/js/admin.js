@@ -78,14 +78,14 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
       ${here.length > 1 && !secret ? `<button class="btn line" data-pick aria-pressed="${!!sel}">${sel ? "Dejar de seleccionar" : "Seleccionar varias"}</button>` : ""}
       ${!secret && !sel && cards.length + sugg.length > 1 ? `<button class="btn line" data-dup>Buscar fotos repetidas</button>` : ""}
       ${drafts.length && !sel ? `<button class="btn line" data-puball>${drafts.length === 1 ? "Publicar el borrador" : `Publicar los ${drafts.length} borradores`}</button>` : ""}
-      ${view && !secret && !sel && drafts.length > 1 ? `<button class="btn line" data-tiers>Elegir rarezas de los ${drafts.length} borradores</button>` : ""}
+      ${!secret && !sel && drafts.length > 1 ? `<button class="btn line" data-tiers>Elegir rarezas de los ${drafts.length} borradores</button>` : ""}
       <div class="chips" role="group" aria-label="Estado">${[["all", "Todas"], ["published", "Publicadas"], ["draft", "Borradores"], ["withdrawn", "Retiradas"]].map(([k, l]) => `<button data-s="${k}" aria-pressed="${state === k}">${l} ${n(k)}</button>`).join("")}</div>
       <div class="grid allp"></div>
       ${here.length || secret ? "" : `<div class="empty"><h2>Sube la primera foto</h2><p>Elige una o varias. Luego les pones nombre, rareza y colección.</p></div>`}`;
     if (sel) el.insertAdjacentHTML("beforeend", `<div class="dealbar selbar"><div class="row"><p></p><button class="link" data-all></button></div><div class="row"><button class="btn" data-do="pub">Publicar</button><button class="btn line" data-do="edit">Cambiar</button><button class="btn danger" data-do="del">Eliminar</button></div></div>`);
     loadPhotos(el); thumbs(el);
-    $("[data-tiers]", el)?.addEventListener("click", async () => { const rows = drafts.map((c) => ({ id: c.id, col: c.collection_id, art: c.thumb_path, tier: null })), [ok] = await choose(rows); if (!ok) return;
-      run(null, async () => { for (const t of new Set(rows.map((q) => q.tier))) await byParts(rows.filter((q) => q.tier === t).map((q) => q.id), (ids) => table(sb.from("cards").update({ tier: t }).in("id", ids))); await again(); toast("Rarezas guardadas"); }); });
+    $("[data-tiers]", el)?.addEventListener("click", async () => { const rows = drafts.map((c) => ({ id: c.id, col: c.collection_id, art: c.thumb_path, tier: null })).sort((a, b) => (a.col > b.col) - (a.col < b.col)), [ok] = await choose(rows, true); if (!ok) return;
+      run(null, async () => { for (const t of new Set(rows.map((q) => q.tier).filter(Boolean))) await byParts(rows.filter((q) => q.tier === t).map((q) => q.id), (ids) => table(sb.from("cards").update({ tier: t }).in("id", ids))); await again(); toast("Rarezas guardadas"); }); });
     $("[data-pick]", el)?.addEventListener("click", () => { sel = sel ? null : new Set(); fotos(el); });
     if (sel) selection(el, list);
     $("input[type=file]", el).onchange = (e) => { if (secret) { const f = e.target.files[0]; e.target.value = ""; return f && meet(bond, { file: f }); } addFiles([...e.target.files]); e.target.value = ""; };
@@ -240,7 +240,7 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
   // Lo recomendado para lo que está en cola o en una lista, contando lo que cada colección ya tiene
   const wanted = (rows) => { const w = {}; for (const col of new Set(rows.map((q) => q.col))) { const have = {}, mine = rows.filter((q) => q.col === col), ids = new Set(mine.map((q) => q.id).filter(Boolean)); for (const c of cards) if (c.collection_id === col && c.status !== "withdrawn" && c.tier < 8 && !ids.has(c.id)) have[c.tier] = (have[c.tier] || 0) + 1; merge(w, plan(mine.length, have, !!cols.find((k) => k.id === col)?.wheel)); } return w; };
   const noted = (rows) => { const l = [...new Set(rows.map((q) => q.col))], n = l.length === 1 ? cards.filter((c) => c.collection_id === l[0] && c.status !== "withdrawn" && c.tier < 8 && !rows.some((q) => q.id === c.id)).length : 0; return n ? `Cuenta con las ${n} que ya tiene la colección.` : ""; };
-  const choose = async (rows) => { const items = rows.map((q) => ({ art: q.src || q.art, tier: q.tier })), want = wanted(rows), ok = await pickTiers(items, want, me.rarities, noted(rows)); rows.forEach((q, k) => (q.tier = items[k].tier)); return [ok, want]; };
+  const choose = async (rows, part = false) => { const many = new Set(rows.map((q) => q.col)).size > 1, items = rows.map((q) => ({ art: q.src || q.art, tier: q.tier, col: part && many ? colNames.get(q.col) || "" : "" })), want = wanted(rows), ok = await pickTiers(items, want, me.rarities, part && many ? "Son los borradores de todas tus colecciones." : noted(rows), part); rows.forEach((q, k) => (q.tier = items[k].tier)); return [ok, want]; };
   const tally = () => { const no = queue.filter((q) => !q.tier).length; return (no ? `<span>Sin elegir: ${no}</span>` : "") + me.rarities.map((r) => [r, queue.filter((q) => q.tier === r.tier).length]).filter(([, n]) => n).map(([r, n]) => `<span class="rar t${r.tier}">${esc(r.name)}: ${n}</span>`).join(""); };
   function drawCrop(q, canvas, w, h) {
     canvas.width = w; canvas.height = h;

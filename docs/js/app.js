@@ -1,6 +1,6 @@
 import { xmas, theme, greeting, garland, hat, snow, decorate, setTheme } from "./navidad.js";
 import { sb, rpc, fresh as news, upload, shrink, login, join, logout, changePassword } from "./api.js";
-import { $, $$, esc, fmt, icon, logo, crown, cardHTML, colNames, colHue, avatars, looks, my, gift, giftIcon, tags, titleHTML, ava, label, packArt, loadPhotos, pour, toast, run, sheet, ask, sound, music, autoplay, useFrame } from "./ui.js";
+import { lvBadge, $, $$, esc, fmt, icon, logo, crown, cardHTML, colNames, colHue, avatars, looks, my, gift, giftIcon, tags, titleHTML, ava, label, packArt, loadPhotos, pour, toast, run, sheet, ask, sound, music, autoplay, useFrame } from "./ui.js";
 import { mountPack, reveal } from "./pack.js";
 import { boxArt, setShows } from "./cofre.js";
 import { binder } from "./binder.js";
@@ -17,7 +17,7 @@ import { canPush, pushOn, enablePush, disablePush, isApp, isIOS } from "./push.j
 const app = $("#app"), nav = $("#nav");
 let me = null, installEvent = null;
 let picked = null;            // sobre elegido (null = general)
-let ticking, achs = null;
+let ticking, achs = null, lvs = null;
 
 export const rar = (t) => me.rarities.find((r) => r.tier === t);
 const swap = (to, from) => { if (from) { Object.keys(to).forEach((k) => delete to[k]); Object.assign(to, from); } };
@@ -27,7 +27,7 @@ export const refresh = async () => { [me] = await Promise.all([rpc("my_state"), 
   const bond = me.collections.find((k) => k.secret); if (bond) { colHue.set(bond.id, 350); useFrame(bond.frame_path); }
   const own = me.collections.filter((k) => !k.base && !k.secret); own.forEach((k, i) => colHue.set(k.id, HUES[(own.length - 1 - i) % HUES.length]));
   me.collections.forEach((k) => colNames.set(k.id, k.name)); return me; };
-const level = () => { const n = me.packs_opened; return { lv: 1 + Math.floor(n / 5), pct: (n % 5) * 20 }; };
+const level = () => { const l = me.level; return { lv: l.lv, pct: Math.min(100, Math.round((100 * l.at) / l.need)) }; };
 const generalLeft = () => (me.free_ready ? 1 : 0) + me.bonus_packs, packsLeft = () => generalLeft() + me.special_packs + Object.values(me.held || {}).reduce((a, b) => a + b, 0);
 const timeLeft = (to = me.reset_at) => {
   const s = Math.max(0, (new Date(to) - Date.now()) / 1000); if (s > 172800) return `${Math.floor(s / 86400)} días`;
@@ -106,7 +106,7 @@ const head = (title, back) => {
   return `<header class="root"><h1>${name}</h1>${pills()}</header>${TABS[name] ? `<nav class="seg" aria-label="${name}">${TABS[name].map(([r, l]) => `<a href="#/${r}" ${r === tab ? 'aria-current="page"' : ""}>${l}${badge(r) && r !== tab ? `<em class="${r === "coleccion" ? "red" : ""}">${typeof badge(r) === "string" ? badge(r) : Math.min(99, badge(r))}</em>` : ""}</a>`).join("")}</nav>` : ""}`;
 };
 
-const PLACE = { taller: "mias", reliquias: "mias", combates: "", pisa: "", pase: "", coleccion: "mias", version: "", vestuario: "", misiones: "", perfil: "", grupo: "muro", intercambiar: "muro", proponer: "muro", panel: "", logros: "", sugerencias: "", aviso: "", evento: "", juegos: "", novedades: "" };
+const PLACE = { taller: "mias", reliquias: "mias", combates: "", pisa: "", pase: "", coleccion: "mias", version: "", vestuario: "", misiones: "", perfil: "", grupo: "muro", intercambiar: "muro", proponer: "muro", panel: "", logros: "", nivel: "", sugerencias: "", aviso: "", evento: "", juegos: "", novedades: "" };
 function drawNav(route) {
   const here = PLACE[route] ?? route, news = me.trades_in + me.trades_news + me.feed_new, prize = prizes() || weekly() || me.pass?.ready || me.ach_ready || me.news_new || me.events?.some((e) => e.ready);
   const items = [["", "home", "Inicio"], ["mias", "cards", "Álbum"], ["sobre", "pack", "Abrir sobre"], [me.trades_in + me.trades_news ? "intercambiar" : "muro", "people", "Grupo"], ["tienda", "shop", "Tienda"]];
@@ -143,6 +143,8 @@ function home(top = prizes()) {
     ...(me.alerts || []).map((a) => note(`#/aviso/${a.id}`, KINDS[a.kind].icon, esc(a.title))),
     me.news_new ? note("#/novedades", "news", me.news_new === 1 ? "1 novedad" : `${me.news_new} novedades`) : "",
     me.ach_ready ? note("#/logros", "target", me.ach_ready === 1 ? "Logro completado: reclama tu recompensa" : `${me.ach_ready} logros con recompensa por reclamar`) : "",
+    me.level.ready ? note("#/nivel", "crown2", me.level.ready === 1 ? `Has subido al nivel ${me.level.lv}: reclama tu premio` : `${me.level.ready} niveles con premio por reclamar`) : "",
+    me.mid_ready.length ? note("#/coleccion", "book", me.mid_ready.length === 1 ? "Un premio de colección por reclamar" : `${me.mid_ready.length} premios de colección por reclamar`, "data-mid") : "",
     me.trades_in ? note("#/intercambiar", "swap", me.trades_in === 1 ? "Nueva oferta de intercambio" : `${me.trades_in} ofertas de intercambio`) : me.trades_news ? note("#/intercambiar", "swap", "Respuesta a tu oferta de intercambio") : "",
     me.wishes_in ? note("#/sugerencias", "bulb", me.wishes_in === 1 ? "Una sugerencia nueva en el buzón" : `${me.wishes_in} sugerencias nuevas en el buzón`) : "",
     me.group.prize ? note("#/misiones", "target", `Objetivo del grupo completado: +${gift("pack", me.group.prize)}`) : "",
@@ -152,7 +154,7 @@ function home(top = prizes()) {
     me.photos_new ? note("#/proponer", "camera", me.photos_new === 1 ? "Una de tus fotos ha sido revisada" : `${me.photos_new} fotos tuyas revisadas`) : "",
     me.role === "admin" && me.suggestions_in ? note("#/panel/fotos", "camera", me.suggestions_in === 1 ? "Una foto propuesta por revisar" : `${me.suggestions_in} fotos propuestas por revisar`) : "",
   ].join("");
-  app.innerHTML = `<header class="who"><a href="#/perfil" aria-label="Tu perfil">${ava(me.display_name, "md")}</a><div class="nm"><b>${esc(me.display_name)}</b><span>Nivel ${lv}</span><div class="bar" role="progressbar" aria-label="Progreso de nivel" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div>${pills()}</header>
+  app.innerHTML = `<header class="who"><a href="#/perfil" aria-label="Tu perfil">${ava(me.display_name, "md")}</a><a class="nm" href="#/nivel"><b>${esc(me.display_name)}</b><span>Nivel ${lv}</span><div class="bar" role="progressbar" aria-label="Progreso de nivel" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></a>${pills()}</header>
   <h1 class="brand" aria-label="Comando Nigeria TCG">${crown()}<span>COMANDO <b>NIGERIA</b></span></h1>
   ${me.surprise ? `<div data-g28></div>` : ""}${notes ? `<div class="notes">${notes}</div>` : ""}
   <a class="banner" href="#/sobre"><div><h2>${me.free_ready ? "Sobre gratis" : n ? "Tus sobres" : `Sobre gratis en <span data-time>${timeLeft()}</span>`}</h2><p>${me.free_ready ? "Listo para abrir" : n ? `${n === 1 ? "1 sobre disponible" : `${n} sobres disponibles`}` : `Uno cada ${hours()}`}</p><span class="btn ${n ? "" : "line"}">${n ? "Abrir" : "Conseguir"}</span></div><div class="pk">${packArt(k.cover, k.name)}</div></a>
@@ -165,6 +167,7 @@ function home(top = prizes()) {
   <section class="last" hidden><div class="sec"><h2>Actividad del grupo</h2><a class="link" href="#/muro">Ver todo</a></div><div class="posts mini"></div></section>
   <div class="notes plain">${me.news_new ? "" : note("#/novedades", "news", "Novedades")}${me.role === "admin" ? note("#/panel", "shield", "Panel de administrador") : ""}</div>`;
   packs().slice(1).forEach((p) => { const a = $(`[data-ev="${p.id}"]`); a.onclick = () => (picked = p.id); tint(a, p); });
+  $("[data-mid]")?.addEventListener("click", () => { albumCol = me.mid_ready[0]; albumKeep = true; });
   bindDaily(top); drawNav("");
   $('.pill[href="#/"]').onclick = (e) => { e.preventDefault(); $(".daily").scrollIntoView({ behavior: "smooth", block: "center" }); };
   if (me.surprise) import("./regalo.js").then((g) => { const h = $("[data-g28]"); if (!h) return; g.setCover(me.general_cover); h.innerHTML = g.giftBanner(); loadPhotos(h); if (!h.firstElementChild) return h.remove(); $("[data-gift28]", h).onclick = () => g.play(me.surprise, () => home()); }).catch(() => {});
@@ -257,19 +260,24 @@ try { asList = localStorage.getItem("lista") === "1"; } catch {}
 async function albumScreen() {
   app.innerHTML = `${head("Colección")}<div class="load"></div>`;
   album = (await rpc("album")).sort((a, b) => (a.no || "z").localeCompare(b.no || "z") || a.number - b.number);
-  const cols = me.collections.filter((c) => album.some((x) => x.collection_id === c.id));
-  if (!cols.some((c) => c.id === albumCol)) albumCol = (cols.find((k) => k.fresh) || cols[0])?.id; albumKeep = false;
+  // Cartas sueltas (la ruleta, o una colección de una sola carta): se guardan en El Comando
+  const base = me.collections.find((k) => k.base), many = (k) => album.filter((x) => x.collection_id === k.id && !x.market).length, loose = new Set(base && many(base) ? me.collections.filter((k) => !k.base && !k.secret && many(k) && (k.wheel || many(k) === 1)).map((k) => k.id) : []);
+  album.forEach((c) => (c.loose = loose.has(c.collection_id))); if (loose.has(albumCol)) albumCol = base.id;
+  const cols = me.collections.filter((c) => !loose.has(c.id) && album.some((x) => x.collection_id === c.id));
+  if (!cols.some((c) => c.id === albumCol)) albumCol = (cols.find((k) => k.fresh) || (me.collections.some((k) => loose.has(k.id) && k.fresh) && base) || cols[0])?.id; albumKeep = false;
   const open = (id) => { const c = album.find((x) => x.id === id); c.owned ? detail(c) : craftSheet(c); };
+  const col0 = () => albumCol === base?.id;
   const paint = () => {
-    const all = album.filter((c) => c.collection_id === albumCol && !c.market), dark = album.filter((c) => c.collection_id === albumCol && c.market), col = cols.find((c) => c.id === albumCol);
+    const all = album.filter((c) => c.collection_id === albumCol && !c.market), extra = col0() ? album.filter((c) => c.loose && !c.market) : [], dark = album.filter((c) => (c.collection_id === albumCol || (col0() && c.loose)) && c.market), col = cols.find((c) => c.id === albumCol);
     const got = all.filter((c) => c.owned).length, bn = dark.filter((c) => c.owned).length;
     app.innerHTML = `${head("Colección")}${!all.length ? `<div class="empty">${crown()}<h2>El álbum está vacío</h2><p>Las cartas aparecerán aquí cuando se publiquen.</p></div>` : `
       ${cols.length > 1 ? `<div class="colpick"><button class="ib" data-step="-1" aria-label="Colección anterior">${icon("back")}</button><label><span class="vh">Colección</span><select data-c>${cols.map((c) => { const mine = album.filter((x) => x.collection_id === c.id && !x.market); return `<option value="${c.id}" ${c.id === albumCol ? "selected" : ""}>${c.fresh ? "Estreno: " : ""}${esc(c.name)} (${mine.filter((x) => x.owned).length}/${mine.length})</option>`; }).join("")}</select></label><button class="ib" data-step="1" aria-label="Colección siguiente">${icon("next")}</button></div>` : ""}
-      <div class="prog"><div class="ptop"><span><b>${got}</b> de ${all.length}</span>${dark.length ? `<button class="mnbtn" data-mn>Mercado Negro <b>${bn}</b> de ${dark.length}</button>` : ""}<button class="ib" data-view aria-label="${asList ? "Ver como archivador" : "Ver como lista"}">${icon(asList ? "book" : "list")}</button></div><div class="bar"><i style="width:${(100 * got) / all.length}%"></i></div></div>
-      ${asList ? listView(all, dark) : `<div class="bhost"></div>`}`}`;
+      <div class="prog"><div class="ptop"><span><b>${got}</b> de ${all.length}${extra.some((c) => c.owned) ? ` y ${extra.filter((c) => c.owned).length} ${extra.filter((c) => c.owned).length === 1 ? "suelta" : "sueltas"}` : ""}</span>${dark.length ? `<button class="mnbtn" data-mn>Mercado Negro <b>${bn}</b> de ${dark.length}</button>` : ""}<button class="ib" data-view aria-label="${asList ? "Ver como archivador" : "Ver como lista"}">${icon(asList ? "book" : "list")}</button></div><div class="bar"><i style="width:${(100 * got) / all.length}%"></i></div>${midRow(all)}</div>
+      ${asList ? listView([...all, ...extra], dark) : `<div class="bhost"></div>`}`}`;
     if (!all.length) return;
     loadPhotos(app);
-    const book = asList ? null : binder($(".bhost"), { col, hue: colHue.get(col.id), cards: all, market: dark, start: page[albumCol] ?? 0, onOpen: open, onPage: (i) => (page[albumCol] = i) });
+    const book = asList ? null : binder($(".bhost"), { col, hue: colHue.get(col.id), cards: [...all, ...extra], market: dark, start: page[albumCol] ?? 0, onOpen: open, onPage: (i) => (page[albumCol] = i) });
+    $("[data-mids]")?.addEventListener("click", (e) => run(e.currentTarget, async () => { const g = await rpc("claim_mids", { p_col: null }); await refresh(); sound.reveal(4); toast(`+${[g.bits && gift("bits", g.bits), g.pack && gift("pack", g.pack)].filter(Boolean).join(" y ")}`); paint(); }));
     $("[data-mn]")?.addEventListener("click", () => { if (book) return book.go(book.market); filter = 9; paint(); });
     $("[data-view]").onclick = () => { asList = !asList; filter = 0; try { localStorage.setItem("lista", asList ? "1" : "0"); } catch {} paint(); };
     $$("[data-f]").forEach((b) => (b.onclick = () => { filter = +b.dataset.f; paint(); }));
@@ -277,14 +285,19 @@ async function albumScreen() {
     if ($("[data-c]")) $("[data-c]").onchange = (e) => go(e.target.value);
     $$("[data-step]").forEach((b) => (b.onclick = () => go(cols[(cols.findIndex((c) => c.id === albumCol) + +b.dataset.step + cols.length) % cols.length].id)));
     $$(".grid [data-id]").forEach((b) => (b.onclick = () => open(b.dataset.id)));
-    const k = me.collections.find((x) => x.id === albumCol); if (k?.fresh) { k.fresh = 0; drawNav(shownName); rpc("see_collection", { p_id: k.id }).catch(() => {}); }   // ya la ha mirado: fuera el aviso rojo
+    me.collections.filter((x) => x.fresh && (x.id === albumCol || (col0() && loose.has(x.id)))).forEach((k) => { k.fresh = 0; drawNav(shownName); rpc("see_collection", { p_id: k.id }).catch(() => {}); });   // ya la ha mirado: fuera el aviso rojo
   };
   paint();
+}
+// Premios al 25, 50, 75 y 100 % de una colección (las de 8 cartas o más; las secretas no cuentan)
+function midRow(all) {
+  const base = all.filter((c) => c.tier < 7), have = base.filter((c) => c.owned).length, done = me.mids[albumCol] || [], n = me.mid_ready.length; if (base.length < 8) return "";
+  return `<ol class="mids">${[[25, "bits", 10], [50, "bits", 20], [75, "pack", 1], [100, "special", 3]].map(([p, k, q]) => { const hit = have * 100 >= base.length * p, got = done.includes(p) || (p === 100 && hit); return `<li class="${got ? "ok" : hit ? "hit" : ""}" aria-label="${p} %: ${gift(k, q)}${got ? ", recogido" : ""}"><b>${p} %</b><span>${got ? icon("check", "gold") : `+${q} ${giftIcon(k)}`}</span></li>`; }).join("")}</ol>${n ? `<button class="btn" data-mids>${me.mid_ready.includes(albumCol) && n === 1 ? "Reclamar premio" : `Reclamar los ${n} premios de tus colecciones`}</button>` : ""}`;
 }
 function listView(all, dark) {
   const list = filter === 9 ? dark : all.filter((c) => !filter || c.tier === filter);
   return `<div class="chips" role="group" aria-label="Rareza"><button data-f="0" aria-pressed="${!filter}">Todas</button>${me.rarities.filter((r) => all.some((c) => c.tier === r.tier)).map((r) => `<button data-f="${r.tier}" class="t${r.tier}" aria-pressed="${filter === r.tier}">${esc(r.name)}</button>`).join("")}${dark.length ? `<button data-f="9" aria-pressed="${filter === 9}">Mercado Negro</button>` : ""}</div>
-      <div class="grid">${list.map((c) => `<button class="cell" data-id="${c.id}" aria-label="${c.owned ? esc(c.name) : `Te falta la número ${c.no || c.number}`}, ${esc(rar(c.tier).name)}">${cardHTML(c)}${c.copies > 1 ? `<em class="x2">×${c.copies}</em>` : ""}${tags(c)}<span>${c.owned ? esc(c.name) : `N.º ${c.no || c.number}`}</span></button>`).join("")}</div>`;
+      <div class="grid">${list.map((c) => `<button class="cell" data-id="${c.id}" aria-label="${c.owned ? esc(c.name) : c.loose ? "Te falta una carta suelta" : `Te falta la número ${c.no || c.number}`}, ${esc(rar(c.tier).name)}">${cardHTML(c)}${c.copies > 1 ? `<em class="x2">×${c.copies}</em>` : ""}${tags(c)}<span>${c.owned ? esc(c.name) : c.loose ? "Suelta" : `N.º ${c.no || c.number}`}</span></button>`).join("")}</div>`;
 }
 
 // «Nuevo» se va al abrir esa carta, y solo esa
@@ -345,11 +358,12 @@ async function profile() {
   app.innerHTML = `${head("Perfil")}<div class="load"></div>`;
   album = await rpc("album");
   const bonds = album.filter((c) => c.tier === 8 && c.owned).length, base = album.filter((c) => !c.market && c.tier < 8), got = base.filter((c) => c.owned), black = album.filter((c) => c.market && c.owned).length, best = Math.max(0, ...got.map((c) => c.tier));
-  app.innerHTML = `${head("Perfil")}<div class="pf ${me.look.banner ? "bn" : ""}" data-look><label class="avpick" aria-label="Cambiar foto de perfil">${ava(me.display_name, "lg")}<i>${icon("camera")}</i><input type="file" accept="image/*"></label><h2>${esc(me.display_name)}</h2>${titleHTML(me.look.title)}<p>Nivel ${level().lv}${me.role === "admin" ? ", administrador" : ""}</p></div>
+  app.innerHTML = `${head("Perfil")}<div class="pf ${me.look.banner ? "bn" : ""}" data-look><label class="avpick" aria-label="Cambiar foto de perfil">${ava(me.display_name, "lg")}<i>${icon("camera")}</i><input type="file" accept="image/*"></label><h2>${esc(me.display_name)}</h2>${titleHTML(me.look.title)}<a class="lvlink" href="#/nivel">${lvBadge(level().lv)}<span>Nivel ${level().lv}${me.role === "admin" ? ", administrador" : ""}</span><span class="bar"><i style="width:${level().pct}%"></i></span></a></div>
     <dl class="stats"><div><dt>Sobres abiertos</dt><dd>${fmt(me.packs_opened)}</dd></div><div><dt>Cartas</dt><dd>${got.length} de ${base.length}</dd></div><div><dt>Mejor rareza</dt><dd class="rar t${best}">${best ? esc(rar(best).name) : "Ninguna"}</dd></div></dl>
     ${black ? `<p class="hint mid">${black} ${black === 1 ? "carta" : "cartas"} del Mercado Negro</p>` : ""}${bonds ? `<p class="hint mid"><a class="rar t8" href="#/coleccion" data-bond>${bonds} ${bonds === 1 ? "carta" : "cartas"} de Lealtad</a></p>` : ""}
     <h2 class="cap">Jugador</h2><div class="menu">
       <a href="#/vestuario">${icon("hanger")}Personalización${icon("next")}</a>
+      <a href="#/nivel">${icon("crown2")}Nivel y premios${me.level.ready ? `<em class="cnt">${me.level.ready}</em>` : ""}${icon("next")}</a>
       <a href="#/logros">${icon("target")}Logros${me.ach_ready ? `<em class="cnt">${me.ach_ready}</em>` : ""}${icon("next")}</a>
       <a href="#/proponer">${icon("camera")}Proponer fotos o una colección${icon("next")}</a>
       <a href="#/sugerencias">${icon("bulb")}Sugerencias${me.wishes_in ? `<em class="cnt">${me.wishes_in}</em>` : ""}${icon("next")}</a>
@@ -398,7 +412,7 @@ addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEven
 
 // ── Rutas ──
 const screens = { "": () => home(), aviso: (id) => { history.replaceState(null, "", "#/"); home(); if (!(me.alerts || []).some((a) => a.id === id)) return toast("Ese aviso ya no está disponible"); if (!$("#welcome")) setTimeout(() => tellAlerts(id), 250); }, sobre: packScreen, coleccion: albumScreen, tienda: async () => (await import("./tienda.js")).shop(app, me, { refresh, route, head, drawNav }), vestuario: async () => (await import("./tienda.js")).wardrobe(app, me, { refresh, route, head }), misiones: async () => (await import("./misiones.js")).default(app, me, { refresh, head, missionRow, bindMissions, until }),
-  mias: mine, pase: async () => (await import("./pase.js")).pass(app, me, { refresh, route, head }), pisa: async () => (await import("./pisa.js")).pisa(app, me, { refresh, route, head }), combates: async (arg) => (await import("./combates.js")).fights(app, me, { refresh, route, head, arg }), reliquias: async (arg) => (await import("./reliquias.js")).relics(app, me, { refresh, route, head, arg }), taller: forge, version: async () => (await import("./version.js")).versions(app, { head, admin: me.role === "admin" }), perfil: profile, juegos: async () => (await import("./arcade.js")).arcade(app, me, { refresh, route, head }), logros: async () => (await import("./logros.js")).logros(app, me, { refresh, route, head, drawNav }), evento: async (arg) => (await import("./evento.js")).evento(app, me, { refresh, head, arg, drawNav }), sugerencias: async () => (await import("./buzon.js")).buzon(app, me, { refresh, head, drawNav }), ...Object.fromEntries([["muro", "wall"], ["grupo", "group"], ["proponer", "suggest"], ["novedades", "news"]].map(([r, f]) => [r, async () => (await import("./social.js"))[f](app, me, { refresh, route, head, drawNav })])), intercambiar: async (arg) => (await import("./trade.js")).default(app, me, { refresh, route, head, arg, drawNav }), panel: async (arg) => (await import("./admin.js")).default(app, me, { refresh, route, head, arg }) };
+  mias: mine, pase: async () => (await import("./pase.js")).pass(app, me, { refresh, route, head }), pisa: async () => (await import("./pisa.js")).pisa(app, me, { refresh, route, head }), combates: async (arg) => (await import("./combates.js")).fights(app, me, { refresh, route, head, arg }), reliquias: async (arg) => (await import("./reliquias.js")).relics(app, me, { refresh, route, head, arg }), taller: forge, version: async () => (await import("./version.js")).versions(app, { head, admin: me.role === "admin" }), perfil: profile, juegos: async () => (await import("./arcade.js")).arcade(app, me, { refresh, route, head }), nivel: async () => (await import("./nivel.js")).nivel(app, me, { refresh, route, head, drawNav }), logros: async () => (await import("./logros.js")).logros(app, me, { refresh, route, head, drawNav }), evento: async (arg) => (await import("./evento.js")).evento(app, me, { refresh, head, arg, drawNav }), sugerencias: async () => (await import("./buzon.js")).buzon(app, me, { refresh, head, drawNav }), ...Object.fromEntries([["muro", "wall"], ["grupo", "group"], ["proponer", "suggest"], ["novedades", "news"]].map(([r, f]) => [r, async () => (await import("./social.js"))[f](app, me, { refresh, route, head, drawNav })])), intercambiar: async (arg) => (await import("./trade.js")).default(app, me, { refresh, route, head, arg, drawNav }), panel: async (arg) => (await import("./admin.js")).default(app, me, { refresh, route, head, arg }) };
 let turn = 0;
 // Celebra las colecciones recién completadas en cuanto no haya nada delante
 async function party() {
@@ -435,6 +449,7 @@ export async function route(quiet) {
   if (moved) enter(dir);
   party();
   if (me && achs !== null && me.ach_ready > achs && name !== "logros") toast("¡Logro completado! Reclámalo en tu perfil"); achs = me ? me.ach_ready : null;
+  if (me && lvs !== null && me.level.lv > lvs && name !== "nivel") { sound.reveal(3); toast(`¡Subes al nivel ${me.level.lv}! Reclama tu premio en tu perfil`); } lvs = me ? me.level.lv : null;
   ticking = setInterval(() => {
     $$("[data-time]").forEach((x) => (x.textContent = timeLeft())); $$("[data-left]").forEach((x) => (x.textContent = timeLeft(x.dataset.left)));
     if (me && !me.free_ready && new Date(me.reset_at) < Date.now() && !$("#overlay").children.length) boot();

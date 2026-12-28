@@ -6,9 +6,14 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zb";
+export const EDITION = "1.1-zc";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zc", "todos", "Nivel de jugador nuevo: subes con sobres, cartas, partidas, misiones, cambios, logros y fotos. Cada nivel tiene premio, y hay títulos y marcos exclusivos"],
+  ["1.1-zc", "todos", "16 logros nuevos, cuatro de ellos ocultos, y más escalones en los que ya había"],
+  ["1.1-zc", "todos", "Premios al llegar al 25, 50 y 75 % de cada colección"],
+  ["1.1-zc", "todos", "Las cartas sueltas, como la de la ruleta o la de inocentes, salen ahora en el álbum de El Comando"],
+  ["1.1-zc", "admin", "Puedes elegir las rarezas de los borradores de todas las colecciones a la vez, y guardar solo las que tengas claras"],
   ["1.1-zb", "todos", "Aportar fotos y colecciones ahora da polvo: 30 por foto y 100 por colección aceptada"],
   ["1.1-za", "todos", "El cofre baja de precio y da más coronas y polvo, pero ya no trae siempre un fragmento de reliquia"],
   ["1.1-za", "admin", "En Panel, Reliquias puedes cambiar la probabilidad de fragmento del cofre"],

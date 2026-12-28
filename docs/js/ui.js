@@ -82,6 +82,8 @@ export const label = (c, rarity) => `<p class="rar t${c.tier}">${esc(rarity)}</p
 export const backHTML = (b = my.look.back) => { const s = b?.s || "comando"; return `<div class="card back whole ${b?.p ? "bk-img" : ""}"><div class="ph">${b?.p ? `<img alt="" data-photo="${esc(b.p)}">` : `${crown()}<img alt="" data-paint="${esc(s)}">`}</div>${!b?.p && BACK_FX[s] ? `<i class="bkfx b-${BACK_FX[s]}"></i>` : ""}</div>`; };
 // Tapete de combate
 export const matHTML = (m) => `<div class="mat"><img alt="" ${m?.p ? `data-photo="${esc(m.p)}"` : `data-paint="mat-${esc(m?.s || "clasico")}"`}></div>`;
+// Medalla de nivel: el metal cambia al 10, 25, 50 y 75
+export const metal = (lv) => (lv >= 75 ? "maestro" : lv >= 50 ? "diamante" : lv >= 25 ? "oro" : lv >= 10 ? "plata" : "bronce"), lvBadge = (lv, cls = "") => `<span class="lvb ${metal(lv)} ${cls}" role="img" aria-label="Nivel ${lv}"><i>${lv}</i></span>`;
 export const titleHTML = (t, tag = "p") => (t ? `<${tag} class="ttl tc-${esc(t.c || "t1")}">${esc(t.s)}</${tag}>` : "");
 // Efecto que envuelve la carta al inspeccionarla y en combate: una capa detrás y otra delante
 export const glowHTML = (g = my.look.glow) => { if (!g?.s) return ""; const n = { petalos: 9, ventisca: 14, llamas: 21, humo: 7 }[g.s] || 0; return `<div class="cglow g-${esc(g.s)}" aria-hidden="true"><i class="gb"></i>${Array.from({ length: n }, (_, i) => `<b style="--n:${i};--x:${(i * 37) % 100}%;--d:${(-(i * 0.61) % 4).toFixed(2)}s;--t:${(2.4 + ((i * 7) % 5) * 0.45).toFixed(2)}s;--z:${(0.7 + ((i * 5) % 6) * 0.12).toFixed(2)}"></b>`).join("")}</div>`; };
