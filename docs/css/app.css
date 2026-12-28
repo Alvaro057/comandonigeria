@@ -672,3 +672,6 @@ body > .snow { transition: opacity .3s; -webkit-mask: linear-gradient(#000 18%, 
 .cols2.two .colcard .pk { position: static; } .cols2.two .colcard .art { position: static; width: 74px; aspect-ratio: 2/3; display: block; transform: rotate(-4deg); }
 .cols2.two .colcard:last-child:nth-child(odd) { grid-column: 1/-1; flex-direction: row; text-align: left; padding: 10px 16px; gap: 16px; }
 .play4 > div { order: -1; }
+/* Muro: reacciones recogidas y sobres seguidos juntos */
+.reacts:not(.open) button { filter: none; } .reacts .radd { min-width: 44px; padding: 0 10px; display: grid; place-items: center; color: var(--mute); border-color: #2c2c32; } .radd .i { width: 22px; height: 22px; } .reacts.open { width: fit-content; padding: 3px; border-radius: 24px; background: #1b1b1e; animation: fade .18s; } .reacts.open button { filter: none; }
+.post.fpile .minis { margin-top: 10px; } .mv { display: block; } .post.fpile .link { margin-top: 6px; min-height: 40px; }

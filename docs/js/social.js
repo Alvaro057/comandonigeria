@@ -26,7 +26,12 @@ function story(f, rar) {
 }
 const item = (f, rar) => `<article class="post" data-f="${f.id}">${ava(f.who)}<div><p>${story(f, rar)}</p><time>${ago(f.at)}</time>
   ${f.cards.length ? `<div class="minis">${f.cards.slice(0, 5).map((c, i) => `<button data-v="${i}" aria-label="Ver ${esc(c.name)}">${cardHTML(c.photo_path ? { ...c, owned: true } : c)}</button>`).join("")}</div>` : ""}
-  <div class="reacts">${EMOJI.map((e) => `<button data-e="${e}" aria-pressed="${f.mine_emoji === e}" aria-label="Reaccionar con ${e}">${e}${f.reactions?.[e] ? `<i>${f.reactions[e]}</i>` : ""}</button>`).join("")}</div></div></article>`;
+  ${reacts(f)}</div></article>`;
+// A la vista, solo lo que ya tiene; el resto sale al tocar la cara
+function reacts(f, open) { const has = EMOJI.filter((e) => f.reactions?.[e] > 0), l = open ? EMOJI : has; return `<div class="reacts ${open ? "open" : ""}">${l.map((e) => `<button data-e="${e}" aria-pressed="${f.mine_emoji === e}" aria-label="Reaccionar con ${e}">${e}${f.reactions?.[e] ? `<i>${f.reactions[e]}</i>` : ""}</button>`).join("")}${open ? "" : `<button class="radd" data-more aria-label="Reaccionar">${icon("smile")}</button>`}</div>`; }
+// Lo que alguien saca seguido (en menos de 3 horas) va en una sola tarjeta
+const pileUp = (list) => { const out = []; for (const f of list) { const p = out[out.length - 1], q = p?.[p.length - 1]; if (q && f.kind === "open" && q.kind === "open" && f.who === q.who && f.mine === q.mine && p.length < 6 && new Date(q.at) - new Date(f.at) < 108e5) p.push(f); else out.push([f]); } return out; };
+const bundle = (l, rar) => { const cs = l.flatMap((f) => f.cards), best = [...cs].sort((a, b) => b.tier - a.tier)[0], f = l[0]; return `<article class="post fpile" data-g="${f.id}">${ava(f.who)}<div><p><b>${f.mine ? "Tú" : esc(f.who)}</b> ${f.mine ? "has" : "ha"} sacado ${cs.length} cartas buenas en ${l.length} sobres${best ? `. La mejor, ${esc(best.name)} <span class="rar t${best.tier}">(${esc(rar(best.tier))})</span>` : ""}</p><time>${ago(f.at)}</time><div class="minis">${[...cs].sort((a, b) => b.tier - a.tier).slice(0, 4).map((c) => `<span class="mv">${cardHTML(c.photo_path ? { ...c, owned: true } : c)}</span>`).join("")}</div><button class="link" data-openg aria-expanded="false">Ver los ${l.length}</button></div></article>`; };
 
 // Lo último del grupo, para Inicio. Pide desde un número enorme para no marcarlo como visto.
 export async function latest(el, me) {
@@ -45,8 +50,11 @@ export async function wall(app, me, { head, refresh, drawNav }) {
   app.innerHTML = `${head("Muro")}<a class="tipcard" href="#/proponer">${icon("camera")}<span>Propón fotos y gana recompensas</span>${icon("next")}</a><div class="posts"></div>`;
   const box = $(".posts");
   const add = (list) => {
-    box.insertAdjacentHTML("beforeend", list.map((f) => item(f, rar)).join(""));
-    list.forEach((f) => bind($(`[data-f="${f.id}"]`, box), f));
+    pileUp(list).forEach((g) => {
+      if (g.length < 2) { box.insertAdjacentHTML("beforeend", item(g[0], rar)); return bind(box.lastElementChild, g[0]); }
+      box.insertAdjacentHTML("beforeend", bundle(g, rar)); const el = box.lastElementChild;
+      $("[data-openg]", el).onclick = () => { const t = document.createElement("div"); t.innerHTML = g.map((f) => item(f, rar)).join(""); const news = [...t.children]; el.replaceWith(...news); news.forEach((n, i) => bind(n, g[i])); loadPhotos(box); news[0].querySelector("button")?.focus({ preventScroll: true }); };
+    });
     loadPhotos(box); $(".more", app)?.remove();
     if (list.length === 30) { app.insertAdjacentHTML("beforeend", `<button class="btn line more">Ver más</button>`); $(".more", app).onclick = (e) => run(e.target, async () => add(await rpc("get_feed", { p_before: list[29].id }))); }
   };
@@ -56,12 +64,14 @@ export async function wall(app, me, { head, refresh, drawNav }) {
       const s = sheet(`<div class="tilt">${cardHTML({ ...c, owned: true }, { full: true })}</div>${label(c, rar(c.tier))}<h2>${esc(c.name)}</h2><p class="meta">${f.mine ? "La sacaste tú" : `La sacó ${esc(f.who)}`}, ${ago(f.at)}. ${c.owned ? `Tienes ${c.copies}` : "Te falta"}</p>`, { cls: "detail" });
       tilt($(".tilt", s));
     }));
+    const swap = (open) => { const n = document.createElement("div"); n.innerHTML = reacts(f, open); $(".reacts", el).replaceWith(n.firstElementChild); react(el, f); };
+    const react = () => { $("[data-more]", el)?.addEventListener("click", () => { swap(true); $(".reacts button", el).focus({ preventScroll: true }); });
     $$("[data-e]", el).forEach((b) => (b.onclick = () => run(null, async () => {
     const e = b.dataset.e, next = f.mine_emoji === e ? null : e; f.reactions ??= {};
     await rpc("react", { p_feed: f.id, p_emoji: next });
     if (f.mine_emoji) f.reactions[f.mine_emoji]--; if (next) f.reactions[next] = (f.reactions[next] || 0) + 1; f.mine_emoji = next;
-    const n = document.createElement("div"); n.innerHTML = item(f, rar); $(".reacts", el).replaceWith($(".reacts", n)); bind(el, f);
-  }))); };
+    swap(false);
+  }))); }; react(); };
   all.length ? add(all) : (box.outerHTML = `<div class="empty">${crown()}<h2>Sin actividad</h2><p>Aquí aparecerán las mejores cartas, los intercambios y las colecciones completadas del grupo.</p></div>`);
 }
 
