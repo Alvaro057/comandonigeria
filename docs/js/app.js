@@ -42,7 +42,7 @@ const packs = () => {
 };
 // Los sobres de reliquia van en la misma estantería, a la izquierda del general
 const relicPacks = () => { const R = me.relic; if (!R.open) return []; const mk = (k, name, txt, left, price) => ({ id: k, relic: k, hue: k === "mix" ? 42 : 225, name, txt, cover: R.covers?.[k], cards: 1, left, price, ready: left > 0 });
-  return [...(R.open > 1 || R.mix ? [mk("mix", "Sobre mixto", "3 fragmentos al azar de cualquier reliquia", R.mix, R.price)] : []), mk("relic", R.open > 1 ? "Sobre a elegir" : "Sobre de reliquia", R.open > 1 ? "2 fragmentos de la reliquia que elijas" : "2 fragmentos", R.packs, R.open > 1 ? R.pick : R.price)].reverse(); };
+  return [...(R.open > 1 || R.mix ? [mk("mix", "Reliquia al azar", "3 fragmentos al azar de cualquier reliquia", R.mix, R.price)] : []), mk("relic", R.open > 1 ? "Reliquia a elegir" : "Sobre de reliquia", R.open > 1 ? "2 fragmentos de la reliquia que elijas" : "2 fragmentos", R.packs, R.open > 1 ? R.pick : R.price)].reverse(); };
 const relicLeft = () => (me.relic.open ? me.relic.packs + me.relic.mix : 0);
 const hours = () => { const h = +me.free_hours; return h === 1 ? "hora" : `${h.toLocaleString("es-ES")} horas`; };
 const until = (d) => { const h = Math.max(0, (new Date(d) - Date.now()) / 36e5); return h >= 48 ? `${Math.floor(h / 24)} días` : h >= 1 ? `${Math.floor(h)} h` : `${Math.ceil(h * 60)} min`; };

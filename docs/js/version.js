@@ -6,9 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-v";
+export const EDITION = "1.1-w";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-w", "todos", "Los sobres de reliquia tienen nombres más claros: al azar (3 fragmentos de cualquiera) y a elegir (2 de la que tú quieras)"],
   ["1.1-v", "todos", "El sobre de reliquia lleva en la portada la reliquia que está activa"],
   ["1.1-u", "admin", "Al aceptar un pedido, la persona recibe «¡Compra confirmada!» con las gracias, en el móvil y dentro de la app"],
   ["1.1-t", "todos", "La app se adapta al ordenador: menú a la izquierda, más contenido en pantalla, y teclado para abrir sobres, girar cartas, pasar el álbum y jugar"],

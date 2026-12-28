@@ -229,7 +229,7 @@ export async function shareText(text, url) {
 export { sound, music, autoplay } from "./sound.js";
 
 // Premios del juego: nombre e icono
-const GIFT = { dust: ["de polvo", "de polvo", "dust", "gem"], crowns: ["corona", "coronas", "crown2", "coin"], bits: ["bit", "bits", "bit", "bitc"], pack: ["sobre del Comando", "sobres del Comando", "pack", "gold"], special: ["sobre de colección", "sobres de colección", "pack", "gem"], chest: ["cofre", "cofres", "chest", "gold"], relic: ["sobre de reliquia", "sobres de reliquia", "relic", "gem"], mix: ["sobre mixto", "sobres mixtos", "relic", "gem"] };
+const GIFT = { dust: ["de polvo", "de polvo", "dust", "gem"], crowns: ["corona", "coronas", "crown2", "coin"], bits: ["bit", "bits", "bit", "bitc"], pack: ["sobre del Comando", "sobres del Comando", "pack", "gold"], special: ["sobre de colección", "sobres de colección", "pack", "gem"], chest: ["cofre", "cofres", "chest", "gold"], relic: ["sobre de reliquia", "sobres de reliquia", "relic", "gem"], mix: ["sobre de reliquia al azar", "sobres de reliquia al azar", "relic", "gem"] };
 export const gift = (k, n) => `${fmt(n)} ${GIFT[k][n === 1 ? 0 : 1]}`, giftIcon = (k) => icon(GIFT[k][2], GIFT[k][3]), GIFTS = Object.keys(GIFT).filter((k) => k !== "mix");
 // Botón para elegir un archivo dentro de un formulario; enseña cuál se ha elegido
 export const filePick = (name, text, accept = "image/*") => `<label class="btn line pickf">${icon("camera")}<span>${text}</span><input name="${name}" type="file" accept="${accept}"></label>`;
