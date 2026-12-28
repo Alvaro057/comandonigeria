@@ -6,9 +6,11 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zd";
+export const EDITION = "1.1-ze";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-ze", "todos", "Pisa Alpargatas: notas de mantener mejoradas, con los puntos subiendo mientras aguantas y un momento para volver a pisar si se te escapa"],
+  ["1.1-ze", "todos", "La tienda empieza por el pase y las monedas, con carteles nuevos"],
   ["1.1-zd", "todos", "Los packs de coronas y polvo traen más por el mismo precio, y algunos incluyen sobres de regalo"],
   ["1.1-zd", "todos", "Tu primera compra de monedas trae el doble, y comprar algo da el título Mecenas del Comando"],
   ["1.1-zd", "todos", "El Pase Premium tiene ventajas toda la temporada: sobre gratis cada 4 horas, el doble de coronas diarias y distintivo en el grupo"],
