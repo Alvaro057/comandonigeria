@@ -1,7 +1,7 @@
 import { xmas, theme, greeting, garland, hat, snow, decorate, setTheme } from "./navidad.js";
 import { sb, rpc, fresh as news, upload, shrink, login, join, logout, changePassword } from "./api.js";
-import { lvBadge, $, $$, esc, fmt, icon, logo, crown, cardHTML, colNames, colHue, avatars, looks, my, gift, giftIcon, tags, titleHTML, ava, label, packArt, loadPhotos, pour, toast, run, sheet, ask, sound, music, autoplay, useFrame } from "./ui.js";
-import { art, duelArt } from "./iconos.js";
+import { setPhoto, lvBadge, $, $$, esc, fmt, icon, logo, crown, cardHTML, colNames, colHue, avatars, looks, my, gift, giftIcon, tags, titleHTML, ava, label, packArt, loadPhotos, pour, toast, run, sheet, ask, sound, music, autoplay, useFrame } from "./ui.js";
+import { duelArt } from "./iconos.js";
 import { mountPack, reveal } from "./pack.js";
 import { boxArt, setShows } from "./cofre.js";
 import { binder } from "./binder.js";
@@ -141,22 +141,23 @@ function auth(token) {
 // Iconos a los lados: lo que se puede recoger, con su aviso
 const claims = () => me.missions.concat(me.weekly).filter((m) => !m.claimed && m.have >= m.goal).length;
 function sides() {
-  const b = (href, a, l, n, x = "") => `<a class="sb ${n ? "hot" : ""}" href="${href}" ${x}>${art(a)}<span>${l}</span>${n ? `<em>${typeof n === "number" ? Math.min(99, n) : "!"}</em>` : ""}</a>`, R = me.relic, ev = (me.events || [])[0];
-  return [[b("#/", "diaria", "Diaria", me.daily.ready && "!", 'data-down=".daily"'), b("#/", "mision", "Misiones", claims(), 'data-down=".daily .mission"'), b("#/logros", "logro", "Logros", me.ach_ready), b("#/nivel", "nivel", "Nivel", me.level.ready)].join(""),
-    [me.pass && b("#/pase", "pase", "Pase", me.pass.ready), ev && b(`#/evento/${ev.id}`, "ruleta", "Ruleta", ev.ready && "!"), R.open && b("#/reliquias", "reliquia", "Reliquias", R.chests + R.packs + R.mix), b("#/novedades", "novedad", "Novedades", me.news_new)].filter(Boolean).join("")];
+  const b = (href, i, l, n, x = "") => `<a class="sb ${n ? "hot" : ""}" href="${href}" ${x}><i>${icon(i)}</i><span>${l}</span>${n ? `<em>${typeof n === "number" ? Math.min(99, n) : "!"}</em>` : ""}</a>`, R = me.relic, ev = (me.events || [])[0], n = claims();
+  return [[b("#/", "scroll", "Misiones", me.daily.ready ? "!" : n, 'data-down=".daily"'), b("#/logros", "trophy", "Logros", me.ach_ready), b("#/nivel", "crown2", "Nivel", me.level.ready)].join(""),
+    [me.pass && b("#/pase", "ticket", "Pase", me.pass.ready), ev && b(`#/evento/${ev.id}`, "wheel", "Ruleta", ev.ready && "!"), R.open ? b("#/reliquias", "relic", "Reliquias", R.chests + R.packs + R.mix) : b("#/novedades", "news", "Novedades", me.news_new)].filter(Boolean).join("")];
 }
 // Tu carta en el centro: la primera de tu vitrina o, si no hay, la mejor que tengas
 const fav = { html: "", id: null };
 async function favorite() {
   const own = (await rpc("album")).filter((c) => c.owned && c.tier !== 8), c = me.showcase.map((id) => own.find((x) => x.id === id)).find(Boolean) || own.sort((a, b) => b.tier - a.tier || !!b.market - !!a.market || a.number - b.number)[0], el = $("[data-fav]"); if (!el) return;
   fav.html = c ? `<button class="stg-card t${c.tier}" aria-label="Ver ${esc(c.name)}">${cardHTML({ ...c, fresh: false }, { full: true })}</button><p>${esc(c.name)}</p>` : `<a class="stg-card none" href="#/sobre">${packArt(me.general_cover, "Sobre del Comando")}</a>`;
-  el.innerHTML = fav.html; loadPhotos(el); const b = $("button", el); if (b) b.onclick = () => detail(c);
+  el.innerHTML = fav.html; loadPhotos(el); $$("img[data-photo]", el).forEach((i) => setPhoto(i).catch(() => {})); const b = $("button", el); if (b) b.onclick = () => detail(c);
 }
 function home(top = prizes()) {
   const { lv, pct } = level(), k = packs()[0], n = packsLeft(), note = (href, i, txt, x = "") => `<a href="${href}" ${x}>${icon(i)}<span>${txt}</span>${icon("next")}</a>`;
   const notes = [
     ...(me.alerts || []).map((a) => note(`#/aviso/${a.id}`, KINDS[a.kind].icon, esc(a.title))),
     me.mid_ready.length ? note("#/coleccion", "book", me.mid_ready.length === 1 ? "Un premio de colección por reclamar" : `${me.mid_ready.length} premios de colección por reclamar`, "data-mid") : "",
+    me.news_new && me.relic.open ? note("#/novedades", "news", me.news_new === 1 ? "1 novedad" : `${me.news_new} novedades`) : "",
     me.trades_in ? note("#/intercambiar", "swap", me.trades_in === 1 ? "Nueva oferta de intercambio" : `${me.trades_in} ofertas de intercambio`) : me.trades_news ? note("#/intercambiar", "swap", "Respuesta a tu oferta de intercambio") : "",
     me.wishes_in ? note("#/sugerencias", "bulb", me.wishes_in === 1 ? "Una sugerencia nueva en el buzón" : `${me.wishes_in} sugerencias nuevas en el buzón`) : "",
     me.group.prize ? note("#/misiones", "target", `Objetivo del grupo completado: +${gift("pack", me.group.prize)}`) : "",

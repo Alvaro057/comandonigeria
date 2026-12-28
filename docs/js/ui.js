@@ -12,6 +12,9 @@ export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches
 
 // ── Iconos (trazo) ──
 const I = {
+  wheel: '<circle cx="12" cy="13" r="8.500"/><circle cx="12" cy="13" r="1.800"/><path d="M12 4.500v6.700M12 14.800v6.700M4.600 8.800l5.800 3.300M13.600 13.900l5.800 3.300M19.400 8.800l-5.800 3.300M10.400 13.900l-5.800 3.300M10 1.500h4l-2 3.200z"/>',
+  trophy: '<path d="M7 3h10v6.500a5 5 0 0 1-10 0zM7 5H3.500c0 3.500 1.200 5.500 3.900 6M17 5h3.500c0 3.500-1.200 5.500-3.900 6M12 14.500V18M8 21h8M9.500 18h5l.8 3h-6.600z"/>',
+  scroll: '<path d="M7 3h11.500a2 2 0 0 1 2 2v2H17M7 3a2 2 0 0 1 2 2v12.500M17 7v11a3 3 0 0 1-3 3H5.500A2.500 2.500 0 0 1 3 18.500V17.500h11V18.500M11.500 10.500l1.300 1.300 2.200-2.500"/>',
   home: '<path d="M3 11l9-8 9 8M5.5 9.5V21h4.5v-6h4v6h4.500V9.500"/>',
   cards: '<path d="M8.500 7.500l9-2 3 13-9 2z"/><path d="M8.300 6.500L3 8.500l3.500 11.500 3-.8"/><path d="M14.200 10.500l1.700 2.500-.8 3-1.700-2.500z"/>',
   pack: '<path d="M6 3h12l-.6 3 .6 3v9l.4 3H5.600L6 18V9l.6-3z"/><path d="M6.600 6h10.800M6 18h12"/><path d="M9 13l1.300 1L12 11.500l1.700 2.500 1.300-1-.5 2.700h-5z"/>',
@@ -135,7 +138,7 @@ function dyed(path, hue) {
   })());
   return dyes.get(key);
 }
-async function setPhoto(img) {
+export async function setPhoto(img) {
   const u = await (img.dataset.paint ? picture(img.dataset.paint) : img.dataset.hue ? dyed(img.dataset.photo, +img.dataset.hue) : photo(img.dataset.photo));
   if (u) { img.onload = () => img.classList.add("on"); img.src = u; }
   else img.closest(".ava") ? img.remove() : img.closest(".card,.pack,.banner")?.classList.add("nophoto");
