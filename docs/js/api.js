@@ -54,7 +54,7 @@ const MSG = {
   BAD_CODE: "Ese código no existe o ha caducado.",
   CODE_USED: "Ya has canjeado ese código.",
   NO_ADMIN: "Solo el administrador puede hacer eso.",
-  BAD_NAME: "El nombre debe tener entre 2 y 20 caracteres, con letras o números.",
+  BAD_NAME: "Ese nombre no vale: usa entre 2 y 20 letras o números.",
   BAD_PASSWORD: "La contraseña debe tener al menos 8 caracteres. Prueba con una menos fácil.",
   BAD_INVITE: "La invitación ya se ha usado o ha caducado. Pide otra al administrador.",
   NAME_TAKEN: "Ese nombre ya está cogido. Prueba con otro.",

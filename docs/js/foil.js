@@ -1,5 +1,6 @@
 // Marcos y texturas de las cartas. Todo se dibuja aquí una vez y se guarda
 // como variable CSS: --frame-1…8 y --tx-*.
+import { SEASONS } from "./temporadas.js";
 const root = document.documentElement.style;
 const CROWN = "M12 62L2 18l27 17L50 2l21 33 27-17-10 44c-25-7-51-7-76 0z";
 
@@ -35,7 +36,8 @@ function frame(t, style) {
     real: () => `<path d="M18.500 18.500H72C60 24 58 30 58 38 48 36 36 36 38 58 30 58 24 60 18.500 72Z" fill="#0a0810"/>` + line("M72 18.500C60 24 58 30 58 38 48 36 36 36 38 58 30 58 24 60 18.500 72", 2.2) + `<g transform="translate(20 21)rotate(-45 12 12)scale(.27)"><path d="${CROWN}" fill="url(#g)" stroke="${hot}" stroke-width="4" stroke-linejoin="round"/></g><circle cx="58" cy="38" r="2.600" fill="${hot}"/><circle cx="38" cy="58" r="2.600" fill="${hot}"/>`,
     circuito: () => `<path d="M18.500 18.500H58L18.500 58Z" fill="#0a0810e0"/>` + line("M20 34H30L40 24H62M20 46H34L48 32H54M20 58V52M26 20V26L20 30M74 20H58", 1.5) + [[62, 24], [54, 32], [20, 60], [34, 46]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.600" fill="#0a0810" stroke="${hot}" stroke-width="1.300"/>`).join(""),
   };
-  const drawn = ALT[style]?.() || corner;
+  // Los del pase llevan en cada esquina el dibujo de su mes, en el metal de la rareza
+  const sea = SEASONS[style], drawn = sea ? `<path d="M18.500 18.500H88Q68 68 18.500 88Z" fill="#0a0810"/>${line("M88 18.500Q68 68 18.500 88", 3)}${line("M79 18.500Q61 61 18.500 79", 1, hot)}<g transform="translate(20 20)scale(1.500)"><path d="${sea.p}" fill="url(#g)" stroke="${hot}" stroke-width=".7" stroke-linejoin="round"/></g>` : ALT[style]?.() || corner;
   const flip = (x, y) => `<g transform="translate(${x ? 300 : 0} ${y ? 400 : 0})scale(${x ? -1 : 1} ${y ? -1 : 1})">${drawn}</g>`;
   const stud = (x, y, s) => `<g transform="translate(${x} ${y})"><path d="M0 ${-s * 1.700}L${s} 0 0 ${s * 1.700} ${-s} 0Z" fill="#0a0810" stroke="url(#g)" stroke-width="1.600"/><path d="M0 ${-s}L${s * 0.55} 0 0 ${s} ${-s * 0.55} 0Z" fill="${hot}"/></g>`;
   // Remate superior: crece con la rareza

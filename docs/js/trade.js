@@ -57,6 +57,7 @@ async function compose(app, me, { head }) {
   $$("[data-p]").forEach((b) => (b.onclick = () => run(b, async () => pick(people.find((p) => p.id === b.dataset.p), ...(await load(b.dataset.p))))));
 
   function pick(who, theirs, frags) {
+    theirs = theirs.filter((c) => c.tier < 8);   // Lealtad y Magistrales no se cambian
     const want = new Set(), give = new Set(), has = new Set(theirs.map((c) => c.id)), pos = (c) => `${c.no || ""} ${colNames.get(c.collection_id) || ""}`.trim();
     // Cada lado con su filtro: lo que le falta al otro, repetidas, colección y rareza
     const L = { list: theirs.map((c) => ({ ...c, n: c.theirs, lacks: !c.owned })), set: want, other: give, title: "Quieres", lack: "Me faltan", tag: "Te falta", col: "", tier: "", need: theirs.some((c) => !c.owned), dup: false };

@@ -7,6 +7,8 @@ import { eventCard } from "./evento.js";
 import { alerta, KINDS, waiting } from "./alerta.js";
 import { VERSION } from "./version.js";
 import { wearFrames } from "./foil.js";
+import { seasonStyles, SEASONS } from "./temporadas.js";
+seasonStyles();
 import { tilt, needsMotionPermission, askMotion } from "./tilt.js";
 import { canPush, pushOn, enablePush, disablePush, isApp, isIOS } from "./push.js";
 
@@ -49,7 +51,7 @@ export const MISSION = { open: (n) => `Abre ${n1(n, "un sobre", "sobres")}`, ope
 export const missionRow = (m) => { const t = MISSION[m.key]?.(m.goal) || m.key; return `<div class="mission ${m.claimed ? "ok" : ""}"><div><b>${t}</b><div class="bar" role="progressbar" aria-label="${t}" aria-valuenow="${m.have}" aria-valuemin="0" aria-valuemax="${m.goal}"><i style="width:${(100 * m.have) / m.goal}%"></i></div></div>${m.claimed ? icon("check", "gold") : m.have >= m.goal ? `<button class="btn" data-m="${m.key}" aria-label="Recoger ${gift(m.kind, m.reward)}">+${m.reward} ${giftIcon(m.kind)}</button>` : `<span>${fmt(m.have)}/${fmt(m.goal)} <em title="${gift(m.kind, m.reward)}">+${m.reward} ${giftIcon(m.kind)}</em></span>`}</div>`; };
 export const bindMissions = (paint) => $$("[data-m]").forEach((b) => (b.onclick = () => run(b, async () => { const m = [...me.missions, ...me.weekly].find((x) => x.key === b.dataset.m); await rpc("claim_mission", { p_key: m.key }); await refresh(); sound.reveal(m.key[1] === ":" ? 4 : 2); paint(); toast(`+${gift(m.kind, m.reward)}`); })));
 const weekly = () => me.weekly.some((m) => !m.claimed && m.have >= m.goal);
-const passCard = () => { const p = me.pass; if (!p) return ""; const lv = Math.min(p.levels, Math.floor(p.points / p.step)), full = lv >= p.levels; return `<a class="passcard" href="#/pase" style="--h:${p.hue}"><div class="plv"><b>${lv}</b>nivel</div><div><h2>${esc(p.name)}</h2><p>${p.ready ? `${p.ready === 1 ? "Un premio" : `${p.ready} premios`} por recoger` : full ? "¡Pase completo!" : `${p.points % p.step} de ${p.step} para el siguiente`}</p><div class="bar"><i style="width:${full ? 100 : (100 * (p.points % p.step)) / p.step}%"></i></div></div>${p.ready ? `<em class="cnt">${p.ready}</em>` : icon("next")}</a>`; };
+const passCard = () => { const p = me.pass; if (!p) return ""; const lv = Math.min(p.levels, Math.floor(p.points / p.step)), full = lv >= p.levels; return `<a class="passcard ${SEASONS[p.theme] ? `bn-${p.theme} sea` : ""}" href="#/pase" style="--h:${p.hue}"><div class="plv"><b>${lv}</b>nivel</div><div><h2>${esc(p.name)}</h2><p>${p.ready ? `${p.ready === 1 ? "Un premio" : `${p.ready} premios`} por recoger` : full ? "¡Pase completo!" : `${p.points % p.step} de ${p.step} para el siguiente`}</p><div class="bar"><i style="width:${full ? 100 : (100 * (p.points % p.step)) / p.step}%"></i></div></div>${p.ready ? `<em class="cnt">${p.ready}</em>` : icon("next")}</a>`; };
 // Lo de la semana en una línea: objetivo de grupo y misiones largas
 const weekCard = () => { const g = me.group, done = me.weekly.filter((m) => m.claimed).length; return `<a class="weekcard" href="#/misiones"><div class="sec"><h2>Esta semana</h2><span>${weekly() ? `<em class="cnt">Recoger</em>` : `${done} de ${me.weekly.length} misiones`}</span></div><p>Objetivo del grupo: <b>${fmt(g.total)}</b> de ${fmt(g.goal)} partidas</p><div class="bar"><i style="width:${Math.min(100, (100 * g.total) / g.goal)}%"></i></div></a>`; };
 const prizes = () => me.daily.ready || me.missions.some((m) => !m.claimed && m.have >= m.goal);
@@ -443,7 +445,7 @@ function welcome() {
 async function tellNews() {
   // Una sola vez por versión: qué ha cambiado
   let ver = VERSION; try { ver = localStorage.getItem("version"); } catch {}
-  if (me && ver !== VERSION && !$("#overlay").children.length) { try { localStorage.setItem("version", VERSION); } catch {} return (await import("./version.js")).whatsNew(sheet, () => setTimeout(tellNews, 350)); }
+  if (me && ver !== VERSION && !$("#overlay").children.length) { try { localStorage.setItem("version", VERSION); } catch {} if (me.packs_opened || ver) return (await import("./version.js")).whatsNew(sheet, () => setTimeout(tellNews, 350), ver); }
   if (me?.bond_new && !$("#overlay").children.length && !$("#lazos")) {
     const { unveil } = await import("./bond.js");
     return unveil(me, async () => { await refresh(); albumKeep = true; albumCol = me.collections.find((k) => k.secret)?.id ?? albumCol; page[albumCol] = 1; if (location.hash === "#/coleccion") route(); else location.hash = "#/coleccion"; }).catch(console.error);
