@@ -21,6 +21,7 @@ const MSG = {
   EVENT_EMPTY: "Antes de ponerla en marcha, publica al menos una carta con probabilidad.",
   EVENT_WAIT: "Todavía no puedes volver a tirar.",
   NO_EVENT: "Este evento ya ha terminado.",
+  NO_SONG: "Esa canción ya no está.", SONG_LOCKED: "Todavía no tienes esa canción.",
   BAD_DECK: "Ese mazo no vale: 7 cartas distintas y 2 altas como mucho.", FEW_CARDS: "Todavía no tienes cartas suficientes para un mazo.", FIGHT_LIMIT: "Ya has gastado los retos de hoy. Mañana tienes más.", FIGHT_SAME: "A esa persona ya la has retado dos veces hoy.", NO_FIGHT: "Ese combate ya ha terminado.", BAD_MOVE: "Ahora no puedes hacer eso.",
   NO_RELIC: "Esa reliquia ya no está disponible.", HAVE_FRAG: "Ese fragmento ya lo tienes.", FEW_FRAGS: "Todavía no te llegan los fragmentos.",
   NO_BITS: "No te llegan los bits. Se ganan jugando a los minijuegos.", HAVE_IT: "Ese accesorio ya es tuyo.", BOX_LIMIT: "Ya has comprado esa caja hoy. Mañana puedes comprar otra.", NO_MIX: "Ahora mismo solo hay un sobre de colección. Vuelve cuando haya dos.",

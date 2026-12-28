@@ -154,9 +154,9 @@ export const music = {
   gain(base) { return Math.min(1, base * (this.volume / 0.7) ** 2); },
   context() { if (!ac) boot(); if (ac.state !== "running" && !document.hidden) ac.resume(); return ac; },
   async play() {
-    if (!this.on || track) return;
+    if (!this.on || track || this.hold) return;
     this.context(); const mine = (track = {}), [name, end] = TRACKS[turn++ % TRACKS.length], buf = await load(name);
-    if (track !== mine) return;
+    if (track !== mine) return; if (this.hold) return (track = null);
     if (!buf) return (track = null);
     const s = ac.createBufferSource(), g = (fader = ac.createGain()); s.buffer = buf; s.loop = true; s.loopStart = 0.5; s.loopEnd = end;
     g.gain.value = 0; s.connect(g).connect(bus); s.start(0, 0.5); track = s; this.fade(level, 1.2);

@@ -1,6 +1,6 @@
 // Panel: tienda, pedidos y misiones.
 import { rpc, sb, table, upload } from "./api.js";
-import { $, $$, esc, fmt, icon, gift, GIFTS, loadPhotos, toast, run, sheet, ask } from "./ui.js";
+import { $, $$, esc, fmt, icon, gift, GIFTS, filePick, loadPhotos, toast, run, sheet, ask } from "./ui.js";
 import { KIND, KINDS, sample, ready } from "./looks.js";
 
 const eur = (c) => `${(c / 100).toLocaleString("es-ES", { minimumFractionDigits: 2 })} €`;
@@ -32,12 +32,12 @@ export async function tienda(el, me) {
     ready(s); $("form", s).onsubmit = (e) => { e.preventDefault(); const g = e.target; run($(".btn", g), async () => { await table(sb.from("accessories").update({ name: g.nm.value.trim(), price: +g.pr.value, active: g.ac.checked, exclusive: g.ex.checked, ...(a.kind === "title" ? { style: g.nm.value.trim() } : {}) }).eq("id", a.id)); s.close(); toast("Guardado"); await tienda(el, me); }); };
   }));
   $("[data-new]", el).onclick = () => {
-    const s = sheet(`<h2>Accesorio nuevo</h2><form><label>Tipo<select name="k"><option value="title">${KIND.title}</option><option value="back">${KIND.back}</option><option value="banner">${KIND.banner}</option></select></label><label><span data-l>Texto del título</span><input name="nm" maxlength="40" required autocomplete="off"></label><label data-img hidden>Imagen<input name="im" type="file" accept="image/*"></label><label>Precio en bits<input name="pr" type="number" min="60" max="200" value="100" required></label><label class="tick"><input type="checkbox" name="ex">Solo como premio, nunca a la venta</label><p class="hint">Saldrá en la tienda a partir del próximo cambio de accesorios.</p><button class="btn big">Crear</button></form>`), g = $("form", s);
-    g.k.onchange = () => { const t = g.k.value === "title"; $("[data-img]", g).hidden = t; g.im.required = !t; $("[data-l]", g).textContent = t ? "Texto del título" : "Nombre"; };
+    const s = sheet(`<h2>Accesorio nuevo</h2><form><label>Tipo<select name="k"><option value="title">${KIND.title}</option><option value="back">${KIND.back}</option><option value="banner">${KIND.banner}</option></select></label><label><span data-l>Texto del título</span><input name="nm" maxlength="40" required autocomplete="off"></label><div data-img hidden>${filePick("im", "Elegir imagen")}</div><label>Precio en bits<input name="pr" type="number" min="60" max="200" value="100" required></label><label class="tick"><input type="checkbox" name="ex">Solo como premio, nunca a la venta</label><p class="hint">Saldrá en la tienda a partir del próximo cambio de accesorios.</p><button class="btn big">Crear</button></form>`), g = $("form", s);
+    g.k.onchange = () => { const t = g.k.value === "title"; $("[data-img]", g).hidden = t; $("[data-l]", g).textContent = t ? "Texto del título" : "Nombre"; };
     g.onsubmit = (e) => { e.preventDefault(); run($(".btn", g), async () => {
       let path = null; const kind = g.k.value, nm = g.nm.value.trim();
       if (kind !== "title") {
-        const bmp = await createImageBitmap(g.im.files[0]).catch(() => null); if (!bmp) return toast("Esa imagen no se ha podido leer. Prueba en JPG o PNG.", true);
+        if (!g.im.files[0]) return toast("Elige una imagen", true); const bmp = await createImageBitmap(g.im.files[0]).catch(() => null); if (!bmp) return toast("Esa imagen no se ha podido leer. Prueba en JPG o PNG.", true);
         const [w, h] = kind === "back" ? [600, 800] : [900, 450], c = document.createElement("canvas"), r = Math.max(w / bmp.width, h / bmp.height); c.width = w; c.height = h; c.getContext("2d").drawImage(bmp, (w - bmp.width * r) / 2, (h - bmp.height * r) / 2, bmp.width * r, bmp.height * r);
         path = `sobres/${crypto.randomUUID()}`; await upload(path, await new Promise((ok) => c.toBlob(ok, "image/webp", 0.86)));
       }

@@ -2,6 +2,7 @@
 import { $, $$, esc, crown, ava, backHTML, loadPhotos, calm } from "./ui.js";
 import { frameURL } from "./foil.js";
 import { photo } from "./api.js";
+import { disc } from "./pisa.js";
 
 export const KIND = { frame: "Marco de perfil", back: "Dorso de cartas", title: "Título", fx: "Efecto de perfil", banner: "Fondo de vitrina", cardframe: "Marco de cartas", song: "Canción" };
 export const KINDS = { frame: "Marcos de perfil", title: "Títulos", fx: "Efectos de perfil", banner: "Fondos de vitrina", back: "Dorsos de cartas", cardframe: "Marcos de cartas", song: "Canciones" };
@@ -21,7 +22,7 @@ export function sample(a, me) {
   if (a.kind === "banner") return `<div class="smp bn ${a.image ? "bn-img" : `bn-${a.style}`}" ${a.image ? `data-bn="${esc(a.image)}"` : ""}></div>`;
   if (a.kind === "back") return `<div class="smp"><div class="smc">${backHTML({ s: a.style, p: a.image })}</div></div>`;
   if (a.kind === "cardframe") return `<div class="smp"><div class="smc two" data-cf="${a.style}">${[5, 3].map((t) => `<div class="card t${t}"><div class="ph">${crown()}</div><i class="fr"></i></div>`).join("")}</div></div>`;
-  return `<div class="smp"><p class="ttl">♪</p></div>`;
+  return `<div class="smp">${a.image ? `<img alt="" class="sgc" data-photo="${esc(a.image)}">` : disc(a.name)}</div>`;
 }
 // Lo que las muestras necesitan una vez en pantalla
 export function ready(el) {

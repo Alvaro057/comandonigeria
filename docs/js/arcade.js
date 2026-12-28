@@ -1,6 +1,7 @@
 // Sala de juegos: portada del día, ranking, récords y la pantalla de partida.
 import { rpc } from "./api.js";
 import { $, $$, esc, fmt, icon, ava, loadPhotos, toast, cardHTML } from "./ui.js";
+import { pisaArt } from "./pisa.js";
 import { GAMES, play, cover, loadCards, setHero } from "./games.js";
 
 const left = (d) => { const s = Math.max(0, (new Date(d) - Date.now()) / 1000); if (s > 172800) return `${Math.floor(s / 86400)} días`; return `${Math.floor(s / 3600)} h ${String(Math.floor((s % 3600) / 60)).padStart(2, "0")} min`; };
@@ -32,6 +33,7 @@ export async function arcade(app, me, { head, refresh, route }) {
     <div class="earn"><div><span>${icon("dust", "gem")} Polvo de hoy</span><b>${s.earned} de ${s.cap}</b></div><div class="bar"><i style="width:${Math.min(100, (100 * s.earned) / s.cap)}%"></i></div><p class="hint">Cada partida da 5 de polvo, y más cuanto mejor lo hagas. Además ganas bits para la tienda.</p></div>
     ${fixed.map((k) => { const g = GAMES[k], p = mine(k); return `<article class="hero"><div class="hero-art">${cover(k)}</div><div class="hero-in"><p class="hero-t">Siempre disponible</p><h2>${g.name}</h2><p>${g.how}</p><p class="recs">${best(k)}</p><button class="btn big" data-g="${k}">${icon("play")} Jugar${p >= 0 ? `<em>${p + 1}.º esta semana</em>` : ""}</button></div></article>`; }).join("")}
     <a class="fightcard" href="#/combates"><div class="vs" aria-hidden="true">${[4, 5].map((t) => `<div class="card t${t} back"><div class="ph">${icon("swords")}</div><i class="fr"></i></div>`).join("")}</div><div><p class="hero-t">Siempre disponible</p><h2>Combates de cartas</h2><p>Monta un mazo de 7 y rétalos a todos.</p></div>${icon("next")}</a>
+    <a class="fightcard grape" href="#/pisa"><div class="vs">${pisaArt()}</div><div><p class="hero-t">Siempre disponible</p><h2>Pisa Alpargatas</h2><p>Pisa los racimos al ritmo de la canción.</p></div>${icon("next")}</a>
     <div class="sec"><h2>Juegos de hoy</h2><span>Cambian en <span data-left="${s.reset_at}">${left(s.reset_at)}</span></span></div>
     ${s.games.map((k) => { const g = GAMES[k], p = mine(k); return `<article class="gm3"><div class="gm3-art">${cover(k)}</div><div class="gm3-in"><h2>${g.name}</h2><p>${g.how}</p><p class="recs">${best(k)}</p><button class="btn" data-g="${k}">${icon("play")} Jugar${p >= 0 ? `<em>${p + 1}.º hoy</em>` : ""}</button></div></article>`; }).join("")}
     <section class="rank"></section>`;

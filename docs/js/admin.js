@@ -30,10 +30,10 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
   const fxOpts = (f) => `<option value="">Ninguno</option>` + Object.entries(FX).filter(([k]) => k !== "negro").map(([k, n]) => `<option value="${k}" ${k === f ? "selected" : ""}>${n}</option>`).join("");
   const eventos = async (el) => (await import("./eventos.js")).eventos(el, { cards, me2, again, photos: (id, files) => { view = id; state = "all"; tab = "fotos"; paint(); scrollTo(0, 0); if (files) addFiles(files); }, edit });
   const avisos = async (el) => (await import("./avisos.js")).avisos(el);
-  const tabs = { fotos, colecciones, eventos, avisos, precios, gente, codigos, general, tienda, pedidos, misiones, reliquias, combates };
-  const names = { fotos: "Fotos", colecciones: "Colecciones", eventos: "Eventos", avisos: "Avisos", precios: "Precios", gente: "Gente", codigos: "Códigos", general: "General", tienda: "Tienda", pedidos: "Pedidos", misiones: "Misiones", reliquias: "Reliquias", combates: "Combates" };
+  const tabs = { fotos, colecciones, eventos, avisos, precios, gente, codigos, general, tienda, pedidos, misiones, reliquias, combates, canciones };
+  const names = { fotos: "Fotos", colecciones: "Colecciones", eventos: "Eventos", avisos: "Avisos", precios: "Precios", gente: "Gente", codigos: "Códigos", general: "General", tienda: "Tienda", pedidos: "Pedidos", misiones: "Misiones", reliquias: "Reliquias", combates: "Combates", canciones: "Canciones" };
   // Cada cosa en su cajón. Un cajón con una sola sección se abre directamente
-  const CATS = [["Cartas y colecciones", "cards", "Fotos, nombres, rarezas y portadas", ["fotos", "colecciones", "reliquias"]], ["Sobres y tienda", "pack", "Precios, probabilidades y accesorios", ["precios", "tienda"]], ["Misiones y recompensas", "target", "Diarias, semanales y objetivo del grupo", ["misiones"]], ["Minijuegos", "game", "Combates y sus valores", ["combates"]], ["Eventos", "ticket", "Ruletas y contenido temporal", ["eventos"]],
+  const CATS = [["Cartas y colecciones", "cards", "Fotos, nombres, rarezas y portadas", ["fotos", "colecciones", "reliquias"]], ["Sobres y tienda", "pack", "Precios, probabilidades y accesorios", ["precios", "tienda"]], ["Misiones y recompensas", "target", "Diarias, semanales y objetivo del grupo", ["misiones"]], ["Minijuegos", "game", "Canciones y combates", ["canciones", "combates"]], ["Eventos", "ticket", "Ruletas y contenido temporal", ["eventos"]],
     ["Usuarios y solicitudes", "people", "Pedidos, gente, avisos y códigos", ["pedidos", "gente", "avisos", "codigos"]], ["Configuración general", "list", "Los números del juego", ["general"]]];
   if (arg !== undefined) tab = arg in tabs ? arg : null;
 
@@ -471,6 +471,7 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
   // ── Tienda, pedidos y misiones ──
   async function tienda(el) { return (await import("./admin2.js")).tienda(el, me2); }
   async function reliquias(el) { return (await import("./reliquias.js")).admin(el, me2, { cols }); }
+  async function canciones(el) { return (await import("./pisa.js")).admin(el); }
   async function combates(el) { return (await import("./combates.js")).admin(el, me2, async () => { me2 = await refresh(); }); }
   async function pedidos(el) { return (await import("./admin2.js")).pedidos(el, async () => { me2 = await refresh(); }); }
   async function misiones(el) { return (await import("./admin2.js")).misiones(el); }
