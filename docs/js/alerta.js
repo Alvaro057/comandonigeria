@@ -38,10 +38,10 @@ export function alerta(list, { done, test } = {}) {
     el.style.setProperty("--k", `hsl(${K.hue} 80% 62%)`); skip.hidden = a.kind === "mensaje"; skip.textContent = test ? "Cerrar" : "Luego";
     skip.onclick = () => { if (!test) later.add(a.id); next(); };
     const lead = a.coin ? `<p class="aprize">${coinIcon(a.coin)}${a.kind === "rasca" ? "Hasta " : a.kind === "pregunta" ? "Si aciertas, " : ""}${prize(a).replace(/^U/, a.kind === "regalo" || a.kind === "encuesta" ? "U" : "u")}</p>` : "";
-    const extra = [a.left > 0 && a.left < 1000 ? (a.left === 1 ? "Queda 1 premio" : `Quedan ${a.left} premios`) : "", a.kind !== "mensaje" ? `Termina en ${left(a.ends_at)}` : ""].filter(Boolean).join(". ");
+    const extra = [a.left > 0 && a.left < 1000 ? (a.left === 1 ? "Queda 1 recompensa" : `Quedan ${a.left} recompensas`) : "", a.kind !== "mensaje" ? `Termina en ${left(a.ends_at)}` : ""].filter(Boolean).join(". ");
     body.innerHTML = `<div class="astage">${a.kind === "regalo" ? `<button class="agift" aria-label="Abrir el regalo">${BOX}</button>` : a.kind === "rasca" ? `<div class="scratch"><div class="under" aria-live="polite">${icon("dust")}</div><canvas aria-label="Rasca aquí"></canvas></div>` : `<div class="medal">${icon(K.icon)}</div>`}</div>
       <div class="atxt"><h2>${esc(a.title)}</h2>${a.body ? `<p>${esc(a.body)}</p>` : ""}${a.kind === "regalo" ? "" : lead}<div class="aopts">${a.options.map((o, i) => `<button data-o="${i}"><span>${esc(o)}</span></button>`).join("")}</div><p class="ares" role="status" aria-live="polite"></p>${extra ? `<p class="hint aend">${extra}</p>` : ""}</div>
-      <button class="btn big" ${["pregunta", "encuesta"].includes(a.kind) ? "hidden" : ""}>${a.kind === "mensaje" ? "Entendido" : a.kind === "regalo" ? "Abrir regalo" : "Rascar de golpe"}</button>`;
+      <button class="btn big" ${["pregunta", "encuesta"].includes(a.kind) ? "hidden" : ""}>${a.kind === "mensaje" ? "Entendido" : a.kind === "regalo" ? "Abrir regalo" : "Revelar"}</button>`;
     const btn = $(".btn", body), res = $(".ares", body);
     if (!calm()) body.animate([{ opacity: 0, transform: "translateY(24px) scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 380, easing: "cubic-bezier(.2,1.2,.35,1)" });
     sound.slide?.();
@@ -55,7 +55,7 @@ export function alerta(list, { done, test } = {}) {
       $(".aend", body)?.remove(); $(".aprize", body)?.remove(); res.textContent = txt; res.classList.toggle("yes", !!good); btn.hidden = false; btn.disabled = false; btn.textContent = at < list.length - 1 ? "Siguiente" : good ? "¡Genial!" : "Cerrar"; btn.onclick = next; btn.focus({ preventScroll: true });
       if (good) { const [x, y] = mid(host); sound.reveal(a.coin === "special" ? 4 : 3); fx.ring(x, y, "#ffd467", 8); fx.burst(x, y, ["#ffd467", "#fff", "#d59bff"], 70, 0.9); navigator.vibrate?.(30); }
     };
-    const won = (r) => (r.amount ? `Te llevas ${prize(a, r.amount).replace(/^U/, "u")}` : r.late ? "Has llegado tarde: ya se han repartido todos" : "");
+    const won = (r) => (r.amount ? `Recompensa: ${prize(a, r.amount).replace(/^U/, "u")}` : r.late ? "Recompensas agotadas" : "");
 
     if (a.kind === "mensaje") btn.onclick = async () => { btn.disabled = true; if (await ask()) next(); else btn.disabled = false; };
     if (a.kind === "regalo") {
@@ -70,7 +70,7 @@ export function alerta(list, { done, test } = {}) {
     if (a.kind === "rasca") scratch(a, { ask, end, won, btn });
     $$("[data-o]", body).forEach((o) => (o.onclick = async () => {
       if (sent) return; const i = +o.dataset.o, all = $$("[data-o]", body); all.forEach((x) => (x.disabled = true)); o.classList.add("mine"); const r = await ask(i); if (!r) return all.forEach((x) => { x.disabled = false; x.classList.remove("mine"); });
-      if (a.kind === "pregunta") { const ok = i === r.answer; all[r.answer]?.classList.add("good"); if (!ok) { o.classList.add("bad"); sound.thud(); } else if (!r.amount) sound.reveal(2); end(ok ? `¡Correcto!${r.amount || r.late ? ` ${won(r)}` : ""}` : "Esta vez no era esa", r.amount, o); }
+      if (a.kind === "pregunta") { const ok = i === r.answer; all[r.answer]?.classList.add("good"); if (!ok) { o.classList.add("bad"); sound.thud(); } else if (!r.amount) sound.reveal(2); end(ok ? `¡Correcto!${r.amount || r.late ? ` ${won(r)}` : ""}` : "Respuesta incorrecta", r.amount, o); }
       else { const t = r.votes.reduce((x, y) => x + y, 0) || 1; all.forEach((x, k) => { const p = Math.round((100 * r.votes[k]) / t); x.style.setProperty("--p", `${p}%`); x.classList.add("voted"); x.insertAdjacentHTML("beforeend", `<b>${p} %</b>`); }); if (!r.amount) sound.reveal(2); end(r.amount ? `Gracias por votar. ${won(r)}` : "Gracias por votar", r.amount, o); }
     }));
   }

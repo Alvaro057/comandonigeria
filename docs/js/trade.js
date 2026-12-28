@@ -21,7 +21,7 @@ export default async function trades(app, me, { refresh, route, head, arg, drawN
     ${inn.length ? `<h2>Te proponen</h2>${inn.map((t) => `<article class="trade" data-id="${t.id}"><b>${esc(t.who)}</b>${deal(t)}<div class="row"><button class="btn line" data-no>Rechazar</button><button class="btn" data-yes>Aceptar</button></div></article>`).join("")}` : ""}
     ${out.length ? `<h2>Esperando respuesta</h2>${out.map((t) => `<article class="trade" data-id="${t.id}"><b>${esc(t.who)}</b>${deal(t)}<button class="link" data-x>Cancelar propuesta</button></article>`).join("")}` : ""}
     ${old.length ? `<h2>Anteriores</h2>${old.map((t) => `<article class="trade ${t.fresh ? "fresh" : ""}"><b>${esc(t.who)}</b><p class="${said[t.status][1]}">${said[t.status][0]}</p>${deal(t)}</article>`).join("")}` : ""}
-    ${all.length ? "" : `<div class="empty">${crown()}<h2>Todavía no hay intercambios</h2><p>Elige a alguien del grupo, mira qué tiene y ofrécele algo a cambio.</p></div>`}`;
+    ${all.length ? "" : `<div class="empty">${crown()}<h2>Sin intercambios</h2><p>Elige un jugador, revisa su colección y envíale una oferta.</p></div>`}`;
 
   $$(".trade[data-id]").forEach((el) => {
     const t = all.find((x) => x.id === el.dataset.id);
@@ -47,11 +47,11 @@ async function compose(app, me, { head }) {
   const [people, album] = await Promise.all([rpc("trade_people"), rpc("album")]);
   const mine = album.filter((c) => c.owned), rel = await rpc("relics");
   if (!people.length || !mine.length) {
-    app.innerHTML = `${top}<div class="empty">${crown()}<h2>${people.length ? "Aún no tienes cartas" : "Aún no hay nadie más"}</h2><p>${people.length ? "Abre tu primer sobre para tener algo que ofrecer." : "Cuando entre más gente del grupo podréis cambiar cartas."}</p></div>`;
+    app.innerHTML = `${top}<div class="empty">${crown()}<h2>${people.length ? "Sin cartas" : "Sin jugadores disponibles"}</h2><p>${people.length ? "Abre tu primer sobre para empezar a intercambiar." : "Los intercambios se activarán cuando se unan más jugadores."}</p></div>`;
     return;
   }
   const load = (id) => Promise.all([rpc("trade_cards", { p_user: id }), rel.length ? rpc("trade_frags", { p_user: id }) : []]);
-  app.innerHTML = `${top}<p class="lead">¿Con quién?</p>${people.map((p) => `<button class="line person" data-p="${p.id}">${ava(p.display_name)}<div><b>${esc(p.display_name)}</b><span>${p.missing_me ? `Tiene ${p.missing_me} que te ${p.missing_me === 1 ? "falta" : "faltan"}` : p.cards ? "No tiene ninguna que te falte" : "Aún no tiene cartas"}</span></div>${icon("next")}</button>`).join("")}`; loadPhotos(app);
+  app.innerHTML = `${top}<p class="lead">¿Con quién?</p>${people.map((p) => `<button class="line person" data-p="${p.id}">${ava(p.display_name)}<div><b>${esc(p.display_name)}</b><span>${p.missing_me ? `Tiene ${p.missing_me} que te ${p.missing_me === 1 ? "falta" : "faltan"}` : p.cards ? "Sin cartas nuevas para ti" : "Sin cartas"}</span></div>${icon("next")}</button>`).join("")}`; loadPhotos(app);
   const pre = people.find((p) => p.id === location.hash.split("/")[3]);
   if (pre && pre.cards) return pick(pre, ...(await load(pre.id)));
   $$("[data-p]").forEach((b) => (b.onclick = () => run(b, async () => pick(people.find((p) => p.id === b.dataset.p), ...(await load(b.dataset.p))))));
@@ -71,7 +71,7 @@ async function compose(app, me, { head }) {
     const side = (el, S) => {
       const cards = S.list.filter((c) => ok(S, c)).sort((x, y) => S.set.has(y.id) - S.set.has(x.id) || y.tier - x.tier || (x.no || "").localeCompare(y.no || "")), cols = [...new Set(S.list.map((c) => c.collection_id))], tiers = [...new Set(S.list.map((c) => c.tier))].sort();
       el.innerHTML = `<h2>${S.title}</h2><div class="filters"><button data-t="need" aria-pressed="${S.need}">${S.lack}</button><button data-t="dup" aria-pressed="${S.dup}">Repetidas</button><label><span class="vh">Colección</span><select data-f="col"><option value="">Todas las colecciones</option>${cols.map((id) => `<option value="${id}" ${id === S.col ? "selected" : ""}>${esc(colNames.get(id) || "")}</option>`).join("")}</select></label><label><span class="vh">Rareza</span><select data-f="tier"><option value="">Todas las rarezas</option>${tiers.map((t) => `<option value="${t}" ${String(t) === S.tier ? "selected" : ""}>${esc(me.rarities.find((r) => r.tier === t)?.name || "")}</option>`).join("")}</select></label></div>
-        ${cards.length ? `<div class="grid ${S.all || cards.length <= 24 ? "" : "cut"}">${cards.slice(0, S.all ? 9999 : 24).map((c) => `<button class="cell" data-id="${c.id}" aria-pressed="${S.set.has(c.id)}">${c.frag ? fragHTML(c.frag) : cardHTML(c)}${c.n > 1 ? `<em class="x2">×${c.n}</em>` : ""}${c.lacks ? `<em class="need">${S.tag}</em>` : ""}<span>${esc(c.name)}</span><small>${esc(pos(c))}</small></button>`).join("")}</div>${!S.all && cards.length > 24 ? `<button class="btn line" data-all>Ver las ${cards.length}</button>` : ""}` : `<p class="hint">No hay ninguna con esos filtros.</p>`}`;
+        ${cards.length ? `<div class="grid ${S.all || cards.length <= 24 ? "" : "cut"}">${cards.slice(0, S.all ? 9999 : 24).map((c) => `<button class="cell" data-id="${c.id}" aria-pressed="${S.set.has(c.id)}">${c.frag ? fragHTML(c.frag) : cardHTML(c)}${c.n > 1 ? `<em class="x2">×${c.n}</em>` : ""}${c.lacks ? `<em class="need">${S.tag}</em>` : ""}<span>${esc(c.name)}</span><small>${esc(pos(c))}</small></button>`).join("")}</div>${!S.all && cards.length > 24 ? `<button class="btn line" data-all>Ver las ${cards.length}</button>` : ""}` : `<p class="hint">Sin resultados.</p>`}`;
       const again = () => side(el, S);
       $$("[data-t]", el).forEach((x) => (x.onclick = () => { S[x.dataset.t] = !S[x.dataset.t]; S.all = false; again(); }));
       $$("[data-f]", el).forEach((x) => (x.onchange = () => { S[x.dataset.f] = x.value; S.all = false; again(); }));
@@ -90,7 +90,7 @@ async function compose(app, me, { head }) {
     const bar = () => {
       const lose = R.list.filter((c) => give.has(c.id) && c.copies === 1), btn = $(".dealbar .btn");
       btn.disabled = !want.size || !give.size;
-      $(".dealbar p").textContent = !want.size ? "Elige de 1 a 3 cartas que quieras" : !give.size ? "Elige de 1 a 3 cartas para dar" : lose.length ? `Te quedarás sin ${list(lose)}` : `Das ${give.size} y recibes ${want.size}`;
+      $(".dealbar p").textContent = !want.size ? "Elige de 1 a 3 cartas que quieras" : !give.size ? "Elige de 1 a 3 cartas para dar" : lose.length ? `Perderás tu única copia de ${list(lose)}` : `Das ${give.size} y recibes ${want.size}`;
     };
     // Una que me falta por una repetida mía que le falta, de la misma rareza si se puede
     let tries = 0;

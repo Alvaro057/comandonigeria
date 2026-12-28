@@ -42,7 +42,7 @@ export async function wall(app, me, { head, refresh, drawNav }) {
   const rar = (t) => me.rarities.find((r) => r.tier === t).name;
   const all = await rpc("get_feed", { p_before: null });
   if (me.feed_new) refresh();
-  app.innerHTML = `${head("Muro")}<a class="tipcard" href="#/proponer">${icon("camera")}<span>¿Tienes fotos buenas? Proponlas y gana sobres</span>${icon("next")}</a><div class="posts"></div>`;
+  app.innerHTML = `${head("Muro")}<a class="tipcard" href="#/proponer">${icon("camera")}<span>Propón fotos y gana recompensas</span>${icon("next")}</a><div class="posts"></div>`;
   const box = $(".posts");
   const add = (list) => {
     box.insertAdjacentHTML("beforeend", list.map((f) => item(f, rar)).join(""));
@@ -52,7 +52,7 @@ export async function wall(app, me, { head, refresh, drawNav }) {
   };
   const bind = (el, f) => {
     $$("[data-v]", el).forEach((b) => (b.onclick = () => {
-      const c = f.cards[+b.dataset.v]; if (!c.photo_path) return toast(c.tier === 9 ? "Es una Magistral. Reúne sus fragmentos para verla." : "Es una secreta. Tendrás que conseguirla para verla.");
+      const c = f.cards[+b.dataset.v]; if (!c.photo_path) return toast(c.tier === 9 ? "Carta Magistral. Reúne sus fragmentos para descubrirla." : "Carta secreta. Consíguela para descubrirla.");
       const s = sheet(`<div class="tilt">${cardHTML({ ...c, owned: true }, { full: true })}</div>${label(c, rar(c.tier))}<h2>${esc(c.name)}</h2><p class="meta">${f.mine ? "La sacaste tú" : `La sacó ${esc(f.who)}`}, ${ago(f.at)}. ${c.owned ? `Tienes ${c.copies}` : "Te falta"}</p>`, { cls: "detail" });
       tilt($(".tilt", s));
     }));
@@ -62,14 +62,14 @@ export async function wall(app, me, { head, refresh, drawNav }) {
     if (f.mine_emoji) f.reactions[f.mine_emoji]--; if (next) f.reactions[next] = (f.reactions[next] || 0) + 1; f.mine_emoji = next;
     const n = document.createElement("div"); n.innerHTML = item(f, rar); $(".reacts", el).replaceWith($(".reacts", n)); bind(el, f);
   }))); };
-  all.length ? add(all) : (box.outerHTML = `<div class="empty">${crown()}<h2>El muro está vacío</h2><p>Aquí saldrá lo mejor que saque cada uno, los cambios y las colecciones completadas.</p></div>`);
+  all.length ? add(all) : (box.outerHTML = `<div class="empty">${crown()}<h2>Sin actividad</h2><p>Aquí aparecerán las mejores cartas, los intercambios y las colecciones completadas del grupo.</p></div>`);
 }
 
 export async function group(app, me, { head, refresh, route }) {
   app.innerHTML = `${head("Grupo")}<div class="load"></div>`;
   const all = (await rpc("group_members")).sort((a, b) => b.me - a.me), rar = (t) => me.rarities.find((r) => r.tier === t).name;
   app.innerHTML = `${head("Grupo")}${all.map((p) => `<article class="member" data-who="${esc(p.display_name)}"><div class="who2">${ava(p.display_name)}<div><b>${esc(p.display_name)}${p.me ? " (tú)" : ""}</b>${titleHTML(looks[p.display_name]?.title, "span")}<span>${fmt(p.cards)} ${p.cards === 1 ? "carta" : "cartas"}${p.streak > 1 ? `, racha de ${p.streak} días` : ""}${p.medals ? `, ${p.medals} ${p.medals === 1 ? "logro" : "logros"}` : ""}</span></div></div>
-    ${p.showcase.length || p.me ? `<div class="show">${[0, 1, 2].map((i) => p.showcase[i] ? `<button data-c="${p.id}/${i}" aria-label="${esc(p.showcase[i].name)}">${cardHTML(p.showcase[i])}</button>` : `<div class="hole"></div>`).join("")}</div>` : `<p class="hint">Aún no ha elegido su vitrina.</p>`}
+    ${p.showcase.length || p.me ? `<div class="show">${[0, 1, 2].map((i) => p.showcase[i] ? `<button data-c="${p.id}/${i}" aria-label="${esc(p.showcase[i].name)}">${cardHTML(p.showcase[i])}</button>` : `<div class="hole"></div>`).join("")}</div>` : `<p class="hint">Vitrina vacía.</p>`}
     ${p.me ? `<button class="btn line" data-pick>${p.showcase.length ? "Cambiar mi vitrina" : "Elegir mi vitrina"}</button>` : ""}</article>`).join("")}`;
   import("./looks.js").then((m) => $$("[data-who]").forEach((el) => m.dress(el, looks[el.dataset.who])));
   loadPhotos(app);
@@ -80,8 +80,8 @@ export async function group(app, me, { head, refresh, route }) {
   }));
   $("[data-pick]")?.addEventListener("click", (e) => run(e.target, async () => {
     const mine = (await rpc("album")).filter((c) => c.owned && c.tier !== 8).sort((a, b) => b.tier - a.tier || a.number - b.number), pick = me.showcase.filter((id) => mine.some((c) => c.id === id));
-    if (!mine.length) return toast("Abre tu primer sobre para tener algo que enseñar", true);
-    const s = sheet(`<h2>Tu vitrina</h2><p class="hint">Elige hasta 3. Todo el grupo podrá ver sus fotos, aunque no tenga esas cartas.</p><div class="grid four">${mine.map((c) => `<button class="cell" data-id="${c.id}" aria-pressed="${pick.includes(c.id)}">${cardHTML(c)}<span>${esc(c.name)}</span></button>`).join("")}</div><button class="btn big stick">Guardar vitrina</button>`);
+    if (!mine.length) return toast("Abre tu primer sobre para usar la vitrina", true);
+    const s = sheet(`<h2>Tu vitrina</h2><p class="hint">Elige hasta 3 cartas. Serán visibles para todo el grupo.</p><div class="grid four">${mine.map((c) => `<button class="cell" data-id="${c.id}" aria-pressed="${pick.includes(c.id)}">${cardHTML(c)}<span>${esc(c.name)}</span></button>`).join("")}</div><button class="btn big stick">Guardar vitrina</button>`);
     $$("[data-id]", s).forEach((b) => (b.onclick = () => {
       const i = pick.indexOf(b.dataset.id);
       if (i >= 0) pick.splice(i, 1); else if (pick.length >= 3) return toast("Máximo 3 cartas", true); else pick.push(b.dataset.id);
@@ -100,11 +100,11 @@ export async function suggest(app, me, { head, route }) {
   const own = (s) => ideas.some((k) => k.id === s.idea_id), thumb = (s) => (s.status === "pending" ? `<button data-fix="${s.id}" aria-label="Encuadrar esta foto">${mini(s)}</button>` : `<div class="${s.status}">${icon(s.status === "accepted" ? "check" : "close")}</div>`);
   let mode = "fotos", pics = [], col = "", cover = null;   // cover = portada elegida para la colección nueva
   const sendCover = async (idea, blob) => { const path = `propuestas/${me.id}/${crypto.randomUUID()}.webp`; await upload(path, blob); const old = await rpc("propose_cover", { p_idea: idea, p_path: path }); if (old) await removeFiles([old]).catch(() => {}); };
-  const win = (k) => { const h = me.help[k]; return h.n && me.help_limit ? gift(h.k, h.n) : ""; }, cap = `Hasta ${me.help_limit} ${me.help_limit === 1 ? "premio" : "premios"} al día.`;
+  const win = (k) => { const h = me.help[k]; return h.n && me.help_limit ? gift(h.k, h.n) : ""; }, cap = `Hasta ${me.help_limit} ${me.help_limit === 1 ? "recompensa" : "recompensas"} al día.`;
   const covered = (k) => me.collections.find((c) => c.id === k.collection_id)?.cover_path;
   const paint = () => {
     app.innerHTML = `${top}<div class="seg two" role="group">${[["fotos", "Fotos"], ["col", "Colección nueva"]].map(([k, l]) => `<button data-m="${k}" ${k === mode ? 'aria-current="page"' : ""}>${l}</button>`).join("")}</div>
-      <p class="lead">${mode === "fotos" ? `Cada foto que se apruebe será una carta${win("photo") ? `, y tú ganas ${win("photo")} por cada una. ${cap}` : "."}` : `Propón una colección entera.${win("idea") ? ` Si se aprueba, ganas ${win("idea")}.` : ""}${win("photo") ? ` Por cada foto que acabe en carta, ${win("photo")}.` : ""}${win("cover") ? ` Y ${win("cover")} si se usa tu portada.` : ""}${win("photo") || win("idea") || win("cover") ? ` ${cap}` : ""}`}</p>
+      <p class="lead">${mode === "fotos" ? `Las fotos aprobadas se convierten en cartas.${win("photo") ? ` Recompensa: ${win("photo")} por foto. ${cap}` : ""}` : `Propón una colección completa.${win("idea") ? ` Recompensa: ${win("idea")}.` : ""}${win("photo") ? ` Por foto aprobada: ${win("photo")}.` : ""}${win("cover") ? ` Por portada aprobada: ${win("cover")}.` : ""}${win("photo") || win("idea") || win("cover") ? ` ${cap}` : ""}`}</p>
       <form class="stack">${mode === "col" ? `<label>Nombre de la colección<input name="idea" minlength="2" maxlength="40" autocomplete="off" required placeholder="Por ejemplo: Viaje a Lisboa"></label>` : ""}
         <div class="picks">${pics.map((p, i) => `<div><button type="button" class="pf1" data-crop="${i}" aria-label="Encuadrar foto ${i + 1}"><img alt="Foto ${i + 1}" src="${p.shown || p.url}"></button><button type="button" data-x="${i}" aria-label="Quitar foto ${i + 1}">${icon("close")}</button></div>`).join("")}<label class="drop mini"><span>${icon("plus")}${pics.length ? "Más" : mode === "col" ? "Añadir fotos" : "Elegir fotos"}</span><input type="file" accept="image/*" multiple></label></div>${pics.length ? `<button type="button" class="btn line" data-crop="0">${icon("camera")} Encuadrar ${pics.length === 1 ? "la foto" : "las fotos"}</button><p class="hint">Así saldrá en la carta. Toca una foto para colocarla; si no, la coloca el administrador.</p>` : ""}
         ${mode === "col" ? `<div class="covpick">${cover ? `<img alt="Portada elegida" src="${cover.url}">` : ""}<label class="btn line">${icon("camera")} ${cover ? "Cambiar portada" : "Añadir portada"}<input type="file" accept="image/*" data-cov></label><p class="hint">Opcional. Vale cualquier foto: le damos forma de sobre. También puedes ponerla más tarde.</p></div>` : ""}
@@ -172,7 +172,7 @@ export async function news(app, me, { head, refresh, drawNav }) {
   const admin = me.role === "admin";
   app.innerHTML = `${top}${admin ? `<button class="btn line" data-new>${icon("plus")} Publicar un anuncio</button>` : ""}
     ${list.map((n) => `<article class="news ${n.fresh ? "fresh" : ""}">${n.kind === "cards" ? `<div class="pk">${packArt(n.cover, n.collection, colHue.get(n.collection_id) ?? null)}</div>` : ""}<div><time>${ago(n.at)}</time><h2>${n.kind === "cards" ? (n.first ? `Colección nueva: ${esc(n.collection)}` : `${n.n === 1 ? "Una carta nueva" : `${n.n} cartas nuevas`} en ${esc(n.collection)}`) : esc(n.title)}</h2>
-      ${n.kind === "cards" ? `<p>${n.first ? `Con ${n.n} ${n.n === 1 ? "carta" : "cartas"}. ` : ""}Ya ${n.n === 1 ? "puede" : "pueden"} salir en los sobres.</p>` : lines(n).map((l) => (l.title ? `<h3>${esc(l.title)}</h3>` : "") + `<p>${esc(l.text)}</p>`).join("")}${admin ? `<button class="link" data-h="${n.id}">Quitar</button>` : ""}</div></article>`).join("") || `<div class="empty">${crown()}<h2>Todavía no hay novedades</h2><p>Aquí saldrán las cartas nuevas y los cambios de la app.</p></div>`}`;
+      ${n.kind === "cards" ? `<p>${n.first ? `Con ${n.n} ${n.n === 1 ? "carta" : "cartas"}. ` : ""}Ya ${n.n === 1 ? "puede" : "pueden"} salir en los sobres.</p>` : lines(n).map((l) => (l.title ? `<h3>${esc(l.title)}</h3>` : "") + `<p>${esc(l.text)}</p>`).join("")}${admin ? `<button class="link" data-h="${n.id}">Quitar</button>` : ""}</div></article>`).join("") || `<div class="empty">${crown()}<h2>Sin novedades</h2><p>Aquí saldrán las cartas nuevas y los cambios de la app.</p></div>`}`;
   loadPhotos(app);
   $$("[data-h]").forEach((b) => (b.onclick = async () => { if (await ask("¿Quitar este anuncio?", "Dejará de verlo todo el grupo.", "Quitar", true)) run(b, async () => { await rpc("hide_news", { p_id: +b.dataset.h }); news(app, me, { head, refresh, drawNav }); }); }));
   $("[data-new]")?.addEventListener("click", () => {

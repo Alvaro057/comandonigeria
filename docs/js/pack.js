@@ -96,7 +96,7 @@ export function mountPack(host, col, { ready, onOpened, rarities }) {
 
   async function open() {
     if (busy) return;
-    if (!ready) return toast(col.id ? "No te quedan sobres de colección. Se compran con coronas." : `Tu próximo sobre gratis estará listo en ${col.wait()}.`, true);
+    if (!ready) return toast(col.id ? "Sin sobres de colección. Consíguelos con coronas." : `Próximo sobre gratis en ${col.wait()}`, true);
     busy = true; el.classList.add("opening"); el.style.transform = "";
     rasp?.stop(); rasp = null; if (p < 0.9) sound.rip(p); buzz([12, 30, 12, 30, 20]);
     const request = rpc("open_pack", { p_collection: col.id }).then(async (r) => {
@@ -255,7 +255,7 @@ export function reveal(result, rarities, done, { single = false, title = "Tu sob
     } else if (hot === 4) { el.classList.add("mid"); quake(world, 7, 320); buzz(60); fx.ring(x, y, color, 11); fx.burst(x, y, many, 130, 1.150); sound.boom(0.2); }
     else { fx.ring(x, y, color, 2 + c.tier * 2); fx.burst(x, y, color, 8 + c.tier * 16, 0.55 + c.tier * 0.1); buzz(14); if (c.tier === 3) quake(world, 3, 180); }
     if (c.effect) sound.effect(c.effect);
-    info.innerHTML = `${label(c, name(c.tier))}<h2>${esc(c.name)}</h2><p class="${c.is_new ? "new" : "dup"}">${c.tier === 8 ? "Solo la tenéis los que estuvisteis" : c.is_new ? "Nueva en tu álbum" : `Repetida, ya tienes ${c.copies}`}</p>`;
+    info.innerHTML = `${label(c, name(c.tier))}<h2>${esc(c.name)}</h2><p class="${c.is_new ? "new" : "dup"}">${c.tier === 8 ? "Solo la tenéis los que estuvisteis" : c.is_new ? "Nueva en tu álbum" : `Repetida. Copias: ${c.copies}`}</p>`;
     $$(".count i", el)[i]?.style.setProperty("background", COLORS[c.tier]);
     stage.setAttribute("aria-label", i < cards.length - 1 ? "Siguiente carta" : "Continuar");
     await wait(quick ? 0 : T >= 5 ? 1100 : 240);
@@ -303,7 +303,7 @@ export function reveal(result, rarities, done, { single = false, title = "Tu sob
 
   function finish() { music.hush(0.5); music.fade(1, 0.8); el.remove(); done?.(); }
   function summary() {
-    const wins = (result.completed || []).map((n) => `Has completado ${n}: +3 sobres de colección`);
+    const wins = (result.completed || []).map((n) => `¡Colección ${n} completada! +3 sobres de colección`);
     el.className = "reveal sum"; el.style.removeProperty("--c");
     el.innerHTML = `<h1>${esc(title)}</h1><div class="grid five">${cards.map((c, k) => `<figure style="--d:${k * 110}ms">${cardHTML(c)}<figcaption><b>${esc(c.name)}</b><span class="${c.is_new ? "new" : "dup"}">${c.is_new ? "Nueva" : `Tienes ${c.copies}`}</span></figcaption></figure>`).join("")}</div>
       ${wins.map((w) => `<p class="win">${esc(w)}</p>`).join("")}<button class="btn big">Continuar</button>`;

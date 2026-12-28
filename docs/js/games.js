@@ -488,17 +488,17 @@ function zigzag(k) {
 }
 
 export const GAMES = {
-  torre: { short: "Torre", name: "Torre de cartas", how: "Toca para soltar cada trozo y monta tus cartas. Lo que sobresale se corta. Si lo clavas, suma el doble.", make: torre, tint: "#a24bf5" },
+  torre: { short: "Torre", name: "Torre de cartas", how: "Toca para soltar cada trozo y monta tus cartas. Lo que sobresale se corta. Un acierto perfecto puntúa doble.", make: torre, tint: "#a24bf5" },
   caja: { short: "Caja", name: "Caja fuerte", how: "Toca justo cuando la aguja pase por la marca dorada. Cada acierto cambia el sentido.", make: caja, tint: "#e0a93c" },
   corona: { short: "Vuelo", name: "Carta voladora", how: "Cada toque hace saltar tu mejor carta. Pasa entre las columnas sin rozarlas.", make: corona, tint: "#35a0ff" },
-  salto: { short: "Salto", name: "De salto en salto", how: "Mantén pulsado para coger fuerza y suelta para saltar. En el centro suma el doble.", make: salto, tint: "#2bd473" },
+  salto: { short: "Salto", name: "De salto en salto", how: "Mantén pulsado para coger fuerza y suelta para saltar. Caer en el centro puntúa doble.", make: salto, tint: "#2bd473" },
   trilero: { short: "Trilero", name: "El trilero", how: "Mira dónde está tu carta, síguela mientras se mezcla y tócala.", make: trilero, tint: "#3fae6a" },
   carril: { short: "Carril", name: "Cambio de carril", how: "Toca para cambiar de lado. Coge el polvo y esquiva las tijeras.", make: carril, tint: "#ff4d6a" },
-  tajo: { short: "Tajo", name: "Corta cartas", how: "Desliza el dedo para cortar las cartas en el aire. Tres o más de un tajo suman el doble. No toques las bombas.", make: tajo, tint: "#ff7a3c" },
+  tajo: { short: "Tajo", name: "Corta cartas", how: "Desliza el dedo para cortar las cartas en el aire. Tres o más de un corte puntúan doble. No toques las bombas.", make: tajo, tint: "#ff7a3c" },
   eco: { short: "Eco", name: "Eco de colores", how: "Mira la secuencia y repítela. Cada ronda tiene un color más y va más rápido.", make: eco, tint: "#3a8cff" },
   lluvia: { short: "Lluvia", name: "Lluvia de coronas", how: "Arrastra el cofre y coge las coronas. Tus cartas valen 3. Esquiva las tijeras.", make: lluvia, tint: "#e0a93c" },
-  zigzag: { short: "Filo", name: "Por el filo", how: "La moneda no para. Toca para girar y no te salgas del camino.", make: zigzag, tint: "#2bd473" },
-  asedio: { short: "Asedio", name: "Asedio al Comando", how: "Arrastra el dedo para moverte: las cartas se lanzan solas. Recoge el polvo, sube de nivel y elige mejoras. ¿Cuánto aguantas?", make: (k) => asedio(k, { W, H, R, PI2, clamp, lerp, rr, crown, cardFront, cardBack, dust, scissors, bomb, mine, note }), tint: "#ff3b5c" },
+  zigzag: { short: "Filo", name: "Por el filo", how: "Toca para girar y mantén la moneda en el camino.", make: zigzag, tint: "#2bd473" },
+  asedio: { short: "Asedio", name: "Asedio al Comando", how: "Arrastra el dedo para moverte: las cartas se lanzan solas. Recoge el polvo, sube de nivel y elige mejoras.", make: (k) => asedio(k, { W, H, R, PI2, clamp, lerp, rr, crown, cardFront, cardBack, dust, scissors, bomb, mine, note }), tint: "#ff3b5c" },
 };
 
 // ── Motor ──

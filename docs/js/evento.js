@@ -52,11 +52,11 @@ const left = (to) => { const s = Math.max(0, Math.ceil((new Date(to) - Date.now(
 export const every = (h) => (h == 1 ? "hora" : h < 1 ? `${Math.round(h * 60)} minutos` : `${Number(h).toLocaleString("es-ES")} horas`);
 
 // Tarjeta de Inicio
-export const eventCard = (e) => `<a class="evcard" href="#/evento/${e.id}" style="--g:${(THEMES[e.theme] || THEMES.comando).glow}"><div class="evw">${wheel(segments({ cards: [{ tier: 6, pct: 1 }, { tier: 5, pct: 1 }], prizes: [{ kind: "crowns", n: 5, pct: 1 }, { kind: "dust", n: 15, pct: 1 }] }), e.theme)}</div><div class="gc-txt"><h2>${esc(e.name)}</h2><p>${e.ready ? "Tienes una tirada gratis" : `Otra tirada en ${left(e.next_at)}`}</p><em class="ends">Termina en ${left(e.ends_at)}</em></div>${icon("next")}</a>`;
+export const eventCard = (e) => `<a class="evcard" href="#/evento/${e.id}" style="--g:${(THEMES[e.theme] || THEMES.comando).glow}"><div class="evw">${wheel(segments({ cards: [{ tier: 6, pct: 1 }, { tier: 5, pct: 1 }], prizes: [{ kind: "crowns", n: 5, pct: 1 }, { kind: "dust", n: 15, pct: 1 }] }), e.theme)}</div><div class="gc-txt"><h2>${esc(e.name)}</h2><p>${e.ready ? "Tirada gratis disponible" : `Próxima tirada en ${left(e.next_at)}`}</p><em class="ends">Termina en ${left(e.ends_at)}</em></div>${icon("next")}</a>`;
 
 export async function evento(app, me, { refresh, head, arg, drawNav }) {
   const id = me.events?.some((x) => x.id === arg) ? arg : me.events?.[0]?.id;
-  if (!id) { app.innerHTML = `${head("Evento", "#/")}<div class="empty">${crown()}<h2>Ahora no hay ningún evento</h2><p>Cuando empiece el próximo lo verás en Inicio.</p><a class="btn" href="#/">Volver a Inicio</a></div>`; return; }
+  if (!id) { app.innerHTML = `${head("Evento", "#/")}<div class="empty">${crown()}<h2>Sin eventos activos</h2><p>El próximo evento aparecerá en Inicio.</p><a class="btn" href="#/">Volver a Inicio</a></div>`; return; }
   app.innerHTML = `${head("Evento", "#/")}<div class="load"></div>`;
   let e = await rpc("event_view", { p_event: id }), segs = segments(e), ang = 0, busy = false;
   const T = THEMES[e.theme] || THEMES.comando, rar = (t) => me.rarities.find((r) => r.tier === t)?.name || "";
@@ -66,13 +66,13 @@ export async function evento(app, me, { refresh, head, arg, drawNav }) {
     <p class="evmsg" role="status" aria-live="polite"></p><button class="btn big" data-spin></button><p class="hint mid">Una tirada gratis cada ${every(e.every)}. No se acumulan.</p>
     <section class="evin"></section></div>`;
   const rot = $(".wrot", app), pn = $(".wpin", app), b = $("[data-spin]", app), msg = $(".evmsg", app), box = $(".wheel", app); faces(box);
-  const button = () => { if (busy) return; const ready = e.ready || (e.next_at && new Date(e.next_at) <= new Date()); b.disabled = !ready; const t = ready ? "Tirar" : `Otra tirada en ${left(e.next_at)}`; if (b.textContent !== t) b.textContent = t; box.classList.toggle("ready", !!ready); };
+  const button = () => { if (busy) return; const ready = e.ready || (e.next_at && new Date(e.next_at) <= new Date()); b.disabled = !ready; const t = ready ? "Tirar" : `Próxima tirada en ${left(e.next_at)}`; if (b.textContent !== t) b.textContent = t; box.classList.toggle("ready", !!ready); };
   function lists() {
     const own = e.cards.filter((c) => c.owned).length, none = rest(e);
-    $(".evin", app).innerHTML = `${e.cards.length ? `<div class="sec"><h2>Cartas que puedes ganar</h2><span>Tienes ${own} de ${e.cards.length}</span></div><div class="evprizes">${e.cards.map((c, i) => `<button data-see="${i}" aria-label="Ver ${esc(c.name)}, ${esc(rar(c.tier))}">${cardHTML({ ...c, owned: true })}<b>${esc(c.name || "")}</b><span class="rar t${c.tier}">${pct(c.pct)}</span>${c.owned ? `<em class="have">${icon("check")}La tienes</em>` : ""}</button>`).join("")}</div><p class="hint">Solo salen en esta ruleta.</p>` : ""}
+    $(".evin", app).innerHTML = `${e.cards.length ? `<div class="sec"><h2>Recompensas</h2><span>Tienes ${own} de ${e.cards.length}</span></div><div class="evprizes">${e.cards.map((c, i) => `<button data-see="${i}" aria-label="Ver ${esc(c.name)}, ${esc(rar(c.tier))}">${cardHTML({ ...c, owned: true })}<b>${esc(c.name || "")}</b><span class="rar t${c.tier}">${pct(c.pct)}</span>${c.owned ? `<em class="have">${icon("check")}La tienes</em>` : ""}</button>`).join("")}</div><p class="hint">Exclusivas de este evento.</p>` : ""}
       <div class="sec"><h2>Probabilidad por tirada</h2></div><table class="odds">${e.cards.length ? `<tr><td class="gold">Alguna de sus cartas</td><td>${pct(e.cards.reduce((n, c) => n + +c.pct, 0))}</td></tr>` : ""}${e.prizes.filter((p) => +p.pct).map((p) => `<tr><td>${giftName(p)}</td><td>${pct(p.pct)}</td></tr>`).join("")}${none ? `<tr><td>${T.none}${T.none === "Nada" ? "" : " (nada)"}</td><td>${pct(none)}</td></tr>` : ""}</table>
-      <div class="sec"><h2>Cartas que ya han tocado</h2></div>${e.wins.length ? e.wins.map((w) => `<div class="line">${ava(w.who)}<div><b>${esc(w.who)}</b><span>${esc(w.name)}, <span class="rar t${w.tier}">${esc(rar(w.tier).toLowerCase())}</span></span></div></div>`).join("") : `<p class="hint">Todavía ninguna. Puedes ser el primero.</p>`}`;
-    app.querySelectorAll("[data-see]").forEach((x) => (x.onclick = () => { const c = e.cards[+x.dataset.see], s = sheet(`<div class="tilt">${cardHTML({ ...c, owned: true }, { full: true })}</div>${label(c, rar(c.tier))}<h2>${esc(c.name)}</h2><p class="meta">${c.owned ? "Ya la tienes." : "Todavía no la tienes."} Toca en 1 de cada ${fmt(Math.max(1, Math.round(100 / c.pct)))} tiradas.</p>`, { cls: "detail" }); loadPhotos(s); tilt(s.querySelector(".tilt")); }));
+      <div class="sec"><h2>Últimas recompensas</h2></div>${e.wins.length ? e.wins.map((w) => `<div class="line">${ava(w.who)}<div><b>${esc(w.who)}</b><span>${esc(w.name)}, <span class="rar t${w.tier}">${esc(rar(w.tier).toLowerCase())}</span></span></div></div>`).join("") : `<p class="hint">Sin ganadores todavía.</p>`}`;
+    app.querySelectorAll("[data-see]").forEach((x) => (x.onclick = () => { const c = e.cards[+x.dataset.see], s = sheet(`<div class="tilt">${cardHTML({ ...c, owned: true }, { full: true })}</div>${label(c, rar(c.tier))}<h2>${esc(c.name)}</h2><p class="meta">${c.owned ? "Ya la tienes." : "Sin conseguir."} Toca en 1 de cada ${fmt(Math.max(1, Math.round(100 / c.pct)))} tiradas.</p>`, { cls: "detail" }); loadPhotos(s); tilt(s.querySelector(".tilt")); }));
     loadPhotos($(".evin", app));
   }
   lists(); button();
@@ -102,8 +102,8 @@ export async function evento(app, me, { refresh, head, arg, drawNav }) {
       sound.boom(1.2); box.classList.add("jackpot"); msg.textContent = "¡Una carta de la ruleta!"; msg.classList.add("big"); await wait(calm() ? 100 : 1100); box.classList.remove("jackpot");
       reveal({ cards: [r.card], mission: 0 }, me.rarities, again, { single: true, anthem: true }); return;
     }
-    if (r.kind === "none") { sound.thud(); msg.textContent = `${T.none === "Nada" ? "Esta vez, nada" : T.none}. A la próxima.`; }
-    else { sound.reveal(r.kind === "dust" ? 2 : r.kind === "special" ? 4 : 3); msg.textContent = `Has ganado ${giftName(r).replace(/^U/, "u")}`; msg.classList.add("got"); }
+    if (r.kind === "none") { sound.thud(); msg.textContent = `${T.none === "Nada" ? "Sin recompensa" : T.none}. A la próxima.`; }
+    else { sound.reveal(r.kind === "dust" ? 2 : r.kind === "special" ? 4 : 3); msg.textContent = `Recompensa: ${giftName(r).replace(/^U/, "u")}`; msg.classList.add("got"); }
     if (!calm()) msg.animate([{ opacity: 0, transform: "scale(.7)" }, { opacity: 1, transform: "scale(1.080)", offset: 0.6 }, { opacity: 1, transform: "none" }], { duration: 420, easing: "ease-out" });
     again();
   };

@@ -11,7 +11,7 @@ const pts = (n) => `${fmt(n)} ${n === 1 ? "punto" : "puntos"}`;
 export async function homeCard(el) {
   const s = await rpc("games_state"); if (!el.isConnected) return;
   const first = s.games.filter((k) => s.rankings[k]?.[0]?.me).length;
-  el.innerHTML = `<div class="gc-txt"><span>Juegos de hoy</span><h2>${s.games.map((k) => GAMES[k].short).join(", ")}</h2><p>${s.earned >= s.cap ? "Ya tienes el polvo de hoy" : `Llevas ${s.earned} de ${s.cap} de polvo`}${first ? `. Vas ${first === 1 ? "primero en uno" : `primero en ${first}`}` : ""}</p></div><div class="gc-three">${s.games.map((k) => `<i>${cover(k)}</i>`).join("")}</div>`;
+  el.innerHTML = `<div class="gc-txt"><span>Juegos del día</span><h2>${s.games.map((k) => GAMES[k].short).join(", ")}</h2><p>${s.earned >= s.cap ? "Límite diario de polvo alcanzado" : `Polvo ganado hoy: ${s.earned} de ${s.cap}`}${first ? `. Vas ${first === 1 ? "primero en uno" : `primero en ${first}`}` : ""}</p></div><div class="gc-three">${s.games.map((k) => `<i>${cover(k)}</i>`).join("")}</div>`;
   el.classList.remove("wait"); el.classList.add("three");
 }
 
@@ -27,22 +27,22 @@ export async function arcade(app, me, { head, refresh, route }) {
   app.innerHTML = `${head("Juegos")}<div class="load"></div>`;
   const ready = myDeck().catch(console.error);
   const s = await rpc("games_state"), fixed = s.always || []; if (![...fixed, ...s.games].includes(shown)) shown = fixed[0] || s.games[0];
-  const best = (k) => `${s.best[k] ? `Tu récord: <b>${fmt(s.best[k])}</b>` : "Aún no has jugado"}${s.tops[k] ? `. Del grupo: <b>${fmt(s.tops[k].best)}</b>, de ${esc(s.tops[k].who)}` : ""}`;
+  const best = (k) => `${s.best[k] ? `Tu récord: <b>${fmt(s.best[k])}</b>` : "Sin puntuación"}${s.tops[k] ? `. Del grupo: <b>${fmt(s.tops[k].best)}</b>, de ${esc(s.tops[k].who)}` : ""}`;
   const mine = (k) => ((fixed.includes(k) ? s.week : s.rankings[k]) || []).findIndex((r) => r.me);
   app.innerHTML = `${head("Juegos")}
-    <div class="earn"><div><span>${icon("dust", "gem")} Polvo de hoy</span><b>${s.earned} de ${s.cap}</b></div><div class="bar"><i style="width:${Math.min(100, (100 * s.earned) / s.cap)}%"></i></div><p class="hint">Cada partida da 5 de polvo, y más cuanto mejor lo hagas. Además ganas bits para la tienda.</p></div>
+    <div class="earn"><div><span>${icon("dust", "gem")} Polvo de hoy</span><b>${s.earned} de ${s.cap}</b></div><div class="bar"><i style="width:${Math.min(100, (100 * s.earned) / s.cap)}%"></i></div><p class="hint">Cada partida otorga polvo según tu puntuación, y bits.</p></div>
     ${fixed.map((k) => { const g = GAMES[k], p = mine(k); return `<article class="hero"><div class="hero-art">${cover(k)}</div><div class="hero-in"><p class="hero-t">Siempre disponible</p><h2>${g.name}</h2><p>${g.how}</p><p class="recs">${best(k)}</p><button class="btn big" data-g="${k}">${icon("play")} Jugar${p >= 0 ? `<em>${p + 1}.º esta semana</em>` : ""}</button></div></article>`; }).join("")}
-    <a class="fightcard" href="#/combates"><div class="vs" aria-hidden="true">${[4, 5].map((t) => `<div class="card t${t}"><div class="ph">${icon("swords")}</div><i class="fr"></i></div>`).join("")}</div><div><p class="hero-t">Siempre disponible</p><h2>Combates de cartas</h2><p>Mazos de 5, en directo contra quien quieras.</p></div>${icon("next")}</a>
+    <a class="fightcard" href="#/combates"><div class="vs" aria-hidden="true">${[4, 5].map((t) => `<div class="card t${t}"><div class="ph">${icon("swords")}</div><i class="fr"></i></div>`).join("")}</div><div><p class="hero-t">Siempre disponible</p><h2>Combates de cartas</h2><p>Duelos en tiempo real con mazos de 5 cartas.</p></div>${icon("next")}</a>
     <a class="fightcard grape" href="#/pisa"><div class="vs">${pisaArt()}</div><div><p class="hero-t">Siempre disponible</p><h2>Pisa Alpargatas</h2><p>Pisa las notas al ritmo de la canción.</p></div>${icon("next")}</a>
-    <div class="sec"><h2>Juegos de hoy</h2><span>Cambian en <span data-left="${s.reset_at}">${left(s.reset_at)}</span></span></div>
+    <div class="sec"><h2>Juegos del día</h2><span>Nueva rotación en <span data-left="${s.reset_at}">${left(s.reset_at)}</span></span></div>
     ${s.games.map((k) => { const g = GAMES[k], p = mine(k); return `<article class="gm3"><div class="gm3-art">${cover(k)}</div><div class="gm3-in"><h2>${g.name}</h2><p>${g.how}</p><p class="recs">${best(k)}</p><button class="btn" data-g="${k}">${icon("play")} Jugar${p >= 0 ? `<em>${p + 1}.º hoy</em>` : ""}</button></div></article>`; }).join("")}
     <section class="rank"></section>`;
   const paint = () => {
     const wk = fixed.includes(shown), all = (wk ? s.week : s.rankings[shown]) || [], top = all.slice(0, 3), rest = all.slice(3, 12), won = s.winners.find((w) => w.game === shown);
     const pod = [top[1], top[0], top[2]].map((r, i) => (r ? `<div class="pod p${[2, 1, 3][i]}">${ava(r.who)}<b>${esc(r.me ? "Tú" : r.who)}</b><span>${fmt(r.score)}</span><i>${[2, 1, 3][i]}</i></div>` : "<div></div>")).join("");
-    $(".rank").innerHTML = `<div class="sec"><h2>${wk ? "Esta semana" : "Hoy"}</h2><span>Acaba en <span data-left="${wk ? s.week_end : s.reset_at}">${left(wk ? s.week_end : s.reset_at)}</span></span></div><div class="seg" role="group" aria-label="Juego">${[...fixed, ...s.games].map((k) => `<button data-k="${k}" ${k === shown ? 'aria-current="page"' : ""}>${GAMES[k].short}</button>`).join("")}</div>
-      ${top.length ? `<div class="podium">${pod}</div>${rest.map((r, i) => `<div class="line ${r.me ? "meline" : ""}"><b class="pos">${i + 4}</b><div><b>${esc(r.me ? "Tú" : r.who)}</b></div><b>${fmt(r.score)}</b></div>`).join("")}` : `<p class="hint">Nadie ha jugado ${wk ? "esta semana" : "todavía"}. El primer puesto está libre.</p>`}
-      <p class="hint prize">${icon("crown2")} ${wk ? `Quien acabe la semana primero gana un sobre de colección, si jugáis al menos dos.${s.week_won ? ` La pasada: ${esc(s.week_won.who)}, con ${fmt(s.week_won.score)}.` : ""}</p>` : `Quien acabe el día primero en cada juego gana 25 de polvo, si jugáis al menos dos.${s.winners.length ? ` Ayer: ${s.winners.map((w) => `${esc(w.who)} en ${GAMES[w.game]?.short || "un juego"}`).join(", ")}.` : ""}</p>`}`;
+    $(".rank").innerHTML = `<div class="sec"><h2>${wk ? "Esta semana" : "Hoy"}</h2><span>Termina en <span data-left="${wk ? s.week_end : s.reset_at}">${left(wk ? s.week_end : s.reset_at)}</span></span></div><div class="seg" role="group" aria-label="Juego">${[...fixed, ...s.games].map((k) => `<button data-k="${k}" ${k === shown ? 'aria-current="page"' : ""}>${GAMES[k].short}</button>`).join("")}</div>
+      ${top.length ? `<div class="podium">${pod}</div>${rest.map((r, i) => `<div class="line ${r.me ? "meline" : ""}"><b class="pos">${i + 4}</b><div><b>${esc(r.me ? "Tú" : r.who)}</b></div><b>${fmt(r.score)}</b></div>`).join("")}` : `<p class="hint">Sin puntuaciones ${wk ? "esta semana" : "hoy"}.</p>`}
+      <p class="hint prize">${icon("crown2")} ${wk ? `Recompensa del primer puesto: 1 sobre de colección (mínimo 2 jugadores).${s.week_won ? ` La pasada: ${esc(s.week_won.who)}, con ${fmt(s.week_won.score)}.` : ""}</p>` : `Recompensa del primer puesto en cada juego: 25 de polvo (mínimo 2 jugadores).${s.winners.length ? ` Ayer: ${s.winners.map((w) => `${esc(w.who)} en ${GAMES[w.game]?.short || "un juego"}`).join(", ")}.` : ""}</p>`}`;
     loadPhotos($(".rank")); $$("[data-k]").forEach((b) => (b.onclick = () => { shown = b.dataset.k; paint(); }));
   };
   paint();
@@ -56,7 +56,7 @@ function session(key, { refresh, route, fixed, ready }) {
   const close = async () => { engine?.stop(); el.remove(); if (dirty) await refresh().catch(() => {}); from?.focus?.(); route(); };
 
   function intro() {
-    el.innerHTML = `<div class="gm"><div class="gm-art">${cover(key)}</div><h1>${g.name}</h1><p>${g.how}</p><p class="gm-tag">${fixed ? "Da polvo y cuenta para el ranking de la semana" : "Da polvo y cuenta para el ranking de hoy"}</p>${STARS.has(key) ? `<div class="heropick" hidden></div>` : ""}<button class="btn big" data-go>${icon("play")} Empezar</button><button class="link" data-x>Volver</button></div>`;
+    el.innerHTML = `<div class="gm"><div class="gm-art">${cover(key)}</div><h1>${g.name}</h1><p>${g.how}</p><p class="gm-tag">${fixed ? "Otorga polvo y puntúa en la clasificación semanal" : "Otorga polvo y puntúa en la clasificación diaria"}</p>${STARS.has(key) ? `<div class="heropick" hidden></div>` : ""}<button class="btn big" data-go>${icon("play")} Empezar</button><button class="link" data-x>Volver</button></div>`;
     $("[data-go]", el).onclick = start; $("[data-x]", el).onclick = close; $("[data-go]", el).focus({ preventScroll: true });
     ready.then(() => {
       const h = $(".heropick", el); if (!h || deck.length < 2) return;
@@ -84,9 +84,9 @@ function session(key, { refresh, route, fixed, ready }) {
     if (!box.isConnected) return;
     $(".load", box).remove(); $("[data-r]", box).textContent = r ? (r.record ? "¡Nuevo récord!" : "Fin de la partida") : "Fin de la partida"; if (r?.record) box.classList.add("rec");
     $("[data-b]", box).textContent = r ? (r.record ? pts(score).replace(/^\S+ /, "") : `Tu récord: ${fmt(r.best)}`) : why;
-    const bits = r ? `<div><span>Bits</span><b class="bitc">${r.bits ? `+${r.bits}` : "0"}</b><small>${r.bits_today >= r.bits_day ? "Tope de hoy alcanzado" : `${r.bits_today} de ${r.bits_day} hoy`}</small></div>` : "";
-    const rows = !r ? "" : !(r.daily || r.always) ? `<div class="res">${bits}</div>` : `<div class="res"><div><span>Polvo</span><b>${r.dust ? `+${r.dust}` : "0"}</b><small>${r.earned >= 120 ? "Tope de hoy alcanzado" : `${r.earned} de 120 hoy`}</small></div>${bits}<div><span>Puesto</span><b>${r.place}.º</b><small>${r.place === 1 ? "Vas en cabeza" : fixed ? "En el ranking de la semana" : "En el ranking de hoy"}</small></div></div>`;
-    $(".gm", box).insertAdjacentHTML("beforeend", `${rows}<button class="btn big" data-again>${icon("replay")} Otra vez</button><button class="link" data-x>Salir</button>`);
+    const bits = r ? `<div><span>Bits</span><b class="bitc">${r.bits ? `+${r.bits}` : "0"}</b><small>${r.bits_today >= r.bits_day ? "Límite diario alcanzado" : `${r.bits_today} de ${r.bits_day} hoy`}</small></div>` : "";
+    const rows = !r ? "" : !(r.daily || r.always) ? `<div class="res">${bits}</div>` : `<div class="res"><div><span>Polvo</span><b>${r.dust ? `+${r.dust}` : "0"}</b><small>${r.earned >= 120 ? "Límite diario alcanzado" : `${r.earned} de 120 hoy`}</small></div>${bits}<div><span>Puesto</span><b>${r.place}.º</b><small>${r.place === 1 ? "Líder actual" : fixed ? "Clasificación semanal" : "Clasificación diaria"}</small></div></div>`;
+    $(".gm", box).insertAdjacentHTML("beforeend", `${rows}<button class="btn big" data-again>${icon("replay")} Repetir</button><button class="link" data-x>Salir</button>`);
     $("[data-again]", box).onclick = start; $("[data-x]", box).onclick = close;
     setTimeout(() => $("[data-again]", box)?.focus({ preventScroll: true }), 250);   // para que un toque de más no reinicie
   }
