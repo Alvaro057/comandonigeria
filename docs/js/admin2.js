@@ -1,5 +1,5 @@
 // Panel: tienda, pedidos y misiones.
-import { rpc, sb, table, upload } from "./api.js";
+import { rpc, sb, table, upload, shrink } from "./api.js";
 import { $, $$, esc, fmt, icon, gift, GIFTS, filePick, loadPhotos, toast, run, sheet, ask } from "./ui.js";
 import { KIND, KINDS, sample, ready } from "./looks.js";
 
@@ -39,7 +39,7 @@ export async function tienda(el, me) {
       if (kind !== "title") {
         if (!g.im.files[0]) return toast("Elige una imagen", true); const bmp = await createImageBitmap(g.im.files[0]).catch(() => null); if (!bmp) return toast("Esa imagen no se ha podido leer. Prueba en JPG o PNG.", true);
         const [w, h] = kind === "back" ? [600, 800] : [900, 450], c = document.createElement("canvas"), r = Math.max(w / bmp.width, h / bmp.height); c.width = w; c.height = h; c.getContext("2d").drawImage(bmp, (w - bmp.width * r) / 2, (h - bmp.height * r) / 2, bmp.width * r, bmp.height * r);
-        path = `sobres/${crypto.randomUUID()}`; await upload(path, await new Promise((ok) => c.toBlob(ok, "image/webp", 0.86)));
+        path = `sobres/${crypto.randomUUID()}`; await upload(path, await shrink(c, 0.84));
       }
       await table(sb.from("accessories").insert({ kind, style: kind === "title" ? nm : "img", name: nm, price: +g.pr.value, image_path: path, exclusive: g.ex.checked })); s.close(); toast("Accesorio creado"); await tienda(el, me);
     }); };

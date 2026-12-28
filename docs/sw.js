@@ -1,10 +1,10 @@
 // Guarda solo la "carcasa" de la app para que abra rápido y sin cobertura.
-// Las fotos y los datos vienen de otro dominio y NUNCA se guardan aquí.
-const CACHE = "comando-v54";
+// Las fotos las guarda la propia app aparte (api.js) y se borran al cerrar sesión: aquí no se tocan.
+const CACHE = "comando-v55";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(
-  caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+  caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== "comando-fotos").map((k) => caches.delete(k))))
     .then(() => self.clients.claim())));
 
 self.addEventListener("fetch", (e) => {

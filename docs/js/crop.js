@@ -1,11 +1,10 @@
 // Encuadrar una foto: arrastrar, pellizcar, girar o usar el control de tamaño.
 // Lo usan el admin con las cartas y cualquiera con las fotos que propone.
-import { sb, table, photo, upload, removeFiles } from "./api.js";
+import { sb, table, photo, upload, shrink, removeFiles } from "./api.js";
 import { $, $$, esc, icon, sheet, toast, run } from "./ui.js";
 
 const W = 900, H = 1200;
 const cv = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
-const jpg = (c, q) => new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("blob"))), "image/jpeg", q));
 function draw(q, c) {   // x, y = punto de la foto (0-1) que queda en el centro
   const g = c.getContext("2d"), k = Math.max(c.width / q.w, c.height / q.h) * q.z, hw = c.width / 2 / k / q.w, hh = c.height / 2 / k / q.h;
   q.x = Math.max(hw, Math.min(1 - hw, q.x)); q.y = Math.max(hh, Math.min(1 - hh, q.y)); g.imageSmoothingQuality = "high";
@@ -51,7 +50,7 @@ export async function frame(card, done) {
   if (!bmp) return toast("Esa foto no se ha podido abrir. Prueba otra vez.", true);
   editor(bmp, { name: card.name, tier: card.tier, hint: own ? "" : " De esta no se guardó la original, así que solo se puede acercar." }, async (q, s) => {
     const id = crypto.randomUUID(), photo_path = `cartas/${id}.jpg`, thumb_path = `cartas/${id}_m.jpg`, big = cv(W, H), small = cv(360, 480); draw(q, big); small.getContext("2d").imageSmoothingQuality = "high"; small.getContext("2d").drawImage(big, 0, 0, 360, 480);
-    await Promise.all([upload(photo_path, await jpg(big, 0.9)), upload(thumb_path, await jpg(small, 0.84))]);
+    await Promise.all([upload(photo_path, await shrink(big, 0.84)), upload(thumb_path, await shrink(small, 0.8))]);
     // La primera vez, la foto que había pasa a ser la original
     try { await table(sb.from("cards").update({ photo_path, thumb_path, source_path: card.source_path || card.photo_path }).eq("id", card.id)); } catch (e) { await removeFiles([photo_path, thumb_path]).catch(() => {}); throw e; }
     await removeFiles([own ? card.photo_path : null, card.thumb_path].filter(Boolean)).catch(() => {}); s.close(); await done(); toast("Encuadre guardado");

@@ -1,5 +1,5 @@
 // Panel de administrador: fotos, colecciones, gente y códigos.
-import { sb, table, rpc, upload, removeFiles, resetPassword, removeMember } from "./api.js";
+import { sb, table, rpc, upload, removeFiles, resetPassword, removeMember, shrink } from "./api.js";
 import { FX, FOILS } from "./fx.js";
 import { thumb, thumbs, toQueue } from "./crop.js";
 import { $, $$, esc, fmt, icon, cardHTML, colNames, colHue, packArt, loadPhotos, toast, run, sheet, ask, shareText, bondCover, useFrame, gift, GIFTS } from "./ui.js";
@@ -11,10 +11,12 @@ const last = { tier: 1, col: null };
 export default async function panel(app, me, { refresh, route, head, arg }) {
   let cols, cards, sugg, conf, ideas, covers, me2 = me;
   const rar = (t) => me.rarities.find((r) => r.tier === t);
+  // De mil en mil: es lo máximo que da la base de datos de una vez
+  const everyCard = async () => { const all = []; for (;;) { const l = await table(sb.from("cards").select("*").is("market_of", null).order("number", { ascending: false }).range(all.length, all.length + 999)); all.push(...l); if (l.length < 1000) return all; } };
   const load = async () => {
     [cols, cards, sugg, conf, ideas] = await Promise.all([
       table(sb.from("collections").select("*").order("created_at", { ascending: false })),
-      table(sb.from("cards").select("*").is("market_of", null).order("number", { ascending: false }).limit(1000)),
+      everyCard(),
       table(sb.from("suggestions").select("*, who:profiles!suggestions_user_id_fkey(display_name)").eq("status", "pending").order("created_at")),
       table(sb.from("settings").select("*").single()),
       table(sb.from("ideas").select("*, who:profiles!ideas_user_id_fkey(display_name)").or("status.eq.pending,cover_path.not.is.null").order("created_at"))]);
@@ -296,7 +298,7 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
     });
     $$("[data-save]", el).forEach((b) => (b.onclick = () => save(b, b.dataset.save)));
   }
-  const blob = (q, w, h, k) => new Promise((ok, no) => { const c = document.createElement("canvas"); drawCrop(q, c, w, h); c.toBlob((b) => (b ? ok(b) : no(new Error("blob"))), "image/jpeg", k); });
+  const blob = (q, w, h, k) => new Promise((ok, no) => { const c = document.createElement("canvas"); drawCrop(q, c, w, h); shrink(c, k).then(ok, no); });
   function save(btn, status) {
     // Los borradores pueden ir sin nombre; para publicar sí hace falta
     if (status === "draft") queue.forEach((q) => { if (!q.name.trim()) q.name = "Sin nombre"; });
@@ -308,7 +310,7 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
         while (queue.length) {
           const q = queue[0], id = crypto.randomUUID(), photo_path = `cartas/${id}.jpg`, thumb_path = `cartas/${id}_m.jpg`, source_path = `cartas/${id}_o.jpg`;
           btn.textContent = `Subiendo ${done + 1} de ${done + queue.length}`;
-          await Promise.all([upload(photo_path, await blob(q, W, H, 0.86)), upload(thumb_path, await blob(q, 360, 480, 0.8)), upload(source_path, await new Promise((ok, no) => q.src.toBlob((b) => (b ? ok(b) : no(new Error("blob"))), "image/jpeg", 0.86)))]);
+          await Promise.all([upload(photo_path, await blob(q, W, H, 0.82)), upload(thumb_path, await blob(q, 360, 480, 0.78)), upload(source_path, await shrink(q.src, 0.8))]);
           try { await table(sb.from("cards").insert({ collection_id: q.col, tier: q.tier, effect: q.fx || null, name: q.name.trim(), photo_path, thumb_path, source_path, status, author: q.by || me.id })); }
           catch (e) { await removeFiles([photo_path, thumb_path, source_path]).catch(() => {}); throw e; }
           if (q.sug) { const p = await rpc("resolve_suggestion", { p_id: q.sug, p_accept: true }); if (p) await removeFiles([p]).catch(() => {}); }

@@ -1,5 +1,5 @@
 // Muro, grupo con vitrinas y propuestas de fotos.
-import { rpc, sb, table, upload, removeFiles } from "./api.js";
+import { rpc, sb, table, upload, shrink, removeFiles } from "./api.js";
 import { FX } from "./fx.js";
 import { GAMES } from "./games.js";
 import { $, $$, esc, titleHTML, fmt, icon, crown, cardHTML, colNames, colHue, ava, looks, label, packArt, loadPhotos, toast, run, sheet, ask } from "./ui.js";
@@ -138,7 +138,7 @@ export async function suggest(app, me, { head, route }) {
         try {
           const bmp = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), cv = document.createElement("canvas");
           cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k); cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height); bmp.close();
-          const blob = await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.88)); pics.push({ blob, url: URL.createObjectURL(blob) });
+          const blob = await shrink(cv, 0.82); pics.push({ blob, url: URL.createObjectURL(blob) });
         } catch { bad++; }
       }
       if (bad) toast(`${bad === 1 ? "Una foto no se ha podido leer" : `${bad} fotos no se han podido leer`}. Prueba en JPG o PNG.`, true); else if (files.length > 40) toast("Máximo 40 fotos por propuesta");

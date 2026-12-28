@@ -1,5 +1,5 @@
 // Pisa Alpargatas: caen notas al ritmo de la canción y hay que pisarlas a tiempo. Las canciones las pone solo el administrador.
-import { rpc, sb, photo, upload, removeFiles } from "./api.js";
+import { rpc, sb, photo, pull, upload, removeFiles } from "./api.js";
 import { $, $$, esc, fmt, icon, ava, filePick, loadPhotos, toast, run, sheet, sound, music, calm } from "./ui.js";
 
 const W = 360, H = 640, LINE = 520, LANE = 90, LEAD = 2.2, DIFF = { e: ["Fácil", 1.75], n: ["Normal", 1.35], h: ["Difícil", 1.05] };   // segundos que tarda en caer
@@ -9,7 +9,7 @@ const offset = { get: () => { try { return parseInt(localStorage.getItem("pisa-m
 const tapes = new Map();
 async function tape(path) {   // audio ya listo para sonar
   if (tapes.has(path)) return tapes.get(path);
-  const p = (async () => { let data; const r = await sb.storage.from("canciones").download(path); if (r.error) throw new Error("No se ha podido cargar la canción."); data = await r.data.arrayBuffer(); return music.context().decodeAudioData(data); })();
+  const p = (async () => { let data; const b = await pull("canciones", path); if (!b) throw new Error("No se ha podido cargar la canción."); data = await b.arrayBuffer(); return music.context().decodeAudioData(data); })();
   tapes.set(path, p); p.catch(() => tapes.delete(path)); if (tapes.size > 3) tapes.delete(tapes.keys().next().value); return p;
 }
 // Nota por lo que se saca de cada pisada: 100 es clavarlas todas; el multiplicador ayuda a subir

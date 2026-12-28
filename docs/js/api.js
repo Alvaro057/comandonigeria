@@ -104,29 +104,38 @@ async function access(body) {
 // Debe coincidir con slug() en supabase/functions/acceso
 const slug = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
-export const login = async (name, password) =>
-  ok(await sb.auth.signInWithPassword({ email: `${slug(name) || "x"}@jugadores.comando-tcg.app`, password }));
+export const login = async (name, password) => { const d = ok(await sb.auth.signInWithPassword({ email: `${slug(name) || "x"}@jugadores.comando-tcg.app`, password })); await wipe(); return d; };
 export async function join(token, name, password) {
   await access({ action: "join", token, name, password });
   await login(name, password);
 }
-export const logout = async () => { forget(); photos.forEach((p) => p.then((u) => u && URL.revokeObjectURL(u))); photos.clear(); await sb.auth.signOut({ scope: "local" }); };
+export const logout = async () => { forget(); photos.forEach((p) => p.then((u) => u && URL.revokeObjectURL(u))); photos.clear(); await wipe(); await sb.auth.signOut({ scope: "local" }); };
 export const changePassword = async (password) => ok(await sb.auth.updateUser({ password }));
 export const resetPassword = (user) => access({ action: "reset_password", user });
 export const removeMember = (user) => access({ action: "remove_member", user });
 
-// Las fotos se bajan con tu sesión y viven solo en memoria: no hay enlaces
-// que se puedan copiar y mandar fuera del grupo.
+// Las fotos se bajan con tu sesión: no hay enlaces que se puedan copiar y mandar fuera del grupo.
+// Se guardan en este dispositivo para no bajarlas cada vez, y se borran al cerrar sesión o al mes.
+const BOX = "comando-fotos", MONTH = 30 * 864e5, MOST = 1500;
+let puts = 0, era = 0;
+export async function pull(bucket, path) {
+  const key = `./_guardado/${bucket}/${encodeURIComponent(path.split("#")[0])}`, mine = era; let box = null;
+  try { box = await caches.open(BOX); const r = await box.match(key); if (r && Date.now() - r.headers.get("x-dia") < MONTH) return await r.blob(); } catch {}
+  const { data, error } = await sb.storage.from(bucket).download(path); if (error || !data) return null;
+  if (box && mine === era) box.put(key, new Response(data, { headers: { "content-type": data.type || "application/octet-stream", "x-dia": String(Date.now()) } })).then(async () => { if (++puts % 60 === 1) { const k = await box.keys(); await Promise.all(k.slice(0, Math.max(0, k.length - MOST)).map((q) => box.delete(q))); } }).catch(() => {});
+  return data;
+}
+const wipe = async () => { era++; try { await caches.delete(BOX); } catch {} };
 const photos = new Map();
 export function photo(path) {
   if (!path) return Promise.resolve(null);
-  if (!photos.has(path)) {
-    photos.set(path, sb.storage.from("fotos").download(path).then(({ data, error }) => {
-      if (error) { photos.delete(path); return null; }
-      return URL.createObjectURL(data);
-    }));
-  }
+  if (!photos.has(path)) photos.set(path, pull("fotos", path).catch(() => null).then((b) => { if (!b) { photos.delete(path); return null; } return URL.createObjectURL(b); }));
   return photos.get(path);
+}
+// Foto lista para subir: WebP, que pesa menos de la mitad; donde no se puede crear (iPhone), JPG
+export async function shrink(canvas, q = 0.8) {
+  const to = (t, k) => new Promise((ok) => canvas.toBlob(ok, t, k)); let b = await to("image/webp", q);
+  if (b?.type !== "image/webp") b = await to("image/jpeg", Math.min(0.9, q + 0.06)); if (!b) throw new Error("blob"); return b;
 }
 export const upload = async (path, blob) =>
   ok(await sb.storage.from("fotos").upload(path, blob, { contentType: blob.type, cacheControl: "300" }));

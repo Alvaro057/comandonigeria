@@ -37,7 +37,7 @@ export async function backup(progress) {
   const work = async () => {
     for (let w; (w = want.shift()); ) {
       const { data: b } = await sb.storage.from("fotos").download(w[1]);
-      if (b) files.push({ name: w[0], data: new Uint8Array(await b.arrayBuffer()) }); else lost++;
+      if (b) files.push({ name: b.type === "image/webp" ? w[0].replace(/\.jpg$/, ".webp") : w[0], data: new Uint8Array(await b.arrayBuffer()) }); else lost++;
       progress(++done, done + want.length);
     }
   };

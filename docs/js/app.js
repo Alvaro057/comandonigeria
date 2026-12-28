@@ -1,5 +1,5 @@
 import { xmas, theme, greeting, garland, hat, snow, decorate, setTheme } from "./navidad.js";
-import { sb, rpc, fresh as news, upload, login, join, logout, changePassword } from "./api.js";
+import { sb, rpc, fresh as news, upload, shrink, login, join, logout, changePassword } from "./api.js";
 import { $, $$, esc, fmt, icon, logo, crown, cardHTML, colNames, colHue, avatars, looks, my, gift, giftIcon, tags, titleHTML, ava, label, packArt, loadPhotos, toast, run, sheet, ask, sound, music, autoplay, useFrame } from "./ui.js";
 import { mountPack, reveal } from "./pack.js";
 import { binder } from "./binder.js";
@@ -341,7 +341,7 @@ async function profile() {
     const c = document.createElement("canvas"), n = Math.min(bmp.width, bmp.height); c.width = c.height = 320;
     c.getContext("2d").drawImage(bmp, (bmp.width - n) / 2, (bmp.height - n) * 0.35, n, n, 0, 0, 320, 320); bmp.close();
     toast("Subiendo foto"); const path = `avatares/${me.id}/${crypto.randomUUID()}.jpg`;
-    await upload(path, await new Promise((r) => c.toBlob(r, "image/jpeg", 0.88))); await rpc("set_avatar", { p_path: path }); await refresh(); route(); toast("Foto de perfil cambiada");
+    await upload(path, await shrink(c, 0.82)); await rpc("set_avatar", { p_path: path }); await refresh(); route(); toast("Foto de perfil cambiada");
   });
   const bell = $("[data-push]"); pushOn().then((v) => (bell.checked = v));
   bell.onchange = async () => {
