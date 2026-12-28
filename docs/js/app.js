@@ -160,7 +160,7 @@ function home(top = prizes()) {
   packs().slice(1).forEach((p) => { const a = $(`[data-ev="${p.id}"]`); a.onclick = () => (picked = p.id); tint(a, p); });
   bindDaily(top); drawNav("");
   $('.pill[href="#/"]').onclick = (e) => { e.preventDefault(); $(".daily").scrollIntoView({ behavior: "smooth", block: "center" }); };
-  if (me.surprise) import("./regalo.js").then((g) => { const h = $("[data-g28]"); if (!h) return; h.innerHTML = g.giftBanner(); if (!h.firstElementChild) return h.remove(); $("[data-gift28]", h).onclick = () => g.play(me.surprise, () => home()); }).catch(() => {});
+  if (me.surprise) import("./regalo.js").then((g) => { const h = $("[data-g28]"); if (!h) return; g.setCover(me.general_cover); h.innerHTML = g.giftBanner(); loadPhotos(h); if (!h.firstElementChild) return h.remove(); $("[data-gift28]", h).onclick = () => g.play(me.surprise, () => home()); }).catch(() => {});
   offerPush();
   import("./arcade.js").then((m) => m.homeCard($(".gamecard"))).catch(() => $(".gamecard")?.remove());
   import("./social.js").then((m) => m.latest($(".last"), me)).catch(() => {});
@@ -450,7 +450,7 @@ function welcome() {
 }
 // Lo nuevo desde la última vez, en tarjetas
 async function tellNews() {
-  if (me?.surprise && !$("#overlay").children.length && !/panel/.test(location.hash)) { const g = await import("./regalo.js"); if (g.announce(me.surprise, () => { /^#?\/?$/.test(location.hash) && home(); setTimeout(tellNews, 400); })) return; }
+  if (me?.surprise && !$("#overlay").children.length && !/panel/.test(location.hash)) { const g = await import("./regalo.js"); g.setCover(me.general_cover); if (g.announce(me.surprise, () => { /^#?\/?$/.test(location.hash) && home(); setTimeout(tellNews, 400); })) return; }
   // Una sola vez por versión: qué ha cambiado
   let ver = EDITION; try { ver = localStorage.getItem("version"); } catch {}
   if (me && ver !== EDITION && !$("#overlay").children.length) { try { localStorage.setItem("version", EDITION); } catch {} if ((me.packs_opened || ver) && (await import("./version.js")).whatsNew(sheet, () => setTimeout(tellNews, 350), ver, me.role === "admin")) return; }

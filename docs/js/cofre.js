@@ -17,7 +17,7 @@ const chestSVG = () => `<svg class="art" viewBox="0 0 300 300" aria-hidden="true
   <path d="M118 40C92 30 62 34 34 6 44 40 66 56 96 58 78 62 62 60 48 52 62 78 92 84 122 66ZM182 40C208 30 238 34 266 6 256 40 234 56 204 58 222 62 238 60 252 52 238 78 208 84 178 66Z" fill="url(#cfg)" stroke="#6a3f08" stroke-width="2"/><path transform="translate(112 1)scale(.760)" d="${CROWN}" fill="url(#cfg)" stroke="#6a3f08" stroke-width="3"/><circle cx="150" cy="28" r="6" fill="#ff4fb8"/><circle cx="128" cy="32" r="4" fill="#5cc8ff"/><circle cx="172" cy="32" r="4" fill="#5cc8ff"/>
   <circle cx="150" cy="140" r="62" fill="url(#cfh)"/><path d="M150 88L188 112 194 148 172 184 150 196 128 184 106 148 112 112Z" fill="url(#cfg)" stroke="#5a3408" stroke-width="3"/><path d="M150 104L176 122 178 150 150 178 122 150 124 122Z" fill="url(#cfe)" stroke="#fff3b0" stroke-width="2"/><path d="M150 104L176 122 150 134 124 122Z" fill="#fff" opacity=".55"/><path d="M124 122L150 134 150 178 122 150Z" fill="#fff" opacity=".16"/></svg>`;
 export const NAMES = { relic: "Sobre de reliquia", mix: "Sobre mixto", chest: "Cofre", sol: "Sobre de regalo" };
-export const boxArt = (kind, path) => (path ? `<img class="art" alt="" data-photo="${esc(path)}">` : kind === "chest" ? chestSVG() : packSVG(kind));
+export const boxArt = (kind, path) => (path ? `<img class="art" alt="" data-photo="${esc(path)}" ${kind === "sol" ? 'data-hue="46"' : ""}>` : kind === "chest" ? chestSVG() : packSVG(kind));
 
 // Sale a escena, espera tu toque, tiembla y revienta. ask() pide lo que toca y next(res) lo enseña. Hasta el toque no se gasta nada
 export function unseal(kind, path, ask, next, left) {
