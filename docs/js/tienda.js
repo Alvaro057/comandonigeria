@@ -34,6 +34,12 @@ export async function short(me, k, miss, done) {
 }
 const GROUPS = [["Cartas y combate", ["glow", "cardframe", "back", "mat"]], ["Perfil", ["frame", "title", "fx", "banner"]], ["Música", ["song"]]];
 let ticker = 0;
+// Compra aceptada por el administrador: se dice una sola vez, estés donde estés
+export function thanks(list, me, done) {
+  const pass = list.find((o) => o.pass), coins = list.some((o) => o.crowns) ? "crowns" : "dust", names = new Intl.ListFormat("es").format(list.map((o) => esc(o.name)));
+  const w = sheet(`${rainCoins(14, pass && list.length === 1 ? "crowns" : "mix")}<div class="bigpile">${pass && list.length === 1 ? icon("ticket") : pile(coins, 4)}</div><h2>¡Compra confirmada!</h2><p>Has comprado <b>${names}</b>. Ya está en tu cuenta.</p><p class="thx">¡Muchas gracias, ${esc(me.display_name)}!</p>${pass ? `<a class="btn big" href="#/pase">Ver mi pase</a>` : ""}<button class="btn big ${pass ? "line" : ""}">Continuar</button>`, { cls: "buy coins", onclose: done });
+  sound.reveal(5); navigator.vibrate?.([30, 40, 60]); $("button.btn", w).onclick = () => w.close();
+}
 export async function shop(app, me, { refresh, route, head, drawNav }) {
   app.innerHTML = `${head("Tienda")}<div class="load"></div>`;
   const s = await rpc("shop"), b = s.box, cols = b.cols.map((id) => me.collections.find((k) => k.id === id)).filter(Boolean), mix = cols.length > 1;
@@ -63,9 +69,6 @@ export async function shop(app, me, { refresh, route, head, drawNav }) {
   ready(app);
   const until = () => { const t = $("[data-until]", app); if (!t) return clearInterval(ticker); const x = Math.max(0, (new Date(s.until) - Date.now()) / 1000), d = Math.floor(x / 86400), two = (n) => String(Math.floor(n)).padStart(2, "0"); t.textContent = `${d ? `${d} ${d === 1 ? "día" : "días"} y ` : ""}${two((x % 86400) / 3600)}:${two((x % 3600) / 60)}:${two(x % 60)}`; }; clearInterval(ticker); until(); ticker = setInterval(until, 1000);
   $$("[data-to]").forEach((x) => (x.onclick = () => { sound.slide(0.1); document.getElementById(x.dataset.to)?.scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "start" }); }));
-  // Lo entregado desde la última vez se celebra una sola vez
-  let told = []; try { told = JSON.parse(localStorage.getItem("entregas") || "[]"); } catch {}
-  const got = s.orders.filter((o) => o.fresh && o.status === "done" && !told.includes(o.id)); if (got.length && !$("#overlay").children.length) { try { localStorage.setItem("entregas", JSON.stringify([...told, ...got.map((o) => o.id)].slice(-30))); } catch {} sheet(`${rainCoins(14, "mix")}<div class="bigpile">${pile(/corona/i.test(got[0].name) ? "crowns" : "dust", 4)}</div><h2>¡Recompensa recibida!</h2><p>${got.map((o) => esc(o.name)).join(", ")}</p><button class="btn big">Continuar</button>`, { cls: "buy coins" }); sound.reveal(5); $("#overlay .coins .btn").onclick = (e) => e.target.closest(".sheet").close(); }
   $("[data-gift]")?.addEventListener("click", (e) => run(e.currentTarget, async () => { const r = await rpc("claim_gift"); me.gift = false; await refresh(); const w = sheet(`${rainCoins(10, r.k === "crowns" ? "crowns" : "dust")}<div class="bigpile">${r.k === "bits" ? giftIcon("bits") : pile(r.k, 2)}</div><h2>+${gift(r.k, r.n)}</h2><p>Nueva recompensa disponible mañana.</p><button class="btn big">Continuar</button>`, { cls: "buy coins", onclose: () => route(true) }); sound.reveal(3); $(".btn", w).onclick = () => w.close(); }));
   $$("[data-a]").forEach((x) => (x.onclick = () => {
     const a = s.items.find((i) => i.id === x.dataset.a), miss = a.price - me.bits;

@@ -744,3 +744,5 @@ label[hidden] { display: none; }
 }
 @media (hover: hover) and (pointer: fine) { :is(.btn, .cell, .ware, .colcard, .gamecard, .pgo, .song, .rcard, .fightcard, .packs2 button, .chips button, .schips button):not(:disabled):hover { filter: brightness(1.13); } button, a, summary, select, label:has(input[type=checkbox], input[type=file]) { cursor: pointer; } button:disabled { cursor: default; } }
 @media (min-width: 1000px) { .dealbar { bottom: 20px; } #fresh { bottom: 24px; } }
+.thx { font: 400 22px Marcellus, serif; color: var(--gold); }
+.sheet.buy .panel > h2 { padding-right: 0; }

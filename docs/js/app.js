@@ -470,7 +470,14 @@ function welcome() {
   };
 }
 // Lo nuevo desde la última vez, en tarjetas
+// Una compra aceptada: se agradece en cuanto se pueda, sin cortar nada
+let thanking = false;
+async function bought(next) {
+  if (thanking || !me || $("#overlay").children.length || $("body > [role=dialog]") || /panel|proponer|nuevo/.test(location.hash)) return false; thanking = true;
+  try { const [m, l] = await Promise.all([import("./tienda.js"), rpc("thanks")]); me.bought = 0; if (!l.length) return false; await refresh(); m.thanks(l, me, next); return true; } catch { return false; } finally { thanking = false; }
+}
 async function tellNews() {
+  if (me?.bought && (await bought(() => { route(true); setTimeout(tellNews, 420); }))) return;
   if (me?.surprise && !$("#overlay").children.length && !/panel/.test(location.hash)) { const g = await import("./regalo.js"); g.setCover(me.general_cover); if (g.announce(me.surprise, () => { /^#?\/?$/.test(location.hash) && home(); setTimeout(tellNews, 400); })) return; }
   // Una sola vez por versión: qué ha cambiado
   let ver = EDITION; try { ver = localStorage.getItem("version"); } catch {}
@@ -494,7 +501,7 @@ let again; news.on = () => { clearTimeout(again); again = setTimeout(() => { if 
 // Mientras la app está a la vista: dice que estás y mira si alguien te reta
 let calling = null;
 async function ping() {
-  if (!me || document.hidden) return; let p; try { p = await rpc("duel_ping"); } catch { return; }
+  if (!me || document.hidden) return; let p; try { p = await rpc("duel_ping"); } catch { return; } if (p.bought && !p.ask) bought(() => route(true));
   const box = $("#duelask"), a = p.ask; if (!a || $("#overlay > .play") || $("#welcome")) { if (!a) calling = null; return box?.remove(); }
   if (box?.dataset.id === a.id || calling === a.id) return; box?.remove();
   document.body.insertAdjacentHTML("beforeend", `<div id="duelask" data-id="${a.id}" role="alertdialog" aria-label="Te retan a un combate">${ava(a.who)}<div><b>Duelo contra ${esc(a.who)}</b><span>Te ha desafiado a un combate</span></div><div class="row"><button class="btn line" data-no>Rechazar</button><button class="btn" data-si>Aceptar</button></div></div>`);
@@ -509,7 +516,7 @@ decorate();
 autoplay(() => !!me);
 document.addEventListener("touchstart", () => {}, { passive: true });   // sin esto iOS no aplica :active
 addEventListener("hashchange", () => { music.hush(0.3); music.fade(1); $$("#overlay .sheet").forEach((s) => s.close()); $$("#overlay .reveal, #overlay .play").forEach((s) => s.remove()); route(); });
-document.addEventListener("visibilitychange", () => { if (!document.hidden && me && !$("#overlay").children.length && !/panel/.test(location.hash)) refresh().then(() => { /^#?\/?$/.test(location.hash) && route(); !$("#welcome") && (me.bond_new || me.alerts?.length) && !me.news_new && tellNews(); }).catch(() => {}); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && me && !$("#overlay").children.length && !/panel/.test(location.hash)) refresh().then(() => { /^#?\/?$/.test(location.hash) && route(); !$("#welcome") && (me.bond_new || me.bought || me.alerts?.length) && !me.news_new && tellNews(); }).catch(() => {}); });
 app.innerHTML = `<div class="load full"></div>`;
 boot();
 if ("serviceWorker" in navigator) {
