@@ -30,10 +30,10 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
   const fxOpts = (f) => `<option value="">Ninguno</option>` + Object.entries(FX).filter(([k]) => k !== "negro").map(([k, n]) => `<option value="${k}" ${k === f ? "selected" : ""}>${n}</option>`).join("");
   const eventos = async (el) => (await import("./eventos.js")).eventos(el, { cards, me2, again, photos: (id, files) => { view = id; state = "all"; tab = "fotos"; paint(); scrollTo(0, 0); if (files) addFiles(files); }, edit });
   const avisos = async (el) => (await import("./avisos.js")).avisos(el);
-  const tabs = { fotos, colecciones, eventos, avisos, precios, gente, codigos, general, tienda, pedidos, misiones, reliquias };
-  const names = { fotos: "Fotos", colecciones: "Colecciones", eventos: "Eventos", avisos: "Avisos", precios: "Precios", gente: "Gente", codigos: "Códigos", general: "General", tienda: "Tienda", pedidos: "Pedidos", misiones: "Misiones", reliquias: "Reliquias" };
+  const tabs = { fotos, colecciones, eventos, avisos, precios, gente, codigos, general, tienda, pedidos, misiones, reliquias, combates };
+  const names = { fotos: "Fotos", colecciones: "Colecciones", eventos: "Eventos", avisos: "Avisos", precios: "Precios", gente: "Gente", codigos: "Códigos", general: "General", tienda: "Tienda", pedidos: "Pedidos", misiones: "Misiones", reliquias: "Reliquias", combates: "Combates" };
   // Cada cosa en su cajón. Un cajón con una sola sección se abre directamente
-  const CATS = [["Cartas y colecciones", "cards", "Fotos, nombres, rarezas y portadas", ["fotos", "colecciones", "reliquias"]], ["Sobres y tienda", "pack", "Precios, probabilidades y accesorios", ["precios", "tienda"]], ["Misiones y recompensas", "target", "Diarias, semanales y objetivo del grupo", ["misiones"]], ["Eventos", "ticket", "Ruletas y contenido temporal", ["eventos"]],
+  const CATS = [["Cartas y colecciones", "cards", "Fotos, nombres, rarezas y portadas", ["fotos", "colecciones", "reliquias"]], ["Sobres y tienda", "pack", "Precios, probabilidades y accesorios", ["precios", "tienda"]], ["Misiones y recompensas", "target", "Diarias, semanales y objetivo del grupo", ["misiones"]], ["Minijuegos", "game", "Combates y sus valores", ["combates"]], ["Eventos", "ticket", "Ruletas y contenido temporal", ["eventos"]],
     ["Usuarios y solicitudes", "people", "Pedidos, gente, avisos y códigos", ["pedidos", "gente", "avisos", "codigos"]], ["Configuración general", "list", "Los números del juego", ["general"]]];
   if (arg !== undefined) tab = arg in tabs ? arg : null;
 
@@ -471,6 +471,7 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
   // ── Tienda, pedidos y misiones ──
   async function tienda(el) { return (await import("./admin2.js")).tienda(el, me2); }
   async function reliquias(el) { return (await import("./reliquias.js")).admin(el, me2, { cols }); }
+  async function combates(el) { return (await import("./combates.js")).admin(el, me2, async () => { me2 = await refresh(); }); }
   async function pedidos(el) { return (await import("./admin2.js")).pedidos(el, async () => { me2 = await refresh(); }); }
   async function misiones(el) { return (await import("./admin2.js")).misiones(el); }
 
@@ -480,6 +481,7 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
     el.innerHTML = `<form class="prices"><h2>Sobres</h2>${n("free_hours", "Un sobre general gratis cada cuántas horas", 0.5, 72, "Vale desde el próximo que abra cada uno.", 0.5)}<div class="row">${n("pack_cards", "Cartas en el general", 1, 10)}${n("col_cards", "Cartas en los de colección", 1, 10)}</div>
       ${n("pity_max", "Legendaria asegurada tras cuántos sobres sin ninguna", 10, 500)}<div class="row">${n("buy_limit", "Compras al día de cada tipo", 0, 50)}${n("rotation_days", "Días que dura cada sobre de colección", 1, 60)}</div>
       <h2>Bits</h2><div class="row">${n("bits_game", "Bits por partida", 0, 100)}${n("bits_day", "Máximo al día", 0, 1000)}</div>
+      ${n("fight_limit", "Retos de combate al día", 0, 50)}
       <h2>Tienda</h2><div class="row">${n("acc_days", "Los accesorios cambian cada (días)", 1, 30)}${n("box_limit", "Cajas de cada tipo al día", 0, 20)}</div>
       <h2>Colaborar</h2>${n("help_limit", "Sobres por colaborar, máximo al día", 0, 50, "Lo que gana cada persona cuando le aceptas fotos (1 por foto) o una colección (3).")}<button class="btn big">Guardar</button></form><p class="hint">Los precios y las probabilidades están en «Sobres y tienda».</p>`;
     $("form", el).onsubmit = (e) => { e.preventDefault(); const f = e.target; run($(".btn", f), async () => { await table(sb.from("settings").update(Object.fromEntries([...new FormData(f)].map(([k, v]) => [k, +v]))).eq("id", true)); await again(); toast("Guardado. Ya vale para todos"); }); };
