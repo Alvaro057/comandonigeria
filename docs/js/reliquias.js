@@ -35,7 +35,7 @@ export const buyRelic = (me, kind, btn, again) => {
   if (rest < 1) return toast("Límite diario alcanzado", true); if (have < price) return import("./tienda.js").then((m) => m.short(me, c ? "dust" : "crowns", price - have));
   ask(c ? "¿Comprar un cofre?" : mix ? "¿Comprar un sobre mixto?" : "¿Comprar un sobre de reliquia?", `Cuesta ${fmt(price)} ${n} y tienes ${fmt(have)}. ${c ? "Contiene un fragmento al azar, coronas y polvo." : mix ? "Contiene 3 fragmentos al azar de cualquier reliquia activa." : "Contiene 2 fragmentos de la reliquia que elijas."}`, "Comprar").then((y) => y && run(btn, async () => { await rpc("buy_relic", { p_kind: kind }); sound.reveal(3); toast(c ? "Cofre comprado" : "Sobre comprado"); await again(); }));
 };
-export const relicStore = (me, chest = true) => `<div class="rstore">${[...(me.relic.open > 1 ? [["mix", "relic", "Sobre mixto", "3 fragmentos al azar de cualquier reliquia", me.relic.price, "crown2", "coin", me.relic.mix_left]] : []), ["relic", "relic", me.relic.open > 1 ? "Sobre a elegir" : "Sobre de reliquia", me.relic.open > 1 ? "2 fragmentos de la reliquia que elijas" : "2 fragmentos", me.relic.open > 1 ? me.relic.pick : me.relic.price, "crown2", "coin", me.relic.left], ["chest", "chest", "Cofre", "Un fragmento al azar, coronas y polvo", me.relic.chest_price, "dust", "gem", me.relic.chest_left]].filter(([k]) => chest || k !== "chest").map(([k, i, t, d, p, ic, cl, l]) => `<article><div class="rsart ${k}">${boxArt(k, me.relic.covers?.[k])}</div><h3>${t}</h3><p>${d}</p><button class="btn line" data-buyr="${k}" ${l < 1 ? "disabled" : ""}>${l < 1 ? "Agotado hoy" : `${icon(ic, cl)} ${fmt(p)}`}</button></article>`).join("")}</div>`;
+export const relicStore = (me) => `<div class="rstore">${[...(me.relic.open > 1 ? [["mix", "relic", "Sobre mixto", "3 fragmentos al azar de cualquier reliquia", me.relic.price, "crown2", "coin", me.relic.mix_left]] : []), ["relic", "relic", me.relic.open > 1 ? "Sobre a elegir" : "Sobre de reliquia", me.relic.open > 1 ? "2 fragmentos de la reliquia que elijas" : "2 fragmentos", me.relic.open > 1 ? me.relic.pick : me.relic.price, "crown2", "coin", me.relic.left], ["chest", "chest", "Cofre", "Un fragmento al azar, coronas y polvo", me.relic.chest_price, "dust", "gem", me.relic.chest_left]].map(([k, i, t, d, p, ic, cl, l]) => `<article><div class="rsart ${k}">${boxArt(k, me.relic.covers?.[k])}</div><h3>${t}</h3><p>${d}</p><button class="btn line" data-buyr="${k}" ${l < 1 ? "disabled" : ""}>${l < 1 ? "Agotado hoy" : `${icon(ic, cl)} ${fmt(p)}`}</button></article>`).join("")}</div>`;
 
 // Fragmentos que salen en un sobre general, después de las cartas
 export async function gotFrags(frags, done) { try { drop({ frags }, await rpc("relics"), done); } catch { done(); } }
@@ -54,6 +54,13 @@ async function forgeShow(r, card, me, route) {
   const fx = sparks($("canvas", el)); if (!calm()) { await wait(500); el.classList.add("hot"); sound.riser?.(1.6); for (let i = 0; i < 5; i++) { const b = $(".fboard", el).getBoundingClientRect(); fx.ring(b.left + b.width / 2, b.top + b.height / 2, "#fff", 4 + i); await wait(300); } }
   reveal({ cards: [card], mission: 0 }, me.rarities, route, { single: true, anthem: true, title: "Magistral forjada" }); setTimeout(() => el.remove(), 60);
 }
+
+// Abre un sobre desde cualquier pantalla. Si hay varias reliquias activas, el de una reliquia pregunta cuál
+export const openPack = (kind, me, { refresh, route }, btn) => run(btn, async () => {
+  const all = await rpc("relics"), live = all.filter((r) => r.open), go = (id) => unseal(kind, me.relic.covers?.[kind], () => rpc("open_relic", { p_kind: kind, p_relic: id || null }), (res) => { const fresh = refresh().catch(() => {}); drop(res, all, async () => { await fresh; route(); }); });
+  if (kind !== "relic") return go(null); if (live.length < 2) return go(live[0]?.id);
+  const s = sheet(`<h2>¿De qué reliquia?</h2><div class="menu">${live.map((r) => `<button data-id="${r.id}">${esc(r.name)} <span class="hint">${r.mine.filter((m) => m.n > 0).length} de ${r.pieces}</span></button>`).join("")}</div>`); $$("[data-id]", s).forEach((b) => (b.onclick = () => { s.close(); go(b.dataset.id); }));
+});
 
 export async function relics(app, me, { refresh, route, head, arg }) {
   app.innerHTML = `${head("Reliquias")}<div class="load"></div>`;
@@ -83,10 +90,7 @@ export async function relics(app, me, { refresh, route, head, arg }) {
   loadPhotos(app);
   $$("[data-buyr]").forEach((b) => (b.onclick = () => buyRelic(me, b.dataset.buyr, b, again)));
   ["chest", "mix"].forEach((k) => $(`[data-o="${k}"]`)?.addEventListener("click", (e) => open(k, null, e.currentTarget)));
-  $('[data-o="relic"]')?.addEventListener("click", (e) => {
-    if (live.length === 1) return open("relic", live[0].id, e.currentTarget);
-    const s = sheet(`<h2>¿De qué reliquia?</h2><div class="menu">${live.map((r) => `<button data-id="${r.id}">${esc(r.name)} <span class="hint">${haveOf(r)} de ${r.pieces}</span></button>`).join("")}</div>`); $$("[data-id]", s).forEach((b) => (b.onclick = () => { s.close(); open("relic", b.dataset.id, null); }));
-  });
+  $('[data-o="relic"]')?.addEventListener("click", (e) => openPack("relic", me, { refresh, route }, e.currentTarget));
 }
 
 // ── Panel ──

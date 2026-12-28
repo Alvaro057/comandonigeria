@@ -2,6 +2,7 @@ import { xmas, theme, greeting, garland, hat, snow, decorate, setTheme } from ".
 import { sb, rpc, fresh as news, upload, shrink, login, join, logout, changePassword } from "./api.js";
 import { $, $$, esc, fmt, icon, logo, crown, cardHTML, colNames, colHue, avatars, looks, my, gift, giftIcon, tags, titleHTML, ava, label, packArt, loadPhotos, toast, run, sheet, ask, sound, music, autoplay, useFrame } from "./ui.js";
 import { mountPack, reveal } from "./pack.js";
+import { boxArt } from "./cofre.js";
 import { binder } from "./binder.js";
 import { eventCard } from "./evento.js";
 import { alerta, KINDS, waiting } from "./alerta.js";
@@ -37,6 +38,10 @@ const packs = () => {
   return [{ id: null, hue: null, name: "Sobre del Comando", short: "General", cover: me.general_cover, cards: total, free: me.free_ready, left: me.bonus_packs, ready: generalLeft() > 0 },
     ...cols.filter((c) => c.event).map(one), ...normal.filter((c) => full.length > 1 || c.cover_path).map(one)];
 };
+// Los sobres de reliquia van en la misma estantería, al final
+const relicPacks = () => { const R = me.relic; if (!R.open) return []; const mk = (k, name, txt, left, price) => ({ id: k, relic: k, hue: k === "mix" ? 42 : 225, name, txt, cover: R.covers?.[k], cards: 1, left, price, ready: left > 0 });
+  return [...(R.open > 1 || R.mix ? [mk("mix", "Sobre mixto", "3 fragmentos al azar de cualquier reliquia", R.mix, R.price)] : []), mk("relic", R.open > 1 ? "Sobre a elegir" : "Sobre de reliquia", R.open > 1 ? "2 fragmentos de la reliquia que elijas" : "2 fragmentos", R.packs, R.open > 1 ? R.pick : R.price)]; };
+const relicLeft = () => (me.relic.open ? me.relic.packs + me.relic.mix : 0);
 const hours = () => { const h = +me.free_hours; return h === 1 ? "hora" : `${h.toLocaleString("es-ES")} horas`; };
 const until = (d) => { const h = Math.max(0, (new Date(d) - Date.now()) / 36e5); return h >= 48 ? `${Math.floor(h / 24)} días` : h >= 1 ? `${Math.floor(h)} h` : `${Math.ceil(h * 60)} min`; };
 const ends = (p) => `Termina en ${until(p.ends)}`;
@@ -103,7 +108,7 @@ const PLACE = { taller: "mias", reliquias: "mias", combates: "", pisa: "", pase:
 function drawNav(route) {
   const here = PLACE[route] ?? route, news = me.trades_in + me.trades_news + me.feed_new, prize = prizes() || weekly() || me.pass?.ready || me.ach_ready || me.news_new || me.events?.some((e) => e.ready);
   const items = [["", "home", "Inicio"], ["mias", "cards", "Álbum"], ["sobre", "pack", "Abrir sobre"], [me.trades_in + me.trades_news ? "intercambiar" : "muro", "people", "Grupo"], ["tienda", "shop", "Tienda"]];
-  nav.innerHTML = items.map(([r, i, l]) => `<a href="#/${r}" class="${r === "sobre" ? "mid" : ""}" ${(PLACE[r] ?? r) === here ? 'aria-current="page"' : ""} ${r === "sobre" ? `aria-label="${l}"` : ""}>${icon(i)}${r === "sobre" ? (packsLeft() ? `<em>${packsLeft()}</em>` : "") : `<span>${l}</span>${l === "Grupo" && news ? `<em class="dot">${Math.min(99, news)}</em>` : l === "Álbum" && fresh() ? `<em class="dot red">Estreno</em>` : l === "Álbum" && me.new_cards ? `<em class="dot">${Math.min(99, me.new_cards)}</em>` : l === "Tienda" && (me.orders_new || me.gift) ? `<em class="dot">${me.orders_new || "!"}</em>` : l === "Inicio" && prize ? `<em class="dot">!</em>` : ""}`}</a>`).join("");
+  nav.innerHTML = items.map(([r, i, l]) => `<a href="#/${r}" class="${r === "sobre" ? "mid" : ""}" ${(PLACE[r] ?? r) === here ? 'aria-current="page"' : ""} ${r === "sobre" ? `aria-label="${l}"` : ""}>${icon(i)}${r === "sobre" ? (packsLeft() + relicLeft() ? `<em>${packsLeft() + relicLeft()}</em>` : "") : `<span>${l}</span>${l === "Grupo" && news ? `<em class="dot">${Math.min(99, news)}</em>` : l === "Álbum" && fresh() ? `<em class="dot red">Estreno</em>` : l === "Álbum" && me.new_cards ? `<em class="dot">${Math.min(99, me.new_cards)}</em>` : l === "Tienda" && (me.orders_new || me.gift) ? `<em class="dot">${me.orders_new || "!"}</em>` : l === "Inicio" && prize ? `<em class="dot">!</em>` : ""}`}</a>`).join("");
 }
 
 // ── Entrar ──
@@ -191,16 +196,31 @@ function codeSheet() {
 
 // ── Abrir sobre ──
 function packScreen(from = 0) {
-  const all = packs().filter((p, i, a) => p.cards || a.every((x) => !x.cards)), k = all.find((p) => p.id === picked) || all[0], at = all.indexOf(k);
+  const all = [...packs().filter((p, i, a) => p.cards || a.every((x) => !x.cards)), ...relicPacks()], k = all.find((p) => p.id === picked) || all[0], at = all.indexOf(k);
   if (!k.cards) {
     app.innerHTML = `${head("Abrir sobre")}<div class="empty">${crown()}<h2>Aún no hay cartas</h2><p>${me.role === "admin" ? "Sube y publica las primeras fotos para que se puedan abrir sobres." : "El administrador todavía no ha publicado fotos. Tu sobre gratis sigue esperándote."}</p>${me.role === "admin" ? `<a class="btn" href="#/panel">Subir fotos</a>` : ""}</div>`;
     return;
   }
-  const n = k.ready, free = k.free, left = me.pity_max - me.pity;
+  const n = k.ready, free = k.free, left = me.pity_max - me.pity, artOf = (o) => (o.relic ? boxArt(o.relic, o.cover) : packArt(o.cover, o.name, o.hue)), hopOn = () => $$(".peek").forEach((b) => { tint(b, all[at + +b.dataset.go]); b.onclick = () => { picked = all[at + +b.dataset.go].id; packScreen(+b.dataset.go); $(".packname h2").focus({ preventScroll: true }); }; }), slideIn = () => { if (from && !matchMedia("(prefers-reduced-motion: reduce)").matches) $(".packhost").animate([{ transform: `translateX(${from * 62}%) scale(.62)`, opacity: 0.4 }, { transform: "none", opacity: 1 }], { duration: 380, easing: "cubic-bezier(.2,.8,.3,1)" }); };
   app.classList.add("packing");
+  const peeks = () => [-1, 1].map((d) => { const o = all[at + d]; return o ? `<button class="peek ${d < 0 ? "l" : "r"}" data-go="${d}" aria-label="Ver ${esc(o.name)}">${artOf(o)}${icon("next")}</button>` : ""; }).join("");
+  if (k.relic) {
+    app.innerHTML = `${head("Abrir sobre")}
+      <div class="packname"><h2 tabindex="-1">${esc(k.name)}</h2><p>${k.txt}</p></div>
+      <div class="shelf">${peeks()}<div class="packhost"><div class="pack ${n ? "" : "spent"}"><div class="glow"></div><div class="lay">${boxArt(k.relic, k.cover)}</div><i class="shine"></i></div></div></div>
+      <p class="tip">${n ? "Toca para abrir" : "Consíguelo con coronas"}</p>
+      <button class="btn big" data-open ${n ? "" : "disabled"}>${icon("relic")} ${n ? `Abrir sobre (${k.left})` : "Sin sobres"}</button>
+      <div class="row"><button class="btn line" data-buy>${icon("crown2", "coin")} Comprar (${fmt(k.price)})</button><a class="btn line" href="#/reliquias">${icon("relic")} Mis reliquias</a></div>
+      <p class="hint mid">Con los fragmentos se forjan las cartas Magistrales.</p>`;
+    tint(app, k); hopOn(); loadPhotos($(".shelf")); slideIn();
+    const rel = import("./reliquias.js"), open = () => rel.then((m) => m.openPack(k.relic, me, { refresh, route }, $("[data-open]")));
+    $("[data-open]").onclick = open; if (n) $(".packhost .pack").onclick = open;
+    $("[data-buy]").onclick = (e) => { const b = e.currentTarget; rel.then((m) => m.buyRelic(me, k.relic, b, async () => { await refresh(); route(); })); };
+    return;
+  }
   app.innerHTML = `${head("Abrir sobre")}
     <div class="packname"><h2 tabindex="-1">${esc(k.name)}</h2>${k.ends ? `<em class="ends">${ends(k)}</em>` : ""}<p>${`${k.id ? me.col_cards : me.pack_cards} cartas ${k.id ? "de esta colección" : "de cualquier colección"}`}</p></div>
-    <div class="shelf">${[-1, 1].map((d) => { const o = all[at + d]; return o ? `<button class="peek ${d < 0 ? "l" : "r"}" data-go="${d}" aria-label="Ver ${esc(o.name)}">${packArt(o.cover, o.name, o.hue)}${icon("next")}</button>` : ""; }).join("")}<div class="packhost"></div></div>
+    <div class="shelf">${peeks()}<div class="packhost"></div></div>
     <p class="tip">${n ? "Desliza para abrir" : k.id ? (k.open ? "Consíguelo con coronas" : "Fuera de rotación") : `Sobre gratis cada ${hours()}`}</p>
     <button class="btn big" data-open ${n ? "" : "disabled"}>${icon("pack")} ${free ? "Abrir gratis" : n ? `Abrir sobre (${k.left})` : k.id ? "Sin sobres" : `<span>Gratis en <span data-time>${timeLeft()}</span></span>`}</button>
     ${k.held ? `<p class="hint mid">${k.open ? `${k.held} ${k.held === 1 ? "es" : "son"} de tus cajas: ${k.held === 1 ? "vale" : "valen"} aunque el sobre rote` : "Sobre reservado: no caduca"}</p>` : ""}<div class="row">${k.id && !k.open ? "" : `<button class="btn line" data-buy>${icon(k.id ? "crown2" : "dust", k.id ? "coin" : "gem")} Comprar (${fmt(k.id ? me.special_price : me.pack_price)})</button>`}<button class="btn line" data-code>${icon("ticket")} Canjear código</button></div>
@@ -208,10 +228,10 @@ function packScreen(from = 0) {
     ${k.id ? `<section class="inside" hidden></section>` : ""}
     <button class="link center" data-odds>Ver probabilidades</button>`;
   tint(app, k);
-  $$(".peek").forEach((b) => { tint(b, all[at + +b.dataset.go]); b.onclick = () => { picked = all[at + +b.dataset.go].id; packScreen(+b.dataset.go); $(".packname h2").focus({ preventScroll: true }); }; });
+  hopOn();
   loadPhotos($(".shelf"));
   const pack = mountPack($(".packhost"), { ...k, wait: () => timeLeft() }, { ready: n, rarities: me.rarities, onOpened: async () => { await run(null, refresh); route(); } });
-  if (from && !matchMedia("(prefers-reduced-motion: reduce)").matches) $(".packhost").animate([{ transform: `translateX(${from * 62}%) scale(.62)`, opacity: 0.4 }, { transform: "none", opacity: 1 }], { duration: 380, easing: "cubic-bezier(.2,.8,.3,1)" });
+  slideIn();
   if (k.id) inside($(".inside"), k).catch(() => {});
   $("[data-open]").onclick = () => pack.open();
   if ($("[data-buy]")) $("[data-buy]").onclick = (e) => buy(e.currentTarget, !!k.id);
