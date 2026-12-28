@@ -1,0 +1,30 @@
+// Aspecto: fondos y efectos de perfil, y la muestra de cada accesorio.
+import { $, $$, esc, crown, ava, backHTML, loadPhotos, calm } from "./ui.js";
+import { frameURL } from "./foil.js";
+import { photo } from "./api.js";
+
+export const KIND = { frame: "Marco de perfil", back: "Dorso de cartas", title: "Título", fx: "Efecto de perfil", banner: "Fondo de vitrina", cardframe: "Marco de cartas", song: "Canción" };
+export const KINDS = { frame: "Marcos de perfil", title: "Títulos", fx: "Efectos de perfil", banner: "Fondos de vitrina", back: "Dorsos de cartas", cardframe: "Marcos de cartas", song: "Canciones" };
+const BIT = { destellos: "✦", fuego: "", corazones: "♥", burbujas: "", billetes: "" };
+const rain = (s) => (s in BIT ? `<div class="pfx px-${s}" aria-hidden="true">${Array.from({ length: s === "fuego" ? 18 : 12 }, (_, i) => `<i style="left:${((i * 37) % 97) + 1}%;--d:${(-(i * 0.83) % 5).toFixed(2)}s;--t:${(3.4 + ((i * 7) % 5) * 0.55).toFixed(2)}s;--s:${(0.65 + ((i * 5) % 6) * 0.13).toFixed(2)};--w:${((i % 5) - 2) * 14}px">${BIT[s]}</i>`).join("")}</div>` : "");
+async function image(el, path) { const u = await photo(path).catch(() => null); if (u) el.style.setProperty("--bn", `url("${u}")`); }
+// Viste un bloque (perfil o tarjeta de alguien) con su fondo y su efecto
+export function dress(el, look) {
+  if (!el || !look) return; const b = look.banner, f = look.fx;
+  if (b) { el.classList.add("bn", b.p ? "bn-img" : `bn-${b.s}`); if (b.p) image(el, b.p); }
+  if (f) el.insertAdjacentHTML("afterbegin", rain(f.s));
+}
+export function sample(a, me) {
+  if (a.kind === "frame") return `<div class="smp">${ava(me.display_name, "md", a.style)}</div>`;
+  if (a.kind === "title") return `<div class="smp"><p class="ttl">${esc(a.style)}</p></div>`;
+  if (a.kind === "fx") return `<div class="smp">${rain(a.style)}${ava(me.display_name, "md")}</div>`;
+  if (a.kind === "banner") return `<div class="smp bn ${a.image ? "bn-img" : `bn-${a.style}`}" ${a.image ? `data-bn="${esc(a.image)}"` : ""}></div>`;
+  if (a.kind === "back") return `<div class="smp"><div class="smc">${backHTML({ s: a.style, p: a.image })}</div></div>`;
+  if (a.kind === "cardframe") return `<div class="smp"><div class="smc two" data-cf="${a.style}">${[5, 3].map((t) => `<div class="card t${t}"><div class="ph">${crown()}</div><i class="fr"></i></div>`).join("")}</div></div>`;
+  return `<div class="smp"><p class="ttl">♪</p></div>`;
+}
+// Lo que las muestras necesitan una vez en pantalla
+export function ready(el) {
+  $$("[data-cf]", el).forEach((x) => [3, 5].forEach((t) => x.style.setProperty(`--frame-${t}`, frameURL(t, x.dataset.cf))));
+  $$("[data-bn]", el).forEach((x) => image(x, x.dataset.bn)); loadPhotos(el);
+}

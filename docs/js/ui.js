@@ -34,6 +34,10 @@ const I = {
   music: '<path d="M9 18V6l11-2v12M9 18a2.700 2.700 0 11-5.400 0 2.700 2.700 0 015.400 0zM20 16a2.700 2.700 0 11-5.400 0 2.700 2.700 0 015.400 0z"/>',
   sound: '<path d="M4 9.5v5h3.500L12 19V5L7.500 9.500zM15.500 9a4 4 0 010 6M18 6.500a8 8 0 010 11"/>',
   dust: '<path d="M12 2l2.200 7.800L22 12l-7.800 2.200L12 22l-2.200-7.800L2 12l7.800-2.200z"/>',
+  bit: '<path d="M12 2.500l8 4.700v9.600l-8 4.700-8-4.700V7.200z"/><path d="M12 8v8M8.500 10.200v3.600M15.500 10.200v3.600"/>',
+  shop: '<path d="M4 9l1.500-5h13L20 9M4 9v11h16V9M4 9c0 3.500 5.300 3.500 5.300 0 0 3.500 5.400 3.500 5.400 0 0 3.500 5.300 3.500 5.300 0"/><path d="M10 20v-5h4v5"/>',
+  hanger: '<path d="M9.500 6.500a2.500 2.500 0 113.700 2.200c-.8.500-1.200 1-1.200 1.800L21 17c.8.700.4 2-.8 2H3.800C2.600 19 2.200 17.700 3 17l9-6.500"/>',
+  box: '<path d="M3 7.500L12 3l9 4.500v9L12 21l-9-4.500zM3 7.500l9 4.500 9-4.500M12 12v9M7.500 5.200l9 4.600"/>',
   check: '<path d="M4 12.500l5.500 5.500L20 6.500"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   share: '<path d="M12 15V3M8 6.500L12 3l4 3.500M6 11H4v10h16V11h-2"/>',
   shield: '<path d="M12 3l8 3v6c0 5-3.500 8-8 9.500C7.500 20 4 17 4 12V6z"/>',
@@ -50,7 +54,9 @@ export const colNames = new Map();
 export const colHue = new Map();   // color de cada sobre de colección
 // Fotos de perfil del grupo, por nombre
 export const avatars = {};
-export const ava = (name, cls = "sm") => `<div class="ava ${cls}">${esc((name || "?")[0].toUpperCase())}${avatars[name] ? `<img alt="" data-photo="${esc(avatars[name])}">` : ""}</div>`;
+// Aspecto de cada uno (marco, título, efecto, fondo) y el mío completo (también dorso y marco de cartas)
+export const looks = {}, my = { look: {} };
+export const ava = (name, cls = "sm", fr = looks[name]?.frame?.s) => `<div class="ava ${cls} ${fr ? `fr-${fr}` : ""}">${esc((name || "?")[0].toUpperCase())}${avatars[name] ? `<img alt="" data-photo="${esc(avatars[name])}">` : ""}</div>`;
 // Marco propio de Lealtad: si el admin ha subido uno, sustituye al dibujado
 let framed = null;
 export async function useFrame(path) {
@@ -67,7 +73,7 @@ export function cardHTML(c, { full = false } = {}) {
     : SIL}${foil ? `<i class="foil f-${foil}"></i>` : ""}${has && full ? '<i class="glare"></i>' : ""}</div><i class="fr"></i>${full ? plate(c) : ""}${has && c.tier >= 4 ? '<i class="sheen"></i>' : ""}</div>`;
 }
 export const label = (c, rarity) => `<p class="rar t${c.tier}">${esc(rarity)}</p>${c.market ? `<p class="fxn mn">Mercado Negro</p>` : c.effect ? `<p class="fxn">${FX[c.effect]}</p>` : ""}`;
-export const backHTML = (skin = "") => `<div class="card back t4 ${skin ? `bk-${skin}` : ""}"><div class="ph">${crown()}</div><i class="fr"></i></div>`;
+export const backHTML = (b = my.look.back) => `<div class="card back t4 ${b ? (b.p ? "bk-img" : `bk-${b.s}`) : ""}"><div class="ph">${b?.p ? `<img alt="" data-photo="${esc(b.p)}">` : crown()}</div><i class="fr"></i></div>`;
 
 // Carga las fotos solo cuando están a punto de verse
 const io = new IntersectionObserver((es) => es.forEach((e) => {
@@ -196,3 +202,7 @@ export async function shareText(text, url) {
 
 // ── Sonido (sintetizado, sin archivos) ──
 export { sound, music, autoplay } from "./sound.js";
+
+// Premios del juego: nombre e icono
+const GIFT = { dust: ["de polvo", "de polvo", "dust", "gem"], crowns: ["corona", "coronas", "crown2", "coin"], bits: ["bit", "bits", "bit", "bitc"], pack: ["sobre del Comando", "sobres del Comando", "pack", "gold"], special: ["sobre de colección", "sobres de colección", "pack", "gem"] };
+export const gift = (k, n) => `${fmt(n)} ${GIFT[k][n === 1 ? 0 : 1]}`, giftIcon = (k) => icon(GIFT[k][2], GIFT[k][3]), GIFTS = Object.keys(GIFT);

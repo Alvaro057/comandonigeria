@@ -34,7 +34,7 @@ export function spin(host, { intro = 0, onFlip } = {}) {
 
 export function inspect(c, me, { spare = 0, done }) {
   const r = me.rarities.find((x) => x.tier === c.tier), high = c.tier >= 4, col = colNames.get(c.collection_id) || "";
-  const s = sheet(`<canvas class="ifx" aria-hidden="true"></canvas><div class="tilt spin3" tabindex="0" role="button" aria-label="${esc(c.name)}. Toca para darle la vuelta"><div class="flip3">${cardHTML(c, { full: true })}${backHTML(me.look?.back)}</div></div><p class="hint spinhint">Arrastra para girarla o tócala para ver el reverso</p>
+  const s = sheet(`<canvas class="ifx" aria-hidden="true"></canvas><div class="tilt spin3" tabindex="0" role="button" aria-label="${esc(c.name)}. Toca para darle la vuelta"><div class="flip3">${cardHTML(c, { full: true })}${backHTML()}</div></div><p class="hint spinhint">Arrastra para girarla o tócala para ver el reverso</p>
     ${label(c, r.name)}<h2>${esc(c.name)}</h2>
     <dl class="ficha">${c.no ? `<div><dt>Número</dt><dd>${c.no}</dd></div>` : ""}<div><dt>Colección</dt><dd>${esc(col)}</dd></div><div><dt>Tienes</dt><dd>${c.tier === 8 ? "Una, de por vida" : c.copies === 1 ? "Una" : fmt(c.copies)}</dd></div><div data-x="added"><dt>Añadida</dt><dd>…</dd></div><div data-x="author"><dt>Foto de</dt><dd>…</dd></div></dl>
     ${c.tier === 8 ? `<p class="with"></p>` : ""}<div class="row"><button class="btn line" data-dl>${icon("share")} Descargar</button>${c.copies > 1 && c.tier < 8 ? `<a class="btn line" href="#/intercambiar/nuevo">${icon("swap")} Cambiar</a>` : ""}</div>

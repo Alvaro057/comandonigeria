@@ -2,7 +2,7 @@
 import { rpc, sb, table, upload, removeFiles } from "./api.js";
 import { FX } from "./fx.js";
 import { GAMES } from "./games.js";
-import { $, $$, esc, fmt, icon, crown, cardHTML, colNames, colHue, ava, label, packArt, loadPhotos, toast, run, sheet, ask } from "./ui.js";
+import { $, $$, esc, fmt, icon, crown, cardHTML, colNames, colHue, ava, looks, label, packArt, loadPhotos, toast, run, sheet, ask } from "./ui.js";
 import { tilt } from "./tilt.js";
 import { lines } from "./story.js";
 import { editor, frameOf, framed, thumb as mini, thumbs } from "./crop.js";
@@ -68,9 +68,10 @@ export async function wall(app, me, { head, refresh, drawNav }) {
 export async function group(app, me, { head, refresh, route }) {
   app.innerHTML = `${head("Grupo")}<div class="load"></div>`;
   const all = (await rpc("group_members")).sort((a, b) => b.me - a.me), rar = (t) => me.rarities.find((r) => r.tier === t).name;
-  app.innerHTML = `${head("Grupo")}${all.map((p) => `<article class="member"><div class="who2">${ava(p.display_name)}<div><b>${esc(p.display_name)}${p.me ? " (tú)" : ""}</b><span>${fmt(p.cards)} ${p.cards === 1 ? "carta" : "cartas"}${p.streak > 1 ? `, racha de ${p.streak} días` : ""}${p.medals ? `, ${p.medals} ${p.medals === 1 ? "logro" : "logros"}` : ""}</span></div></div>
+  app.innerHTML = `${head("Grupo")}${all.map((p) => `<article class="member" data-who="${esc(p.display_name)}"><div class="who2">${ava(p.display_name)}<div><b>${esc(p.display_name)}${p.me ? " (tú)" : ""}</b>${looks[p.display_name]?.title ? `<span class="ttl">${esc(looks[p.display_name].title.s)}</span>` : ""}<span>${fmt(p.cards)} ${p.cards === 1 ? "carta" : "cartas"}${p.streak > 1 ? `, racha de ${p.streak} días` : ""}${p.medals ? `, ${p.medals} ${p.medals === 1 ? "logro" : "logros"}` : ""}</span></div></div>
     ${p.showcase.length || p.me ? `<div class="show">${[0, 1, 2].map((i) => p.showcase[i] ? `<button data-c="${p.id}/${i}" aria-label="${esc(p.showcase[i].name)}">${cardHTML(p.showcase[i])}</button>` : `<div class="hole"></div>`).join("")}</div>` : `<p class="hint">Aún no ha elegido su vitrina.</p>`}
     ${p.me ? `<button class="btn line" data-pick>${p.showcase.length ? "Cambiar mi vitrina" : "Elegir mi vitrina"}</button>` : ""}</article>`).join("")}`;
+  import("./looks.js").then((m) => $$("[data-who]").forEach((el) => m.dress(el, looks[el.dataset.who])));
   loadPhotos(app);
   $$("[data-c]").forEach((b) => (b.onclick = () => {
     const [id, i] = b.dataset.c.split("/"), p = all.find((x) => x.id === id), c = p.showcase[i];

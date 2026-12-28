@@ -15,7 +15,7 @@ const METAL = {
 };
 const RAINBOW = ["#8a5cff", "#35d6ff", "#4dffb0", "#fff07a", "#ff9a4d", "#ff4fc3", "#8a5cff", "#35d6ff", "#58ffa8", "#ffe45c", "#ff4fc3", "#8a5cff"];
 
-function frame(t) {
+function frame(t, style) {
   const [a, b, c, d, hot] = METAL[t];
   const metal = t === 7 ? RAINBOW : [a, c, b, d, b, a, hot, c, b, d, c, a, b, c, hot, a, b, d, c];
   const grad = (id, x1, y1, x2, y2, s = metal) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${s.map((k, i) => `<stop offset="${(i / (s.length - 1)).toFixed(3)}" stop-color="${k}"/>`).join("")}</linearGradient>`;
@@ -25,7 +25,16 @@ function frame(t) {
     <path d="M73 18L18 73" stroke-width="4"/><path d="M72 17.600L17.600 72" stroke="${hot}" stroke-opacity=".75" stroke-width=".8"/><path d="M63 19L19 63" stroke-width="1.200"/>
     <path d="M23 50A27 27 0 0 1 50 23M23 41A18 18 0 0 1 41 23" stroke-width="1.700"/><path d="M27.500 27.500L42 42M25 34.500L33.500 46M34.500 25L46 33.500" stroke-width="1.200"/></g>
     <path d="M27 21.500L32.500 27 27 32.500 21.500 27Z" fill="url(#g)" stroke="#0a0810" stroke-width=".8"/>`;
-  const flip = (x, y) => `<g transform="translate(${x ? 300 : 0} ${y ? 400 : 0})scale(${x ? -1 : 1} ${y ? -1 : 1})">${corner}</g>`;
+  // Marcos alternativos: mismos colores, tamaño y márgenes de cada rareza, con otro dibujo
+  const line = (d, w = 1.4, k = "url(#h)") => `<path d="${d}" fill="none" stroke="${k}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const ALT = {
+    fino: () => line("M20 44V28A8 8 0 0 1 28 20H44", 2.4) + `<path d="M20 20L29 24 24 29Z" fill="${hot}"/>`,
+    deco: () => `<path d="M18.500 18.500H66V26H52V34H42V42H34V52H26V66H18.500Z" fill="#0a0810" stroke="url(#h)" stroke-width="1.600"/>` + [[18, 30], [18, 40], [18, 50]].map(([o, n]) => line(`M${o + 2} ${o + 2}L${n * 0.95} ${o + 2}M${o + 2} ${o + 2}L${o + 2} ${n * 0.95}M${o + 2} ${o + 2}L${n * 0.8} ${n * 0.8}`, 1, n === 50 ? hot : "url(#g)")).join("") + `<circle cx="21" cy="21" r="4" fill="url(#g)" stroke="${hot}" stroke-width=".8"/>`,
+    gotico: () => `<path d="M18.500 18.500H78C60 21 54 28 52 38 46 36 38 38 38 46 36 52 24 58 18.500 78Z" fill="#0a0810"/>` + line("M78 18.500C60 21 54 28 52 38 46 36 38 38 38 46 36 52 24 58 18.500 78", 2.6) + line("M22 22C32 24 40 30 44 40M22 22C24 32 30 40 40 44M30 23C36 21 44 22 48 27M23 30C21 36 22 44 27 48", 1.3) + `<path d="M44 40L52 52 40 44Z" fill="${hot}"/><circle cx="26" cy="26" r="3" fill="url(#g)"/>`,
+    circuito: () => `<path d="M18.500 18.500H58L18.500 58Z" fill="#0a0810e0"/>` + line("M20 34H30L40 24H62M20 46H34L48 32H54M20 58V52M26 20V26L20 30M74 20H58", 1.5) + [[62, 24], [54, 32], [20, 60], [34, 46]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.600" fill="#0a0810" stroke="${hot}" stroke-width="1.300"/>`).join(""),
+  };
+  const drawn = ALT[style]?.() || corner;
+  const flip = (x, y) => `<g transform="translate(${x ? 300 : 0} ${y ? 400 : 0})scale(${x ? -1 : 1} ${y ? -1 : 1})">${drawn}</g>`;
   const stud = (x, y, s) => `<g transform="translate(${x} ${y})"><path d="M0 ${-s * 1.700}L${s} 0 0 ${s * 1.700} ${-s} 0Z" fill="#0a0810" stroke="url(#g)" stroke-width="1.600"/><path d="M0 ${-s}L${s * 0.55} 0 0 ${s} ${-s * 0.55} 0Z" fill="${hot}"/></g>`;
   // Remate superior: crece con la rareza
   const wing = (n) => Array.from({ length: n }, (_, i) => `<path d="M${14 + i * 5} ${19 + i * 0.6}C${24 + i * 8} ${19 + i} ${34 + i * 9} ${23 - i * 1.500} ${46 + i * 10} 18.500" stroke-width="${1.900 - i * 0.35}"/>`).join("");
@@ -56,7 +65,10 @@ export function bondFrame() {
     ${[[13, 13], [287, 13], [13, 387], [287, 387]].map(([x, y]) => `${at(x, y)}${knot}</g>`).join("")}${at(150, 15, 0, 1.900)}${knot}</g></svg>`;
 }
 root.setProperty("--frame-8", `url("data:image/svg+xml,${encodeURIComponent(bondFrame())}")`);
-for (const t in METAL) root.setProperty(`--frame-${t}`, `url("data:image/svg+xml,${encodeURIComponent(frame(t))}")`);
+export const frameURL = (t, style) => `url("data:image/svg+xml,${encodeURIComponent(frame(+t, style))}")`;
+let worn;
+export function wearFrames(style = "") { if (style === worn) return; worn = style; for (const t in METAL) root.setProperty(`--frame-${t}`, frameURL(t, style)); }
+wearFrames();
 
 // ── Texturas de los acabados ──
 let seed = 7;

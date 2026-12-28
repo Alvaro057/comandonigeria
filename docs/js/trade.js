@@ -1,9 +1,9 @@
 // Intercambios: proponer, aceptar y ver respuestas.
 import { rpc } from "./api.js";
-import { $, $$, esc, icon, crown, ava, cardHTML, loadPhotos, toast, run, ask } from "./ui.js";
+import { $, $$, esc, icon, crown, ava, colNames, cardHTML, loadPhotos, toast, run, ask } from "./ui.js";
 import { reveal } from "./pack.js";
 
-const mini = (c) => `<figure>${cardHTML(c)}<figcaption>${esc(c.name)}</figcaption></figure>`;
+const mini = (c) => `<figure>${cardHTML(c)}<figcaption>${esc(c.name)}<small>${esc(`${c.no || ""} ${colNames.get(c.collection_id) || ""}`.trim())}</small></figcaption></figure>`;
 const list = (a) => new Intl.ListFormat("es").format(a.map((c) => c.name));
 
 export default async function trades(app, me, { refresh, route, head, arg, drawNav }) {
@@ -53,32 +53,45 @@ async function compose(app, me, { head }) {
   $$("[data-p]").forEach((b) => (b.onclick = () => run(b, async () => pick(people.find((p) => p.id === b.dataset.p), await rpc("trade_cards", { p_user: b.dataset.p })))));
 
   function pick(who, theirs) {
-    const want = new Set(), give = new Set();
-    let onlyMissing = theirs.some((c) => !c.owned), onlySpare = mine.some((c) => c.copies > 1);
-    app.innerHTML = `${top}<section id="w"></section><section id="g"></section><div class="dealbar"><p></p><button class="btn big">Proponer a ${esc(who.display_name)}</button></div>`;
-    const grid = (el, title, cards, set, other, on, label, flip) => {
-      el.innerHTML = `<div class="sec"><h2>${title}</h2><label class="tick">${label}<input type="checkbox" role="switch" ${on ? "checked" : ""}></label></div>${cards.length ? `<div class="grid four">${cards.map((c) => `<button class="cell" data-id="${c.id}" aria-pressed="${set.has(c.id)}">${cardHTML(c)}${c.n > 1 ? `<em class="x2">×${c.n}</em>` : ""}<span>${esc(c.name)}</span></button>`).join("")}</div>` : `<p class="hint">No hay ninguna. Quita el filtro para verlas todas.</p>`}`;
-      $("input", el).onchange = (e) => { flip(e.target.checked); draw(); };
-      $$("[data-id]", el).forEach((b) => (b.onclick = () => {
-        const id = b.dataset.id;
-        if (set.has(id)) set.delete(id);
-        else if (other.has(id)) return toast("Esa carta ya está en el otro lado del cambio", true);
-        else if (set.size >= 3) return toast("Máximo 3 cartas por lado", true);
-        else set.add(id);
-        b.setAttribute("aria-pressed", set.has(id)); bar();
+    const want = new Set(), give = new Set(), has = new Set(theirs.map((c) => c.id)), pos = (c) => `${c.no || ""} ${colNames.get(c.collection_id) || ""}`.trim();
+    // Cada lado con su filtro: lo que le falta al otro, repetidas, colección y rareza
+    const L = { list: theirs.map((c) => ({ ...c, n: c.theirs, lacks: !c.owned })), set: want, other: give, title: "Quieres", lack: "Me faltan", tag: "Te falta", col: "", tier: "", need: theirs.some((c) => !c.owned), dup: false };
+    const R = { list: mine.filter((c) => c.tier < 8).map((c) => ({ ...c, n: c.copies, lacks: !has.has(c.id) })), set: give, other: want, title: "Das", lack: `Le faltan`, tag: "Le falta", col: "", tier: "", need: false, dup: mine.some((c) => c.copies > 1) };
+    R.need = R.list.some((c) => c.lacks && c.n > 1); const a = L.list.filter((c) => c.lacks).length, b = R.list.filter((c) => c.lacks).length;
+    app.innerHTML = `${top}<div class="match">${ava(who.display_name, "md")}<div><b>${esc(who.display_name)}</b><p>Tiene <b>${a}</b> que te ${a === 1 ? "falta" : "faltan"} y tú <b>${b}</b> que le ${b === 1 ? "falta" : "faltan"}.</p></div></div>${a && b ? `<button class="btn line" data-auto>${icon("swap")} Sugerir un cambio</button>` : ""}<section id="w"></section><section id="g"></section><div class="dealbar"><p></p><button class="btn big">Proponer a ${esc(who.display_name)}</button></div>`; loadPhotos($(".match"));
+    const ok = (S, c) => S.set.has(c.id) || ((!S.need || c.lacks) && (!S.dup || c.n > 1) && (!S.col || c.collection_id === S.col) && (!S.tier || String(c.tier) === S.tier));
+    const side = (el, S) => {
+      const cards = S.list.filter((c) => ok(S, c)).sort((x, y) => S.set.has(y.id) - S.set.has(x.id) || y.tier - x.tier || (x.no || "").localeCompare(y.no || "")), cols = [...new Set(S.list.map((c) => c.collection_id))], tiers = [...new Set(S.list.map((c) => c.tier))].sort();
+      el.innerHTML = `<h2>${S.title}</h2><div class="filters"><button data-t="need" aria-pressed="${S.need}">${S.lack}</button><button data-t="dup" aria-pressed="${S.dup}">Repetidas</button><label><span class="vh">Colección</span><select data-f="col"><option value="">Todas las colecciones</option>${cols.map((id) => `<option value="${id}" ${id === S.col ? "selected" : ""}>${esc(colNames.get(id) || "")}</option>`).join("")}</select></label><label><span class="vh">Rareza</span><select data-f="tier"><option value="">Todas las rarezas</option>${tiers.map((t) => `<option value="${t}" ${String(t) === S.tier ? "selected" : ""}>${esc(me.rarities.find((r) => r.tier === t)?.name || "")}</option>`).join("")}</select></label></div>
+        ${cards.length ? `<div class="grid ${S.all || cards.length <= 24 ? "" : "cut"}">${cards.slice(0, S.all ? 9999 : 24).map((c) => `<button class="cell" data-id="${c.id}" aria-pressed="${S.set.has(c.id)}">${cardHTML(c)}${c.n > 1 ? `<em class="x2">×${c.n}</em>` : ""}${c.lacks ? `<em class="need">${S.tag}</em>` : ""}<span>${esc(c.name)}</span><small>${esc(pos(c))}</small></button>`).join("")}</div>${!S.all && cards.length > 24 ? `<button class="btn line" data-all>Ver las ${cards.length}</button>` : ""}` : `<p class="hint">No hay ninguna con esos filtros.</p>`}`;
+      const again = () => side(el, S);
+      $$("[data-t]", el).forEach((x) => (x.onclick = () => { S[x.dataset.t] = !S[x.dataset.t]; S.all = false; again(); }));
+      $$("[data-f]", el).forEach((x) => (x.onchange = () => { S[x.dataset.f] = x.value; S.all = false; again(); }));
+      $("[data-all]", el)?.addEventListener("click", () => { S.all = true; again(); });
+      $$("[data-id]", el).forEach((x) => (x.onclick = () => {
+        const id = x.dataset.id;
+        if (S.set.has(id)) S.set.delete(id);
+        else if (S.other.has(id)) return toast("Esa carta ya está en el otro lado del cambio", true);
+        else if (S.set.size >= 3) return toast("Máximo 3 cartas por lado", true);
+        else S.set.add(id);
+        x.setAttribute("aria-pressed", S.set.has(id)); bar();
       }));
       loadPhotos(el);
     };
-    const draw = () => {
-      grid($("#w"), "Quieres", theirs.filter((c) => !onlyMissing || !c.owned || want.has(c.id)).map((c) => ({ ...c, n: c.theirs })), want, give, onlyMissing, "Solo las que me faltan", (v) => (onlyMissing = v));
-      grid($("#g"), "Das", mine.filter((c) => !onlySpare || c.copies > 1 || give.has(c.id)).map((c) => ({ ...c, n: c.copies })), give, want, onlySpare, "Solo repetidas", (v) => (onlySpare = v));
-      bar();
-    };
+    const draw = () => { side($("#w"), L); side($("#g"), R); bar(); };
     const bar = () => {
       const lose = mine.filter((c) => give.has(c.id) && c.copies === 1), btn = $(".dealbar .btn");
       btn.disabled = !want.size || !give.size;
       $(".dealbar p").textContent = !want.size ? "Elige de 1 a 3 cartas que quieras" : !give.size ? "Elige de 1 a 3 cartas para dar" : lose.length ? `Te quedarás sin ${list(lose)}` : `Das ${give.size} y recibes ${want.size}`;
     };
+    // Una que me falta por una repetida mía que le falta, de la misma rareza si se puede
+    let tries = 0;
+    $("[data-auto]")?.addEventListener("click", () => {
+      const w = L.list.filter((c) => c.lacks), g = R.list.filter((c) => c.lacks && c.n > 1).concat(R.list.filter((c) => c.lacks && c.n === 1)), duo = [];
+      for (const x of w) for (const y of g) duo.push([x, y, Math.abs(x.tier - y.tier) * 10 + (y.n === 1 ? 25 : 0) + (x.n === 1 ? 4 : 0) - x.tier]);
+      duo.sort((p, q) => p[2] - q[2]); const best = duo.filter((d) => d[2] <= duo[0][2] + 12), [x, y] = best[tries++ % best.length];
+      want.clear(); give.clear(); want.add(x.id); give.add(y.id); draw(); toast(`${x.name} por ${y.name}`);
+    });
     $(".dealbar .btn").onclick = (e) => run(e.target, async () => {
       await rpc("propose_trade", { p_to: who.id, p_give: [...give], p_want: [...want] });
       toast(`Propuesta enviada a ${who.display_name}`); location.hash = "#/intercambiar";

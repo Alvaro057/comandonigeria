@@ -81,7 +81,8 @@ function session(key, { refresh, route, fixed, ready }) {
     if (!box.isConnected) return;
     $(".load", box).remove(); $("[data-r]", box).textContent = r ? (r.record ? "¡Nuevo récord!" : "Fin de la partida") : "Fin de la partida"; if (r?.record) box.classList.add("rec");
     $("[data-b]", box).textContent = r ? (r.record ? pts(score).replace(/^\S+ /, "") : `Tu récord: ${fmt(r.best)}`) : why;
-    const rows = r?.daily || r?.always ? `<div class="res"><div><span>Polvo</span><b>${r.dust ? `+${r.dust}` : "0"}</b><small>${r.earned >= 120 ? "Tope de hoy alcanzado" : `${r.earned} de 120 hoy`}</small></div><div><span>Puesto</span><b>${r.place}.º</b><small>${r.place === 1 ? "Vas en cabeza" : fixed ? "En el ranking de la semana" : "En el ranking de hoy"}</small></div></div>` : "";
+    const bits = r ? `<div><span>Bits</span><b class="bitc">${r.bits ? `+${r.bits}` : "0"}</b><small>${r.bits_today >= r.bits_day ? "Tope de hoy alcanzado" : `${r.bits_today} de ${r.bits_day} hoy`}</small></div>` : "";
+    const rows = !r ? "" : !(r.daily || r.always) ? `<div class="res">${bits}</div>` : `<div class="res"><div><span>Polvo</span><b>${r.dust ? `+${r.dust}` : "0"}</b><small>${r.earned >= 120 ? "Tope de hoy alcanzado" : `${r.earned} de 120 hoy`}</small></div>${bits}<div><span>Puesto</span><b>${r.place}.º</b><small>${r.place === 1 ? "Vas en cabeza" : fixed ? "En el ranking de la semana" : "En el ranking de hoy"}</small></div></div>`;
     $(".gm", box).insertAdjacentHTML("beforeend", `${rows}<button class="btn big" data-again>${icon("replay")} Otra vez</button><button class="link" data-x>Salir</button>`);
     $("[data-again]", box).onclick = start; $("[data-x]", box).onclick = close;
     setTimeout(() => $("[data-again]", box)?.focus({ preventScroll: true }), 250);   // para que un toque de más no reinicie
