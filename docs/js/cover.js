@@ -29,7 +29,7 @@ function wrapped(c, q, name) {
   g.shadowBlur = 0; g.fillStyle = "#e0b95c"; g.fillRect(332, 1322, 360, 3); g.font = "40px Marcellus, serif"; g.fillText("TCG", 512, 1378); g.restore();
 }
 // Si el sobre viene sobre un fondo liso negro o blanco, se le quita. No toca nada si no lo ve claro
-function cutout(c) {
+function cutout(c, most = 0.4) {
   const g = c.getContext("2d", { willReadFrequently: true }), { width: w, height: h } = c, im = g.getImageData(0, 0, w, h), d = im.data, at = (x, y) => (y * w + x) * 4;
   const cs = [at(2, 2), at(w - 3, 2), at(2, h - 3), at(w - 3, h - 3)]; if (cs.some((i) => d[i + 3] < 200)) return false;
   const lum = cs.map((i) => (d[i] + d[i + 1] + d[i + 2]) / 3), dark = lum.every((v) => v < 14), light = lum.every((v) => v > 244); if (!dark && !light) return false;
@@ -37,13 +37,19 @@ function cutout(c) {
   const push = (p) => { if (!seen[p] && near(p * 4)) { seen[p] = 1; n++; st.push(p); } };
   for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); } for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
   while (st.length) { const p = st.pop(), x = p % w; if (x) push(p - 1); if (x < w - 1) push(p + 1); if (p >= w) push(p - w); if (p < w * (h - 1)) push(p + w); }
-  if (n < w * h * 0.02 || n > w * h * 0.4 || seen[(h >> 1) * w + (w >> 1)]) return false;
+  if (n < w * h * 0.02 || n > w * h * most || seen[(h >> 1) * w + (w >> 1)]) return false;
   for (let p = 0; p < seen.length; p++) if (seen[p]) d[p * 4 + 3] = 0; else if (p % w && p % w < w - 1 && p >= w && p < w * (h - 1) && seen[p - 1] + seen[p + 1] + seen[p - w] + seen[p + w] >= 1) d[p * 4 + 3] = 130;
   g.putImageData(im, 0, 0); return true;
 }
 // Portada ya enviada: la devuelve sin fondo si lo tenía, o tal cual
 export async function clean(blob) {
   try { const b = await createImageBitmap(blob), c = document.createElement("canvas"); c.width = b.width; c.height = b.height; c.getContext("2d", { willReadFrequently: true }).drawImage(b, 0, 0); return cutout(c) ? await new Promise((r) => c.toBlob((x) => r(x || blob), "image/webp", 0.9)) : blob; } catch { return blob; }
+}
+// Cofre: la imagen entera, centrada en un cuadrado y sin fondo liso
+export async function square(file) {
+  let b; try { b = await createImageBitmap(file); } catch { toast("Esa imagen no se ha podido leer. Prueba en JPG o PNG.", true); return null; }
+  const k = Math.min(1, 1200 / Math.max(b.width, b.height)), c = document.createElement("canvas"); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); c.getContext("2d", { willReadFrequently: true }).drawImage(b, 0, 0, c.width, c.height); b.close(); cutout(c, 0.85);
+  const o = document.createElement("canvas"), r = 900 / Math.max(c.width, c.height); o.width = o.height = 900; o.getContext("2d").drawImage(c, (900 - c.width * r) / 2, (900 - c.height * r) / 2, c.width * r, c.height * r); return new Promise((ok) => o.toBlob(ok, "image/webp", 0.9));
 }
 // Devuelve la portada lista para subir, o null si se cierra sin elegir
 export async function makeCover(file, name) {

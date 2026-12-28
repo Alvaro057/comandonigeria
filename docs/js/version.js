@@ -6,9 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-k";
+export const EDITION = "1.1-l";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-l", "admin", "Sobre de reliquia, sobre mixto y cofre con dibujo y animación al abrirlos. Puedes subir tu propia imagen en Panel, Reliquias"],
   ["1.1-k", "admin", "Las reliquias pueden ser la edición especial de una carta: eliges la original y le pones nombre a la versión"],
   ["1.1-j", "todos", "Personalización con pestañas y vista previa de tus cartas, tu perfil y tu tapete"],
   ["1.1-j", "todos", "El historial de duelos enseña el marcador y cuándo fue"],
