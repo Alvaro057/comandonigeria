@@ -12,7 +12,7 @@ begin
     if cid is null then
       insert into public.collections (name, wheel, announced) values ('Inocentes 2026', true, true) returning id into col;
       insert into public.cards (collection_id, tier, effect, name, photo_path, thumb_path, status, published_at) values (col, 3, 'holo', 'El admin', s.surprise_photo, s.surprise_photo, 'published', now() - interval '2 days') returning id into cid;
-      update public.settings set surprise_card = cid;
+      update public.settings set surprise_card = cid where true;
     end if;
   end if;
   insert into public.owned_cards (user_id, card_id) values (uid, cid) on conflict do nothing; got := found;

@@ -42,9 +42,9 @@ export function play(path, done, test) {
     el.classList.add("end"); sound.reveal(5); navigator.vibrate?.([80, 40, 160]); $(".g28skip", el).remove(); $(".g28num", el).remove();
     el.insertAdjacentHTML("beforeend", `<canvas></canvas><div class="g28fin">${url ? `<div class="g28face"><img alt="" src="${url}"></div>` : ""}<h2>¡Inocente, inocente!</h2><p>Feliz 28 de diciembre. No había 10 sobres, pero no te vas de vacío.</p><button class="btn big">Vale, me habéis pillado</button></div>`); const fx = sparks($("canvas", el)); fx.burst(W / 2, H * 0.35, ["#ffd21f", "#fff", "#ff5fa8", "#35d6ff"], 160, 1.6); fx.foil(W / 2, H * 0.35, 60);
     const b = $(".g28fin .btn", el), bye = () => { music.fade(1); el.classList.add("bye"); setTimeout(() => el.remove(), 300); done?.(); }; b.focus({ preventScroll: true });
-    b.onclick = async () => { b.disabled = true; let c = null; try { c = test ? { tier: 3, effect: "holo", name: "El admin", owned: true, photo_path: path, thumb_path: path, edition: "Inocentes 2026" } : await keep(); } catch { return bye(); } souvenir(el, c, bye); };
+    b.onclick = async () => { b.disabled = true; let c = null; try { c = test ? { tier: 3, effect: "holo", name: "El admin", owned: true, photo_path: path, thumb_path: path, edition: "Inocentes 2026" } : await keep(); } catch (e) { toast(e.message, true); return bye(); } souvenir(el, c, bye); };
   }
-  if (st.left > 0) next(); else if (!test && !st.got) keep().then((c) => souvenir(frame("g28f end"), c, () => { $("#gift28")?.remove(); done?.(); })).catch(() => done?.()); else done?.();
+  if (st.left > 0) next(); else if (!test && !st.got) keep().then((c) => souvenir(frame("g28f end"), c, () => { $("#gift28")?.remove(); done?.(); })).catch((e) => { toast(e.message, true); done?.(); }); else done?.();
 }
 // La carta de recuerdo, esta de verdad: va al álbum
 const keep = async () => { const c = await rpc("claim_surprise"); put({ ...get(), left: 0, got: true }); return c; };
