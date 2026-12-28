@@ -2,7 +2,7 @@ import { xmas, theme, greeting, garland, hat, snow, decorate, setTheme } from ".
 import { sb, rpc, fresh as news, upload, shrink, login, join, logout, changePassword } from "./api.js";
 import { $, $$, esc, fmt, icon, logo, crown, cardHTML, colNames, colHue, avatars, looks, my, gift, giftIcon, tags, titleHTML, ava, label, packArt, loadPhotos, toast, run, sheet, ask, sound, music, autoplay, useFrame } from "./ui.js";
 import { mountPack, reveal } from "./pack.js";
-import { boxArt } from "./cofre.js";
+import { boxArt, setShows } from "./cofre.js";
 import { binder } from "./binder.js";
 import { eventCard } from "./evento.js";
 import { alerta, KINDS, waiting } from "./alerta.js";
@@ -23,6 +23,7 @@ export const rar = (t) => me.rarities.find((r) => r.tier === t);
 const swap = (to, from) => { if (from) { Object.keys(to).forEach((k) => delete to[k]); Object.assign(to, from); } };
 const faces = async () => { const [a, l] = await Promise.all(["avatars", "looks"].map((f) => rpc(f).catch(() => null))); swap(avatars, a); swap(looks, l); };
 export const refresh = async () => { [me] = await Promise.all([rpc("my_state"), faces()]); my.look = me.look || {}; setTheme(me.theme); wearFrames(my.look.cardframe?.s); me.collections.sort((a, b) => !!b.base - !!a.base || !!a.secret - !!b.secret);   // la del propio sobre Comando, siempre primero
+  setShows(me.relic?.shows);
   const bond = me.collections.find((k) => k.secret); if (bond) { colHue.set(bond.id, 350); useFrame(bond.frame_path); }
   const own = me.collections.filter((k) => !k.base && !k.secret); own.forEach((k, i) => colHue.set(k.id, HUES[(own.length - 1 - i) % HUES.length]));
   me.collections.forEach((k) => colNames.set(k.id, k.name)); return me; };
