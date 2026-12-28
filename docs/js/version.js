@@ -6,9 +6,11 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zi";
+export const EDITION = "1.1-zj";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zj", "admin", "Panel nuevo: lo que hay por hacer, cómo va el día, accesos rápidos y un buscador de ajustes"],
+  ["1.1-zj", "admin", "Fotos repetidas: mira solo las nuevas o una colección, junta las que son la misma y quita las que sobran sin salir de ahí"],
   ["1.1-zi", "todos", "Las monedas que ganas vuelan a tu contador, subir de nivel se celebra a pantalla completa y puedes reducir los efectos en Perfil"],
   ["1.1-zh", "todos", "Lavado de cara: Inicio nuevo con tu carta en el centro, botones y paneles con volumen, y carteles para cada juego"],
   ["1.1-zg", "todos", "Los sobres de reliquia se compran en la tienda, en Sobres. En Reliquias quedan solo tus fragmentos"],

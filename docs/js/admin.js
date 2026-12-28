@@ -40,15 +40,13 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
   // Cada cosa en su cajón. Un cajón con una sola sección se abre directamente
   const CATS = [["Cartas y colecciones", "cards", "Fotos, nombres, rarezas y portadas", ["fotos", "colecciones", "reliquias"]], ["Sobres y tienda", "pack", "Precios, probabilidades y accesorios", ["precios", "tienda"]], ["Misiones y recompensas", "target", "Misiones, objetivo del grupo y premios por colaborar", ["misiones", "colaborar"]], ["Pase de batalla", "ticket", "Crear pases y sus premios", ["pase"]], ["Minijuegos", "game", "Canciones y combates", ["canciones", "combates"]], ["Eventos", "target", "Ruletas y temáticas", ["eventos", "temas"]],
     ["Usuarios y solicitudes", "people", "Pedidos, gente, avisos y códigos", ["pedidos", "gente", "avisos", "codigos", "broma"]], ["Configuración general", "list", "Los números del juego y el espacio", ["general", "espacio"]]];
-  if (arg !== undefined) tab = arg in tabs ? arg : null;
+  tab = arg in tabs ? arg : null;
 
   function paint() {
     if (!/panel/.test(location.hash)) return;
     history.replaceState(null, "", `#/panel${tab ? `/${tab}` : ""}`);
     if (!tab) {
-      const n = { "Cartas y colecciones": sugg.length + covers.length, "Usuarios y solicitudes": me2.orders_in };
-      app.innerHTML = `${head("Panel", "#/perfil")}<div class="cats">${CATS.map(([name, i, txt, list], k) => `<button data-cat="${k}">${icon(i)}<b>${name}</b><span>${txt}</span>${n[name] ? `<em>${n[name]}</em>` : ""}</button>`).join("")}</div>`;
-      $$("[data-cat]").forEach((b) => (b.onclick = () => { tab = CATS[b.dataset.cat][3][0]; paint(); scrollTo(0, 0); })); return;
+if (!$(".pfront")) app.innerHTML = `${head("Panel", "#/perfil")}<div class="load"></div>`; front(); return;
     }
     const cat = CATS.find((c) => c[3].includes(tab));
     app.innerHTML = `${head(cat[0], "#/panel")}${cat[3].length > 1 ? `<div class="tabs" role="group" aria-label="Secciones">${cat[3].map((t) => `<button data-t="${t}" aria-pressed="${t === tab}">${names[t]}</button>`).join("")}</div>` : ""}<div id="tab"></div>`;
@@ -56,6 +54,39 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
     $$("[data-t]").forEach((b) => (b.onclick = () => { tab = b.dataset.t; paint(); }));
     $(".tabs [aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "center" });
     return tabs[tab]($("#tab"));
+  }
+
+  // ── Repetidas ── Todas las cartas y propuestas, sea cual sea la colección elegida
+  const pics = () => { const st = { draft: "Borrador", published: "Publicada", withdrawn: "Retirada" }; return [...cards.filter((c) => c.tier !== 9).map((c) => ({ id: c.id, card: c, state: c.status, col: c.collection_id, path: c.thumb_path, name: c.name, where: `${st[c.status]}, ${colNames.get(c.collection_id) || ""}` })), ...sugg.map((g) => ({ id: g.id, g, state: "idea", col: g.collection_id, path: g.photo_path, name: g.name || `Propuesta de ${g.who.display_name}`, where: `Sin aceptar${g.collection_id || g.idea_id ? `, ${colNames.get(g.collection_id) || ideas.find((k) => k.id === g.idea_id)?.name || ""}` : ""}` }))]; };
+  async function dups() {
+    const bond = cols.find((c) => c.secret);
+    (await import("./dup.js")).repeats(pics(), { cols, col: view, open: (o) => { if (o.card) return o.card.tier === 8 ? meet(bond, { card: o.card }) : edit(o.card); look({ name: o.where.replace("Sin aceptar, ", "") }, [o.g], 0); },
+      drop: async (l) => {
+        const of = (st) => l.filter((o) => o.state === st), ids = (a) => a.map((o) => o.id), idea = of("idea"), draft = of("draft"), pub = of("published");
+        if (idea.length) await byParts(ids(idea), async (x) => { const p = await rpc("reject_photos", { p_ids: x, p_reason: "Ya la teníamos: estaba repetida" }); if (p.length) await removeFiles(p); });
+        if (draft.length) { await byParts(ids(draft), (x) => table(sb.from("cards").delete().in("id", x))); await byParts(draft.flatMap((o) => [o.card.photo_path, o.card.thumb_path, o.card.source_path].filter(Boolean)), removeFiles).catch(() => {}); }
+        if (pub.length) await byParts(ids(pub), (x) => table(sb.from("cards").update({ status: "withdrawn" }).in("id", x)));
+        await again();
+      } });
+  }
+
+  // ── Portada: qué hay por hacer, cómo va el día y un buscador ──
+  const FIND = [["Un sobre gratis cada cuántas horas", "general"], ["Compras al día", "general"], ["Legendaria asegurada", "general"], ["Días que dura cada sobre", "general"], ["Bits por partida y al día", "general"], ["Cajas al día", "general"], ["Anuncios y ofertas de la tienda", "general"], ["Espacio y copias pesadas", "espacio"], ["Probabilidades de cada rareza", "precios"], ["Precio del sobre en polvo y coronas", "precios"], ["Precio de fabricar en el taller", "precios"], ["Polvo por repetida", "precios"], ["Mercado Negro", "precios"], ["Packs de dinero, coronas y polvo", "tienda"], ["Precio del Pase Premium", "tienda"], ["Accesorios, títulos y marcos", "tienda"], ["Sobres de regalo en los packs", "tienda"], ["Subir fotos", "fotos"], ["Fotos propuestas", "fotos"], ["Publicar borradores", "fotos"], ["Elegir rarezas", "fotos"], ["Fotos repetidas", "dup"], ["Crear colección", "colecciones"], ["Portada y diseño del sobre", "colecciones"], ["Rotación de colecciones", "colecciones"], ["Reliquias, cofre y fragmentos", "reliquias"], ["Precio de los sobres de reliquia", "reliquias"], ["Misiones diarias y semanales", "misiones"], ["Objetivo del grupo", "misiones"], ["Premios por mandar fotos", "colaborar"], ["Pase de batalla", "pase"], ["Canciones de Pisa Alpargatas", "canciones"], ["Combates", "combates"], ["Ruleta y eventos", "eventos"], ["Temáticas y decoración", "temas"], ["Pedidos y pagos", "pedidos"], ["Invitar a alguien", "gente"], ["Regalar monedas o sobres", "gente"], ["Contraseñas", "gente"], ["Enviar aviso al grupo", "avisos"], ["Encuestas y preguntas", "avisos"], ["Códigos de regalo", "codigos"], ["Broma de inocentes", "broma"]];
+  const plain = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const goTo = (t) => { if (t === "dup") return dups(); tab = t; paint(); scrollTo(0, 0); };
+  async function front() {
+    const drafts = cards.filter((c) => c.status === "draft").length, { unseen } = await import("./dup.js"), fresh = unseen(pics().map((o) => o.id)).length; if (tab || !/panel/.test(location.hash)) return;
+    const row = (n, i, one, more, t) => (n ? `<button data-go="${t}">${icon(i)}<span>${n === 1 ? one : more.replace("#", fmt(n))}</span>${icon("next")}</button>` : ""), loose = sugg.filter((g) => !g.idea_id).length;
+    const todo = [row(me2.orders_in, "shop", "Un pedido por entregar", "# pedidos por entregar", "pedidos"), row(loose, "camera", "Una foto propuesta por revisar", "# fotos propuestas por revisar", "fotos"), row(ideas.length, "cards", "Una colección propuesta", "# colecciones propuestas", "fotos"), row(covers.length, "camera", "Una portada propuesta", "# portadas propuestas", "fotos"), row(drafts, "pack", "Un borrador sin publicar", "# borradores sin publicar", "fotos"), row(fresh > 1 ? fresh : 0, "replay", "", "# fotos sin buscar si están repetidas", "dup"), me2.wishes_in ? `<a href="#/sugerencias">${icon("bulb")}<span>${me2.wishes_in === 1 ? "Una sugerencia sin contestar" : `${me2.wishes_in} sugerencias sin contestar`}</span>${icon("next")}</a>` : ""].join("");
+    app.innerHTML = `${head("Panel", "#/perfil")}<label class="pfind">${icon("target")}<span class="vh">Buscar un ajuste</span><input type="search" placeholder="Buscar un ajuste" autocomplete="off"></label><div class="pres" hidden></div>
+      <div class="pfront"><div class="ptoday" aria-live="polite"></div>
+      <nav class="pquick" aria-label="Accesos rápidos">${[["up", "plus", "Subir fotos"], ["avisos", "bell", "Enviar aviso"], ["gente", "people", "Gente"], ["pedidos", "shop", "Pedidos"]].map(([t, i, l]) => `<button class="sb" data-go="${t}"><i>${icon(i)}</i><span>${l}</span></button>`).join("")}</nav>
+      <h2>Por hacer</h2>${todo ? `<div class="notes">${todo}</div>` : `<p class="hint">Todo al día.</p>`}
+      <h2>Secciones</h2><div class="cats">${CATS.map(([name, i, txt], k) => `<button data-cat="${k}"><i>${icon(i)}</i><b>${name}</b><span>${txt}</span></button>`).join("")}</div></div>`;
+    $$("[data-cat]").forEach((b) => (b.onclick = () => goTo(CATS[b.dataset.cat][3][0]))); const wire = (el) => $$("[data-go]", el).forEach((b) => (b.onclick = () => { if (b.dataset.go !== "up") return goTo(b.dataset.go); goTo("fotos"); $("#tab input[type=file]")?.click(); })); wire(app);
+    const q = $(".pfind input"), res = $(".pres"); q.oninput = () => { const w = plain(q.value.trim()).split(/\s+/).filter(Boolean), hit = w.length ? FIND.filter(([t, k]) => w.every((x) => plain(`${t} ${names[k] || "fotos"}`).includes(x))).slice(0, 8) : []; res.hidden = !w.length; $(".pfront").hidden = !!w.length; res.innerHTML = hit.length ? `<div class="notes">${hit.map(([t, k]) => `<button data-go="${k}">${icon("next")}<span>${t}<small>${names[k] || "Fotos"}</small></span></button>`).join("")}</div>` : `<p class="hint">Nada con ese nombre. Prueba con otra palabra.</p>`; wire(res); };
+    const d = await rpc("admin_today").catch(() => null), box = $(".ptoday"); if (!d || !box) return; const total = cards.filter((c) => c.status !== "withdrawn").length;
+    box.innerHTML = [[`${d.seen}<small> de ${d.people}</small>`, "han entrado hoy", d.seen / Math.max(1, d.people)], [fmt(d.packs), "sobres abiertos hoy"], [`${fmt(total)}<small> de 4.000</small>`, "cartas", total / 4000], [`${(d.money / 100).toLocaleString("es-ES", { minimumFractionDigits: d.money % 100 ? 2 : 0 })} €`, "este mes"]].map(([a, b, k]) => `<div><b>${a}</b><span>${b}</span>${k === undefined ? "" : `<div class="bar"><i style="width:${Math.min(100, 100 * k)}%"></i></div>`}</div>`).join("");
   }
 
   // ── Fotos ──
@@ -76,7 +107,7 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
       ${loose.length ? `<div class="deal-auto"><h3>${loose.length === 1 ? "Una foto propuesta" : `${loose.length} fotos propuestas`}</h3>${loose.map((g) => `<div class="sug" data-g="${g.id}">${thumb(g)}<div><b>${esc(g.name || "Sin nombre")}</b><span>${esc(g.who.display_name)}${g.note ? `: ${esc(g.note)}` : ""}</span>${g.collection_id ? `<span>Para ${esc(colNames.get(g.collection_id) || "una colección que ya no está")}</span>` : ""}<div class="row"><button class="btn line" data-no>Descartar</button><button class="btn" data-yes ${queue.some((q) => q.sug === g.id) ? "disabled" : ""}>Usar</button></div></div></div>`).join("")}${loose.length > 1 ? `<button class="btn line" data-useall>Usar todas</button>` : ""}<p class="hint">Al publicarla o guardarla, ${paid("photo") ? `quien la propuso gana ${paid("photo")}, hasta el tope del día` : "se le avisa a quien la propuso"}.</p></div>` : ""}
       ${pub.length && none.length ? `<p class="hint">Sin fotos publicadas: ${none.map((r) => esc(r.name.toLowerCase())).join(", ")}. Mientras tanto saldrá la rareza más cercana.</p>` : ""}
       ${here.length > 1 && !secret ? `<button class="btn line" data-pick aria-pressed="${!!sel}">${sel ? "Dejar de seleccionar" : "Seleccionar varias"}</button>` : ""}
-      ${!secret && !sel && cards.length + sugg.length > 1 ? `<button class="btn line" data-dup>Buscar fotos repetidas</button>` : ""}
+      ${!secret && !sel && cards.length + sugg.length > 1 ? `<button class="btn line" data-dup>Fotos repetidas</button>` : ""}
       ${drafts.length && !sel ? `<button class="btn line" data-puball>${drafts.length === 1 ? "Publicar el borrador" : `Publicar los ${drafts.length} borradores`}</button>` : ""}
       ${!secret && !sel && drafts.length > 1 ? `<button class="btn line" data-tiers>Elegir rarezas de los ${drafts.length} borradores</button>` : ""}
       <div class="chips" role="group" aria-label="Estado">${[["all", "Todas"], ["published", "Publicadas"], ["draft", "Borradores"], ["withdrawn", "Retiradas"]].map(([k, l]) => `<button data-s="${k}" aria-pressed="${state === k}">${l} ${n(k)}</button>`).join("")}</div>
@@ -92,9 +123,7 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
     $("[data-view]", el)?.addEventListener("change", (e) => { view = e.target.value || null; fotos(el); });
     // Compara todas las cartas y las fotos propuestas, sea cual sea la colección elegida
     $("[data-dup]", el)?.addEventListener("click", async () => {
-      const st = { draft: "Borrador", published: "Publicada", withdrawn: "Retirada" };
-      const items = [...cards.map((c) => ({ id: c.id, card: c, path: c.thumb_path, name: c.name, where: `${st[c.status]}, ${colNames.get(c.collection_id) || ""}` })), ...sugg.map((g) => ({ id: g.id, g, path: g.photo_path, name: g.name || `Propuesta de ${g.who.display_name}`, where: `Sin aceptar${g.collection_id || g.idea_id ? `, ${colNames.get(g.collection_id) || ideas.find((k) => k.id === g.idea_id)?.name || ""}` : ""}` }))];
-      (await import("./dup.js")).repeats(items, (o) => { if (o.card) return o.card.tier === 8 ? meet(bond, { card: o.card }) : edit(o.card); look({ name: o.where.replace("Sin aceptar, ", "") }, [o.g], 0); });
+      dups();
     });
     $("[data-puball]", el)?.addEventListener("click", async (e) => {
       const b = e.currentTarget, blank = drafts.filter((c) => c.name === "Sin nombre").length, many = drafts.length > 1;
