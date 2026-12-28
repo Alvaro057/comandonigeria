@@ -38,9 +38,9 @@ const packs = () => {
   return [{ id: null, hue: null, name: "Sobre del Comando", short: "General", cover: me.general_cover, cards: total, free: me.free_ready, left: me.bonus_packs, ready: generalLeft() > 0 },
     ...cols.filter((c) => c.event).map(one), ...normal.filter((c) => full.length > 1 || c.cover_path).map(one)];
 };
-// Los sobres de reliquia van en la misma estantería, al final
+// Los sobres de reliquia van en la misma estantería, a la izquierda del general
 const relicPacks = () => { const R = me.relic; if (!R.open) return []; const mk = (k, name, txt, left, price) => ({ id: k, relic: k, hue: k === "mix" ? 42 : 225, name, txt, cover: R.covers?.[k], cards: 1, left, price, ready: left > 0 });
-  return [...(R.open > 1 || R.mix ? [mk("mix", "Sobre mixto", "3 fragmentos al azar de cualquier reliquia", R.mix, R.price)] : []), mk("relic", R.open > 1 ? "Sobre a elegir" : "Sobre de reliquia", R.open > 1 ? "2 fragmentos de la reliquia que elijas" : "2 fragmentos", R.packs, R.open > 1 ? R.pick : R.price)]; };
+  return [...(R.open > 1 || R.mix ? [mk("mix", "Sobre mixto", "3 fragmentos al azar de cualquier reliquia", R.mix, R.price)] : []), mk("relic", R.open > 1 ? "Sobre a elegir" : "Sobre de reliquia", R.open > 1 ? "2 fragmentos de la reliquia que elijas" : "2 fragmentos", R.packs, R.open > 1 ? R.pick : R.price)].reverse(); };
 const relicLeft = () => (me.relic.open ? me.relic.packs + me.relic.mix : 0);
 const hours = () => { const h = +me.free_hours; return h === 1 ? "hora" : `${h.toLocaleString("es-ES")} horas`; };
 const until = (d) => { const h = Math.max(0, (new Date(d) - Date.now()) / 36e5); return h >= 48 ? `${Math.floor(h / 24)} días` : h >= 1 ? `${Math.floor(h)} h` : `${Math.ceil(h * 60)} min`; };
@@ -196,7 +196,7 @@ function codeSheet() {
 
 // ── Abrir sobre ──
 function packScreen(from = 0) {
-  const all = [...packs().filter((p, i, a) => p.cards || a.every((x) => !x.cards)), ...relicPacks()], k = all.find((p) => p.id === picked) || all[0], at = all.indexOf(k);
+  const all = [...relicPacks(), ...packs().filter((p, i, a) => p.cards || a.every((x) => !x.cards))], k = all.find((p) => p.id === picked) || all.find((p) => !p.id) || all[0], at = all.indexOf(k);
   if (!k.cards) {
     app.innerHTML = `${head("Abrir sobre")}<div class="empty">${crown()}<h2>Aún no hay cartas</h2><p>${me.role === "admin" ? "Sube y publica las primeras fotos para que se puedan abrir sobres." : "El administrador todavía no ha publicado fotos. Tu sobre gratis sigue esperándote."}</p>${me.role === "admin" ? `<a class="btn" href="#/panel">Subir fotos</a>` : ""}</div>`;
     return;
