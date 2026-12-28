@@ -1,6 +1,6 @@
 // Buzón de sugerencias: ideas del grupo, votos y respuestas del admin.
 import { rpc } from "./api.js";
-import { $, $$, esc, icon, ava, loadPhotos, toast, run, sheet, ask, sound, calm } from "./ui.js";
+import { $, $$, esc, icon, ava, loadPhotos, toast, run, sheet, ask, sound, calm, gift } from "./ui.js";
 
 const KIND = { idea: ["Una idea", "#b267ff"], juego: ["Un juego", "#3ddc84"], cartas: ["Cartas", "#ffd467"], fallo: ["Algo falla", "#ff6b7e"] };
 const STATE = { new: "", thinking: "Lo estamos pensando", doing: "En marcha", done: "Hecho", no: "Esta vez no" };
@@ -25,7 +25,7 @@ export async function buzon(app, me, { head, refresh, drawNav }) {
     ${w.reply ? `<div class="wr"><b>Respuesta del Comando</b><p>${esc(w.reply)}</p></div>` : ""}${admin ? `<button class="link" data-ans>${w.reply || w.status !== "new" ? "Cambiar respuesta" : "Responder"}</button>` : w.mine && w.status === "new" && !w.reply ? `<button class="link" data-del>Quitar</button>` : ""}</div></article>`;
   function paint() {
     const tabs = { top: ["Más votadas", all.filter(live).sort((a, b) => b.votes - a.votes || new Date(b.at) - new Date(a.at))], new: ["Recientes", all.filter(live)], done: ["Resueltas", all.filter((w) => !live(w)).sort((a, b) => (a.status === "no") - (b.status === "no") || new Date(b.moved) - new Date(a.moved))] }, list = tabs[view][1];
-    app.innerHTML = `${head("Sugerencias", "#/perfil")}<section class="bzhero">${BOX}<h2>¿Qué le falta al Comando?</h2><p>Deja tu idea en el buzón. Las más votadas, primero.</p></section>
+    app.innerHTML = `${head("Sugerencias", "#/perfil")}<section class="bzhero">${BOX}<h2>¿Qué le falta al Comando?</h2><p>Deja tu idea en el buzón. Las más votadas, primero.${me.help.wish.n && me.help_limit ? ` Si se hace la tuya, ganas ${gift(me.help.wish.k, me.help.wish.n)}.` : ""}</p></section>
       <form class="bzform"><div class="wkinds" role="group" aria-label="Tipo de sugerencia">${Object.entries(KIND).map(([k, [n, c]]) => `<button type="button" data-kind="${k}" style="--k:${c}" aria-pressed="${k === kind}">${g(k)}${n}</button>`).join("")}</div>
         <label class="wbox"><span class="sr">Tu sugerencia</span><textarea name="t" rows="3" maxlength="300" placeholder="${{ idea: "Estaría guapo que…", juego: "Un juego en el que…", cartas: "Una colección de…", fallo: "Cuando pulso… pasa que…" }[kind]}">${esc(text)}</textarea><i class="cn">${text.length}/300</i></label><button class="btn big">Echar al buzón</button></form>
       <div class="seg">${Object.entries(tabs).map(([k, [n, l]]) => `<button data-v="${k}" aria-pressed="${k === view}">${n}${l.length ? ` ${l.length}` : ""}</button>`).join("")}</div>
