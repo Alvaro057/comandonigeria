@@ -100,7 +100,6 @@ export async function evento(app, me, { refresh, head, arg, drawNav }) {
     const again = async () => { try { [e] = await Promise.all([rpc("event_view", { p_event: e.id }), refresh()]); } catch {} if (!b.isConnected) return; const s2 = segments(e); if (JSON.stringify(s2) !== JSON.stringify(segs)) { segs = s2; } lists(); button(); drawNav("evento"); };
     if (r.kind === "card") {
       sound.boom(1.2); box.classList.add("jackpot"); msg.textContent = "¡Una carta de la ruleta!"; msg.classList.add("big"); await wait(calm() ? 100 : 1100); box.classList.remove("jackpot");
-      r.completed?.forEach((n) => toast(`Has completado ${n}: +3 sobres de colección`));
       reveal({ cards: [r.card], mission: 0 }, me.rarities, again, { single: true, anthem: true }); return;
     }
     if (r.kind === "none") { sound.thud(); msg.textContent = `${T.none === "Nada" ? "Esta vez, nada" : T.none}. A la próxima.`; }

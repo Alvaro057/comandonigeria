@@ -67,7 +67,7 @@ export function cardHTML(c, { full = false } = {}) {
     : SIL}${foil ? `<i class="foil f-${foil}"></i>` : ""}${has && full ? '<i class="glare"></i>' : ""}</div><i class="fr"></i>${full ? plate(c) : ""}${has && c.tier >= 4 ? '<i class="sheen"></i>' : ""}</div>`;
 }
 export const label = (c, rarity) => `<p class="rar t${c.tier}">${esc(rarity)}</p>${c.market ? `<p class="fxn mn">Mercado Negro</p>` : c.effect ? `<p class="fxn">${FX[c.effect]}</p>` : ""}`;
-export const backHTML = () => `<div class="card back t4"><div class="ph">${crown()}</div><i class="fr"></i></div>`;
+export const backHTML = (skin = "") => `<div class="card back t4 ${skin ? `bk-${skin}` : ""}"><div class="ph">${crown()}</div><i class="fr"></i></div>`;
 
 // Carga las fotos solo cuando están a punto de verse
 const io = new IntersectionObserver((es) => es.forEach((e) => {

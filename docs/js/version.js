@@ -1,0 +1,14 @@
+// Versión de la app y lo que ha traído cada una. La primera de la lista es la actual.
+import { esc } from "./ui.js";
+export const LOG = [
+  ["1.1", "28 de diciembre de 2026", ["Los sobres de colección llevan 5 cartas", "Cada colección tiene su propia numeración, por ejemplo 007/020", "Nuevo apartado «Mis cartas» y selector de colecciones en el álbum", "Al tocar una carta puedes darle la vuelta, ver quién puso la foto y descargarla", "Etiqueta «Nuevo» en el álbum cuando salen cartas", "Celebración al completar una colección", "Te avisamos si aceptan o rechazan tus fotos, y por qué"]],
+  ["1.0", "26 de diciembre de 2026", ["Sobres, álbum, taller, intercambios y muro", "Minijuegos con ranking diario y el Asedio al Comando", "Mercado Negro, logros, eventos con ruleta y avisos con premio", "Propuestas de fotos y colecciones, y buzón de sugerencias"]],
+];
+export const VERSION = LOG[0][0];
+export function versions(app, { head }) {
+  app.innerHTML = `${head("Versiones", "#/perfil")}<p class="lead">Tienes la versión ${VERSION}.</p>${LOG.map(([v, d, l], i) => `<section class="vlog ${i ? "" : "now"}"><h2>V-${v}</h2><p>${esc(d)}</p><ul>${l.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>`).join("")}`;
+}
+export function whatsNew(sheet, done) {
+  const [v, , l] = LOG[0], s = sheet(`<h2>Novedades de la V-${v}</h2><ul class="vnews">${l.map((x) => `<li>${esc(x)}</li>`).join("")}</ul><button class="btn big">Entendido</button>`, { onclose: done });
+  s.querySelector(".btn").onclick = () => s.close();
+}

@@ -5,10 +5,10 @@ import { thumb, thumbs, toQueue } from "./crop.js";
 import { $, $$, esc, fmt, icon, cardHTML, colNames, colHue, packArt, loadPhotos, toast, run, sheet, ask, shareText, bondCover, useFrame } from "./ui.js";
 
 const W = 900, H = 1200;
-let tab = "fotos", state = "all", view = null, queue = [], sel = null;   // view = colección abierta (null = todas)
+let tab = null, state = "all", view = null, queue = [], sel = null;   // view = colección abierta (null = todas)
 const last = { tier: 1, col: null };
 
-export default async function panel(app, me, { refresh, route, head }) {
+export default async function panel(app, me, { refresh, route, head, arg }) {
   let cols, cards, sugg, conf, ideas, covers, me2 = me;
   const rar = (t) => me.rarities.find((r) => r.tier === t);
   const load = async () => {
@@ -30,14 +30,26 @@ export default async function panel(app, me, { refresh, route, head }) {
   const fxOpts = (f) => `<option value="">Ninguno</option>` + Object.entries(FX).filter(([k]) => k !== "negro").map(([k, n]) => `<option value="${k}" ${k === f ? "selected" : ""}>${n}</option>`).join("");
   const eventos = async (el) => (await import("./eventos.js")).eventos(el, { cards, me2, again, photos: (id, files) => { view = id; state = "all"; tab = "fotos"; paint(); scrollTo(0, 0); if (files) addFiles(files); }, edit });
   const avisos = async (el) => (await import("./avisos.js")).avisos(el);
-  const tabs = { fotos, colecciones, eventos, avisos, precios, gente, codigos };
-  const names = { fotos: "Fotos", colecciones: "Colecciones", eventos: "Eventos", avisos: "Avisos", precios: "Precios", gente: "Gente", codigos: "Códigos" };
+  const tabs = { fotos, colecciones, eventos, avisos, precios, gente, codigos, general };
+  const names = { fotos: "Fotos", colecciones: "Colecciones", eventos: "Eventos", avisos: "Avisos", precios: "Precios", gente: "Gente", codigos: "Códigos", general: "General" };
+  // Cada cosa en su cajón. Un cajón con una sola sección se abre directamente
+  const CATS = [["Cartas y colecciones", "cards", "Fotos, nombres, rarezas y portadas", ["fotos", "colecciones"]], ["Sobres y tienda", "pack", "Precios y probabilidades", ["precios"]], ["Eventos", "ticket", "Ruletas y contenido temporal", ["eventos"]],
+    ["Usuarios y solicitudes", "people", "Gente, avisos, regalos y códigos", ["gente", "avisos", "codigos"]], ["Configuración general", "list", "Los números del juego", ["general"]]];
+  if (arg !== undefined) tab = arg in tabs ? arg : null;
 
   function paint() {
     if (!/panel/.test(location.hash)) return;
-    app.innerHTML = `${head("Panel", "#/perfil")}<div class="tabs" role="group" aria-label="Secciones">${Object.keys(tabs).map((t) => `<button data-t="${t}" aria-pressed="${t === tab}">${names[t]}</button>`).join("")}</div><div id="tab"></div>`;
+    history.replaceState(null, "", `#/panel${tab ? `/${tab}` : ""}`);
+    if (!tab) {
+      const n = { "Cartas y colecciones": sugg.length + covers.length };
+      app.innerHTML = `${head("Panel", "#/perfil")}<div class="cats">${CATS.map(([name, i, txt, list], k) => `<button data-cat="${k}">${icon(i)}<b>${name}</b><span>${txt}</span>${n[name] ? `<em>${n[name]}</em>` : ""}</button>`).join("")}</div>`;
+      $$("[data-cat]").forEach((b) => (b.onclick = () => { tab = CATS[b.dataset.cat][3][0]; paint(); scrollTo(0, 0); })); return;
+    }
+    const cat = CATS.find((c) => c[3].includes(tab));
+    app.innerHTML = `${head(cat[0], "#/panel")}${cat[3].length > 1 ? `<div class="tabs" role="group" aria-label="Secciones">${cat[3].map((t) => `<button data-t="${t}" aria-pressed="${t === tab}">${names[t]}</button>`).join("")}</div>` : ""}<div id="tab"></div>`;
+    $(".top .ib").onclick = (e) => { e.preventDefault(); tab = null; paint(); scrollTo(0, 0); };
     $$("[data-t]").forEach((b) => (b.onclick = () => { tab = b.dataset.t; paint(); }));
-    $(".tabs [aria-pressed=true]").scrollIntoView({ block: "nearest", inline: "center" });
+    $(".tabs [aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "center" });
     return tabs[tab]($("#tab"));
   }
 
@@ -92,8 +104,8 @@ export default async function panel(app, me, { refresh, route, head }) {
       d.use = () => use(g);
       $("[data-yes]", d).onclick = (e) => run(e.target, async () => { await d.use(); fotos(el); $("#queue").scrollIntoView({ behavior: "smooth" }); });
       $("[data-no]", d).onclick = async (e) => {
-        if (!(await ask("¿Descartar esta propuesta?", `La foto de ${g.who.display_name} se borrará.`, "Descartar", true))) return;
-        run(e.target, async () => { const p = await rpc("resolve_suggestion", { p_id: g.id, p_accept: false }); if (p) await removeFiles([p]); queue = queue.filter((q) => q.sug !== g.id); await again(); });
+        const b = e.target, r = await why("¿Descartar esta foto?", `Se borrará, y ${g.who.display_name} recibirá un aviso.`); if (r === null) return;
+        run(b, () => discard(g, r));
       };
     });
     $("[data-useall]", el)?.addEventListener("click", (e) => run(e.target, async () => {
@@ -110,8 +122,8 @@ export default async function panel(app, me, { refresh, route, head }) {
       $$("[data-pic]", d).forEach((b, i) => (b.onclick = () => look(k, mine, i)));
       $("[data-iyes]", d).onclick = (e) => run(e.target, () => accept(k, mine, e.target));
       if (!k.col) $("[data-ino]", d).onclick = async (e) => {
-        const b = e.target; if (!(await ask(`¿Descartar «${k.name}»?`, mine.length ? "La colección no se crea. Sus fotos se quedan como propuestas sueltas, por si quieres usar alguna." : "La colección no se crea.", "Descartar", true))) return;
-        run(b, async () => { await rpc("resolve_idea", { p_id: k.id, p_accept: false }); if (k.cover_path) { const p = await rpc("resolve_cover", { p_idea: k.id, p_accept: false }); if (p) await removeFiles([p]).catch(() => {}); } await again(); toast("Colección descartada"); });
+        const b = e.target, r = await why(`¿Descartar «${k.name}»?`, `${mine.length ? "La colección no se crea. Sus fotos se quedan como propuestas sueltas, por si quieres usar alguna." : "La colección no se crea."} ${k.who.display_name} recibirá un aviso.`); if (r === null) return;
+        run(b, async () => { await rpc("reject_idea", { p_id: k.id, p_reason: r }); if (k.cover_path) { const p = await rpc("resolve_cover", { p_idea: k.id, p_accept: false }); if (p) await removeFiles([p]).catch(() => {}); } await again(); toast("Colección descartada"); });
       };
     });
     paintQueue();
@@ -134,15 +146,20 @@ export default async function panel(app, me, { refresh, route, head }) {
     const { data, error } = await sb.storage.from("fotos").download(g.photo_path);
     if (error) return toast("Esa foto ya no está disponible", true);
     const bmp = await createImageBitmap(data), c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height; c.getContext("2d").drawImage(bmp, 0, 0);
-    queue.push({ ...(g.frame ? toQueue(c, g.frame) : { src: c, zoom: 1, x: 0.5, y: 0.4 }), name: g.name, tier: last.tier, col: cols.some((k) => k.id === g.collection_id) ? g.collection_id : last.col, fx: "", sug: g.id });
+    queue.push({ ...(g.frame ? toQueue(c, g.frame) : { src: c, zoom: 1, x: 0.5, y: 0.4 }), name: g.name, tier: last.tier, col: cols.some((k) => k.id === g.collection_id) ? g.collection_id : last.col, fx: "", sug: g.id, by: g.user_id });
     return true;
   }
-  const discard = async (g) => { const p = await rpc("resolve_suggestion", { p_id: g.id, p_accept: false }); if (p) await removeFiles([p]); queue = queue.filter((q) => q.sug !== g.id); await again(); };
+  // Pide un motivo opcional. Devuelve null si se arrepiente
+  const why = (title, text) => new Promise((ok) => {
+    let r = null; const s = sheet(`<h2>${esc(title)}</h2><p>${esc(text)}</p><form class="stack"><label>Motivo (opcional)<input name="r" maxlength="200" autocomplete="off" placeholder="Por ejemplo: sale muy oscura"></label><div class="chips">${["Está repetida", "Sale muy oscura", "No pega con la colección"].map((t) => `<button type="button" data-w>${t}</button>`).join("")}</div><div class="row"><button type="button" class="btn ghost" data-n>Cancelar</button><button class="btn danger">Descartar</button></div></form>`, { onclose: () => ok(r) });
+    const f = $("form", s); $$("[data-w]", s).forEach((b) => (b.onclick = () => (f.r.value = b.textContent))); $("[data-n]", s).onclick = () => s.close(); f.onsubmit = (e) => { e.preventDefault(); r = f.r.value.trim(); s.close(); };
+  });
+  const discard = async (g, reason = "") => { const p = await rpc("reject_photos", { p_ids: [g.id], p_reason: reason }); if (p.length) await removeFiles(p); queue = queue.filter((q) => q.sug !== g.id); await again(); };
   // Ver las fotos de una colección propuesta, una a una
   function look(k, mine, i) {
     const g = mine[i], s = sheet(`<h2>${esc(k.name)}</h2><img class="bigpic" alt="Foto ${i + 1}" data-photo="${esc(g.photo_path)}">${g.frame ? `<p class="hint mid">Ya viene encuadrada por ${esc(g.who?.display_name || "quien la propuso")}. Aquí la ves entera.</p>` : ""}<div class="bnav"><button data-d="-1" aria-label="Foto anterior" ${i ? "" : "disabled"}>${icon("back")}</button><span>${i + 1} de ${mine.length}</span><button data-d="1" aria-label="Foto siguiente" ${i < mine.length - 1 ? "" : "disabled"}>${icon("next")}</button></div><button class="link center" data-out>Quitar esta foto</button>`);
     $$("[data-d]", s).forEach((b) => (b.onclick = () => { s.remove(); s.close(); look(k, mine, i + +b.dataset.d); }));
-    $("[data-out]", s).onclick = async (e) => { const b = e.target; if (await ask("¿Quitar esta foto?", "Se borrará y no entrará en la colección.", "Quitar", true)) run(b, async () => { await discard(g); s.close(); toast("Foto quitada"); }); };
+    $("[data-out]", s).onclick = async (e) => { const b = e.target, r = await why("¿Quitar esta foto?", "Se borrará y no entrará en la colección. Quien la mandó recibirá un aviso."); if (r !== null) run(b, async () => { await discard(g, r); s.close(); toast("Foto quitada"); }); };
   }
   // Crea la colección y mete dentro todas sus fotos como borradores
   async function accept(k, mine, btn) {
@@ -291,7 +308,7 @@ export default async function panel(app, me, { refresh, route, head }) {
           const q = queue[0], id = crypto.randomUUID(), photo_path = `cartas/${id}.jpg`, thumb_path = `cartas/${id}_m.jpg`, source_path = `cartas/${id}_o.jpg`;
           btn.textContent = `Subiendo ${done + 1} de ${done + queue.length}`;
           await Promise.all([upload(photo_path, await blob(q, W, H, 0.86)), upload(thumb_path, await blob(q, 360, 480, 0.8)), upload(source_path, await new Promise((ok, no) => q.src.toBlob((b) => (b ? ok(b) : no(new Error("blob"))), "image/jpeg", 0.86)))]);
-          try { await table(sb.from("cards").insert({ collection_id: q.col, tier: q.tier, effect: q.fx || null, name: q.name.trim(), photo_path, thumb_path, source_path, status })); }
+          try { await table(sb.from("cards").insert({ collection_id: q.col, tier: q.tier, effect: q.fx || null, name: q.name.trim(), photo_path, thumb_path, source_path, status, author: q.by || me.id })); }
           catch (e) { await removeFiles([photo_path, thumb_path, source_path]).catch(() => {}); throw e; }
           if (q.sug) { const p = await rpc("resolve_suggestion", { p_id: q.sug, p_accept: true }); if (p) await removeFiles([p]).catch(() => {}); }
           queue.shift(); done++;
@@ -334,7 +351,7 @@ export default async function panel(app, me, { refresh, route, head }) {
     const MIN = 8, has = (k) => cards.filter((c) => c.collection_id === k.id && c.status === "published").length, live = (k) => k.active && !k.base && !k.wheel && !k.ends_at && has(k) >= MIN;   // igual que private.rotating()
     const turns = cols.filter(live).length, now = new Set(me2.collections.filter((k) => k.open && !k.event).map((k) => k.id));
     const setConf = async (v) => { await table(sb.from("settings").update(v).eq("id", true)); await again(); };
-    el.innerHTML = `<div class="colrow" data-g><div class="pk">${packArt(me2.general_cover, "Sobre del Comando")}</div><div><h3>Sobre del Comando</h3><p>Gratis cada 5 horas. Lleva cartas de todas las colecciones y las suyas propias.</p><div class="acts"><label class="link">Diseño del sobre<input type="file" accept="image/*"></label></div></div></div>
+    el.innerHTML = `<div class="colrow" data-g><div class="pk">${packArt(me2.general_cover, "Sobre del Comando")}</div><div><h3>Sobre del Comando</h3><p>Gratis cada ${(+conf.free_hours).toLocaleString("es-ES")} h. Lleva cartas de todas las colecciones y las suyas propias.</p><div class="acts"><label class="link">Diseño del sobre<input type="file" accept="image/*"></label></div></div></div>
       <div class="deal-auto"><h3>Rotación</h3><p class="hint">Cada vez hay un sobre de colección y al acabar el plazo pasa al siguiente. Con 4 colecciones de 10 cartas o más, salen dos a la vez.</p><label>Cada sobre dura<select data-days>${[1, 2, 3, 5, 7, 14, 30].concat([1, 2, 3, 5, 7, 14, 30].includes(conf.rotation_days) ? [] : conf.rotation_days).map((d) => `<option value="${d}" ${d === conf.rotation_days ? "selected" : ""}>${d === 1 ? "1 día" : `${d} días`}</option>`).join("")}</select></label></div>
       <form class="inline"><label>Colección nueva<input name="nm" maxlength="40" required autocomplete="off"></label><button class="btn">Crear</button></form>
       ${cols.filter((k) => k.secret).map((k) => { const n = cards.filter((c) => c.collection_id === k.id && c.status === "published").length; return `<div class="colrow bondrow" data-secret><div class="pk">${k.cover_path ? packArt(k.cover_path, k.name) : bondCover(k.name)}</div><div><h3>${esc(k.name)}</h3><p>${n ? `${n} ${n === 1 ? "carta" : "cartas"} de Lealtad` : "Todavía sin cartas"}</p><p class="ev">Secreta: solo la ve quien tiene alguna de sus cartas.</p><div class="acts"><label class="link">Nueva quedada<input type="file" accept="image/*" data-meet></label><button class="link" data-see>Ver cartas</button><label class="link">Marco de las cartas<input type="file" accept="image/*" data-frame></label><label class="link">Tapa del álbum<input type="file" accept="image/*" data-tapa></label></div></div></div>`; }).join("")}
@@ -404,17 +421,17 @@ export default async function panel(app, me, { refresh, route, head }) {
       w[1] = Math.round((100 - t) * 1e6) / 1e6; const ok = w[1] >= 0, top = (w[5] + w[6] + w[7]) / 100;
       $("[data-com]", o).textContent = ok ? dec(w[1]) : "0";
       for (const r of rs) { const v = w[r.tier]; $(`[data-one="${r.tier}"]`, o).textContent = v > 0 ? (v >= 50 ? (v >= 95 ? "casi siempre" : `${Math.round(v / 10)} de cada 10`) : `1 de cada ${fmt(Math.round(100 / v))}`) : "nunca"; }
-      const uno = Math.round(1 / (1 - (1 - top) ** 5)), s = $("[data-sum]", o); s.classList.toggle("bad", !ok);
-      s.textContent = !ok ? `Te pasas de 100 por ${dec(-w[1])}. Baja alguna para poder guardar.` : top > 0 ? `Legendaria o mejor: ${uno < 2 ? "en casi todos los sobres generales" : `en 1 de cada ${fmt(uno)} sobres generales`}. Además hay una asegurada si alguien abre 80 seguidos sin ninguna.` : "Legendaria o mejor: solo la asegurada tras 80 sobres sin ninguna.";
-      const cs = +o.base.value / 20;
-      $("[data-casa]", o).textContent = `${cs > 0 ? `De media, ${dec(Math.round(cs * 10) / 10)} de las 5 cartas de cada sobre.` : "Casi no saldrán."} No cambia la rareza: si no hay cartas suyas de la que toca, sale una de otra colección.`;
+      const uno = Math.round(1 / (1 - (1 - top) ** conf.pack_cards)), s = $("[data-sum]", o); s.classList.toggle("bad", !ok);
+      s.textContent = !ok ? `Te pasas de 100 por ${dec(-w[1])}. Baja alguna para poder guardar.` : top > 0 ? `Legendaria o mejor: ${uno < 2 ? "en casi todos los sobres generales" : `en 1 de cada ${fmt(uno)} sobres generales`}. Además hay una asegurada si alguien abre ${conf.pity_max} seguidos sin ninguna.` : "Legendaria o mejor: solo la asegurada si alguien abre muchos sobres seguidos sin ninguna.";
+      const cs = (+o.base.value * conf.pack_cards) / 100;
+      $("[data-casa]", o).textContent = `${cs > 0 ? `De media, ${dec(Math.round(cs * 10) / 10)} de las ${conf.pack_cards} cartas de cada sobre.` : "Casi no saldrán."} No cambia la rareza: si no hay cartas suyas de la que toca, sale una de otra colección.`;
       $(".btn", o).disabled = !ok;
     };
     o.oninput = suma; suma();
     $("[data-base]", o).onclick = () => { for (const k in SIEMPRE) o[k].value = SIEMPRE[k]; o.base.value = 25; suma(); toast("Puestas las de siempre. Falta guardar"); };
     o.onsubmit = (e) => { e.preventDefault(); run($(".btn", o), async () => { await rpc("set_odds", { p_odds: Object.keys(SIEMPRE).map((k) => ({ tier: +k[1], pct: +o[k].value })) }); await table(sb.from("settings").update({ base_pct: +o.base.value }).eq("id", true)); await again(); toast("Probabilidades guardadas. Ya valen para todos"); }); };
-    const f = $("form:not(.odd)", el), BASE = { pack: 100, special: 60, limit: 5, help: 5, market: 2.5, c1: 60, c2: 150, c3: 500, c4: 2000, c5: 8000, c6: 20000, c7: "", d1: 2, d2: 5, d3: 12, d4: 50, d5: 200, d6: 400, d7: 800 };
-    const mk = () => { const p = +f.market.value / 100, uno = (q) => { const n = Math.max(1, Math.round(1 / q)); return n === 1 ? "casi todos" : `1 de cada ${fmt(n)}`; }; $("[data-mk]", el).textContent = p > 0 ? `Sale en 1 de cada ${fmt(Math.max(1, Math.round(1 / p)))} cartas. Sobres con alguna: ${uno(1 - (1 - p) ** 5)} generales y ${uno(1 - (1 - p) ** 3)} de colección.` : "No saldrá ninguna. Las que ya tenga la gente se quedan."; };
+    const f = $("form:not(.odd)", el), BASE = { pack: 100, special: 80, limit: 5, help: 5, market: 2.5, c1: 60, c2: 150, c3: 500, c4: 2000, c5: 8000, c6: 20000, c7: "", d1: 2, d2: 5, d3: 12, d4: 50, d5: 200, d6: 400, d7: 800 };
+    const mk = () => { const p = +f.market.value / 100, uno = (q) => { const n = Math.max(1, Math.round(1 / q)); return n === 1 ? "casi todos" : `1 de cada ${fmt(n)}`; }; $("[data-mk]", el).textContent = p > 0 ? `Sale en 1 de cada ${fmt(Math.max(1, Math.round(1 / p)))} cartas. Sobres con alguna: ${uno(1 - (1 - p) ** conf.pack_cards)} generales y ${uno(1 - (1 - p) ** conf.col_cards)} de colección.` : "No saldrá ninguna. Las que ya tenga la gente se quedan."; };
     f.market.oninput = mk; mk();
     $("[data-base]", f).onclick = () => { for (const k in BASE) f[k].value = BASE[k]; mk(); toast("Puestos los de siempre. Falta guardar"); };
     f.onsubmit = (e) => { e.preventDefault(); run($(".btn", f), async () => { await rpc("set_prices", { p_pack: +f.pack.value, p_special: +f.special.value, p_limit: +f.limit.value, p_cards: rs.map((r) => ({ tier: r.tier, craft: f[`c${r.tier}`].value ? +f[`c${r.tier}`].value : null, dust: +f[`d${r.tier}`].value })) }); await table(sb.from("settings").update({ help_limit: +f.help.value, market_pct: +f.market.value }).eq("id", true)); await again(); toast("Precios guardados. Ya valen para todos"); }); };
@@ -434,8 +451,12 @@ export default async function panel(app, me, { refresh, route, head }) {
     $$("[data-rm]", el).forEach((b) => (b.onclick = () => run(b, async () => { await table(sb.from("invites").delete().eq("token", b.dataset.rm)); await gente(el); toast("Invitación anulada"); })));
     $$("[data-u]", el).forEach((b) => (b.onclick = () => {
       const p = people.find((x) => x.id === b.dataset.u);
-      const s = sheet(`<h2>${esc(p.display_name)}</h2><form class="stack"><label>Tipo de sobre<select name="t"><option value="">General</option><option value="1">De colección</option></select></label><div class="inline"><label>Regalar sobres<input name="n" type="number" inputmode="numeric" min="1" max="20" value="1" required></label><button class="btn">Regalar</button></div></form><div class="menu"><button data-r>${icon("shield")}Darle una contraseña nueva</button>${p.id === me.id ? "" : `<button data-k>${icon("close")}Quitar del grupo</button>`}</div>`);
+      const s = sheet(`<h2>${esc(p.display_name)}</h2><form class="stack"><label>Tipo de sobre<select name="t"><option value="">General</option><option value="1">De colección</option></select></label><div class="inline"><label>Regalar sobres<input name="n" type="number" inputmode="numeric" min="1" max="20" value="1" required></label><button class="btn">Regalar</button></div></form><div class="menu"><button data-nm>${icon("user")}Cambiar su nombre</button><button data-r>${icon("shield")}Darle una contraseña nueva</button>${p.id === me.id ? "" : `<button data-k>${icon("close")}Quitar del grupo</button>`}</div>`);
       $("form", s).onsubmit = (e) => { e.preventDefault(); run($("form button", s), async () => { const n = +e.target.n.value; await rpc("admin_give_packs", { p_user: p.id, p_packs: n, p_special: !!e.target.t.value }); await refresh(); s.close(); toast(`${n} ${n === 1 ? "sobre" : "sobres"} para ${p.display_name}`); }); };
+      $("[data-nm]", s).onclick = () => {
+        s.close(); const n = sheet(`<h2>Cambiar nombre</h2><form><label>Nombre<input name="nm" minlength="2" maxlength="24" value="${esc(p.display_name)}" autocomplete="off" required></label><p class="hint">Es el nombre que ve el grupo. Para entrar seguirá usando «${esc(p.username)}», y no pierde nada.</p><button class="btn big">Guardar nombre</button></form>`);
+        $("form", n).onsubmit = (e) => { e.preventDefault(); run($("form button", n), async () => { await rpc("rename_member", { p_user: p.id, p_name: e.target.nm.value }); n.close(); await refresh(); await gente(el); toast("Nombre cambiado"); }); };
+      };
       $("[data-r]", s).onclick = async (e) => {
         if (!(await ask("¿Cambiar su contraseña?", `La contraseña actual de ${p.display_name} dejará de valer.`, "Cambiar"))) return;
         run(e.target, async () => { const r = await resetPassword(p.id); s.close(); sheet(`<h2>Contraseña de ${esc(p.display_name)}</h2><p class="copy">${esc(r.password)}</p><p>Pásasela en privado. Podrá cambiarla desde su perfil. Al cerrar esto no se vuelve a mostrar.</p>`); });
@@ -445,6 +466,15 @@ export default async function panel(app, me, { refresh, route, head }) {
         run(e.target, async () => { await removeMember(p.id); s.close(); toast(`${p.display_name} ya no está en el grupo`); await gente(el); });
       });
     }));
+  }
+
+  // ── General: los números del juego en un solo sitio ──
+  function general(el) {
+    const n = (k, l, min, max, h = "", step = 1) => `<label>${l}<input name="${k}" type="number" inputmode="decimal" min="${min}" max="${max}" step="${step}" value="${+conf[k]}" required></label>${h ? `<p class="hint">${h}</p>` : ""}`;
+    el.innerHTML = `<form class="prices"><h2>Sobres</h2>${n("free_hours", "Un sobre general gratis cada cuántas horas", 0.5, 72, "Vale desde el próximo que abra cada uno.", 0.5)}<div class="row">${n("pack_cards", "Cartas en el general", 1, 10)}${n("col_cards", "Cartas en los de colección", 1, 10)}</div>
+      ${n("pity_max", "Legendaria asegurada tras cuántos sobres sin ninguna", 10, 500)}<div class="row">${n("buy_limit", "Compras al día de cada tipo", 0, 50)}${n("rotation_days", "Días que dura cada sobre de colección", 1, 60)}</div>
+      <h2>Colaborar</h2>${n("help_limit", "Sobres por colaborar, máximo al día", 0, 50, "Lo que gana cada persona cuando le aceptas fotos (1 por foto) o una colección (3).")}<button class="btn big">Guardar</button></form><p class="hint">Los precios y las probabilidades están en «Sobres y tienda».</p>`;
+    $("form", el).onsubmit = (e) => { e.preventDefault(); const f = e.target; run($(".btn", f), async () => { await table(sb.from("settings").update(Object.fromEntries([...new FormData(f)].map(([k, v]) => [k, +v]))).eq("id", true)); await again(); toast("Guardado. Ya vale para todos"); }); };
   }
 
   // ── Códigos ──

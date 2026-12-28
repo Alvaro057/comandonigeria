@@ -6,7 +6,7 @@ export const sb = window.supabase.createClient(URL_, KEY, { auth: { detectSessio
 
 const MSG = {
   NO_MEMBER: "Tu cuenta ya no está en el grupo. Pide otra invitación.",
-  NO_PACKS: "No te quedan sobres generales. Tienes uno gratis cada 5 horas.",
+  NO_PACKS: "No te quedan sobres generales. Espera al próximo gratis o compra uno.",
   BUY_LIMIT: "Ya has comprado hoy todos los sobres de ese tipo que se puede. Mañana puedes comprar más.",
   CLAIMED: "Ya la has recogido hoy.",
   BAD_WISH: "Escribe entre 5 y 300 letras.",
@@ -21,6 +21,7 @@ const MSG = {
   EVENT_EMPTY: "Antes de ponerla en marcha, publica al menos una carta con probabilidad.",
   EVENT_WAIT: "Todavía no puedes volver a tirar.",
   NO_EVENT: "Este evento ya ha terminado.",
+  BAD_NAME: "El nombre tiene que tener entre 2 y 24 letras.",
   NOT_DONE: "Todavía no está conseguido.",
   NO_CROWNS: "Te faltan coronas. Se ganan con las misiones y la recompensa diaria.",
   NO_DUST_PACK: "Te falta polvo para comprar un sobre.",
