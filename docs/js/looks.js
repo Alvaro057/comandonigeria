@@ -2,6 +2,7 @@
 import { $, $$, esc, crown, ava, backHTML, matHTML, titleHTML, glowHTML, loadPhotos, calm } from "./ui.js";
 import { frameURL } from "./foil.js";
 import { photo } from "./api.js";
+import { picture } from "./cuadros.js";
 import { disc } from "./pisa.js";
 import { SEASONS, seasonStyles } from "./temporadas.js";
 seasonStyles();
@@ -12,17 +13,20 @@ const BIT = { confeti: "", notas: "", destellos: "✦", fuego: "", corazones: "�
 for (const k in SEASONS) BIT[k] = "";
 const rain = (s) => (s in BIT ? `<div class="pfx px-${s}" aria-hidden="true">${Array.from({ length: s === "fuego" ? 18 : 12 }, (_, i) => `<i style="left:${((i * 37) % 97) + 1}%;--d:${(-(i * 0.83) % 5).toFixed(2)}s;--t:${(3.4 + ((i * 7) % 5) * 0.55).toFixed(2)}s;--s:${(0.65 + ((i * 5) % 6) * 0.13).toFixed(2)};--w:${((i % 5) - 2) * 14}px">${BIT[s]}</i>`).join("")}</div>` : "");
 async function image(el, path) { const u = await photo(path).catch(() => null); if (u) el.style.setProperty("--bn", `url("${u}")`); }
+// Fondo pintado: se dibuja cuando está a punto de verse. Hasta entonces hay un degradado de sus colores
+const soon = new IntersectionObserver((es) => es.forEach(async (e) => { if (!e.isIntersecting) return; const x = e.target; soon.unobserve(x); const u = await picture(`ban-${x.dataset.bk}`); if (u) { x.style.setProperty("--bn", `url("${u}")`); x.classList.add("bn-pt"); } }), { rootMargin: "250px" });
+const LIVE = { cosmos: "estrellas", enero: "estrellas", diciembre: "estrellas", oro: "brillo", terciopelo: "brillo", febrero: "brillo", abril: "brillo", aurora: "luces", neon: "luces", marzo: "brasas", junio: "brasas", octubre: "brasas" }, moves = (s) => (LIVE[s] === "estrellas" ? `<div class="pfx twk"></div>` : LIVE[s] ? `<div class="pfx"><i class="bkfx b-${LIVE[s]}"></i></div>` : s === "tormenta" ? `<div class="pfx flash"></div>` : "");
 // Viste un bloque (perfil o tarjeta de alguien) con su fondo y su efecto
 export function dress(el, look) {
   if (!el || !look) return; const b = look.banner, f = look.fx;
-  if (b) { el.classList.add("bn", b.p ? "bn-img" : `bn-${b.s}`); if (b.p) image(el, b.p); }
+  if (b) { el.classList.add("bn", b.p ? "bn-img" : `bn-${b.s}`); if (b.p) image(el, b.p); else { el.dataset.bk = b.s; el.insertAdjacentHTML("afterbegin", moves(b.s)); soon.observe(el); } }
   if (f) el.insertAdjacentHTML("afterbegin", rain(f.s));
 }
 export function sample(a, me) {
   if (a.kind === "frame") return `<div class="smp">${ava(me.display_name, "md", a.style)}</div>`;
   if (a.kind === "title") return `<div class="smp">${titleHTML({ s: a.style, c: a.c })}</div>`;
   if (a.kind === "fx") return `<div class="smp">${rain(a.style)}${ava(me.display_name, "md")}</div>`;
-  if (a.kind === "banner") return `<div class="smp bn ${a.image ? "bn-img" : `bn-${a.style}`}" ${a.image ? `data-bn="${esc(a.image)}"` : ""}></div>`;
+  if (a.kind === "banner") return `<div class="smp bn ${a.image ? "bn-img" : `bn-${a.style}`}" ${a.image ? `data-bn="${esc(a.image)}"` : `data-bk="${esc(a.style)}"`}>${a.image ? "" : moves(a.style)}</div>`;
   if (a.kind === "back") return `<div class="smp"><div class="smc">${backHTML({ s: a.style, p: a.image })}</div></div>`;
   if (a.kind === "mat") return `<div class="smp flat">${matHTML({ s: a.style, p: a.image })}</div>`;
   if (a.kind === "glow") return `<div class="smp"><div class="smc gls"><div class="card t5"><div class="ph">${crown()}</div><i class="fr"></i></div>${glowHTML({ s: a.style })}</div></div>`;
@@ -32,5 +36,5 @@ export function sample(a, me) {
 // Lo que las muestras necesitan una vez en pantalla
 export function ready(el) {
   $$("[data-cf]", el).forEach((x) => [3, 5].forEach((t) => x.style.setProperty(`--frame-${t}`, frameURL(t, x.dataset.cf))));
-  $$("[data-bn]", el).forEach((x) => image(x, x.dataset.bn)); loadPhotos(el);
+  $$("[data-bn]", el).forEach((x) => image(x, x.dataset.bn)); $$(".smp[data-bk]", el).forEach((x) => soon.observe(x)); loadPhotos(el);
 }
