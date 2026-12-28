@@ -84,8 +84,20 @@ export const matHTML = (m) => `<div class="mat"><img alt="" ${m?.p ? `data-photo
 export const titleHTML = (t, tag = "p") => (t ? `<${tag} class="ttl tc-${esc(t.c || "t1")}">${esc(t.s)}</${tag}>` : "");
 // Efecto que envuelve la carta al inspeccionarla y en combate: una capa detrás y otra delante
 export const glowHTML = (g = my.look.glow) => { if (!g?.s) return ""; const n = { petalos: 9, ventisca: 14, llamas: 21, humo: 7 }[g.s] || 0; return `<div class="cglow g-${esc(g.s)}" aria-hidden="true"><i class="gb"></i>${Array.from({ length: n }, (_, i) => `<b style="--n:${i};--x:${(i * 37) % 100}%;--d:${(-(i * 0.61) % 4).toFixed(2)}s;--t:${(2.4 + ((i * 7) % 5) * 0.45).toFixed(2)}s;--z:${(0.7 + ((i * 5) % 6) * 0.12).toFixed(2)}"></b>`).join("")}</div>`; };
-// Etiquetas de carta: amarilla hasta que la abres; roja, un día, si se acaba de publicar
-export const tags = (c) => (c.owned !== false && c.fresh ? `<em class="nw">Nuevo</em>` : c.recent ? `<em class="nw red">Nuevo</em>` : "");
+// Etiquetas de carta. «Nuevo»: es tuya y aún no la has abierto. «Estreno»: publicada hoy y te falta
+export const tags = (c) => (c.owned !== false && c.fresh ? `<em class="nw">Nuevo</em>` : c.owned === false && c.recent ? `<em class="nw red">Estreno</em>` : "");
+
+// Imágenes de un aviso o una novedad: se pasan con el dedo y se tocan para verlas enteras
+export const picsHTML = (l) => (l?.length ? `<div class="pics ${l.length > 1 ? "many" : ""}"><div class="ptrack">${l.map((x, i) => `<button type="button" aria-label="Ver imagen ${i + 1} de ${l.length}"><img alt="" ${/^blob:/.test(x) ? `src="${esc(x)}" class="on"` : `data-photo="${esc(x)}"`}></button>`).join("")}</div>${l.length > 1 ? `<div class="pdots" aria-hidden="true">${l.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}</div>` : "");
+export function wirePics(el) {
+  $$(".pics", el).forEach((p) => {
+    const t = $(".ptrack", p), d = $$(".pdots i", p); t.onscroll = () => { const k = Math.round(t.scrollLeft / Math.max(1, t.clientWidth)); d.forEach((x, i) => x.classList.toggle("on", i === k)); };
+    $$("button", t).forEach((b) => (b.onclick = () => {
+      const src = $("img", b).src; if (!src) return; const z = document.createElement("div"); z.className = "bigpic"; z.tabIndex = -1; z.setAttribute("role", "dialog"); z.setAttribute("aria-modal", "true"); z.setAttribute("aria-label", "Imagen ampliada"); z.innerHTML = `<img alt="" src="${esc(src)}"><button class="x" aria-label="Cerrar">${icon("close")}</button>`;
+      const out = () => { z.remove(); b.focus({ preventScroll: true }); }; z.onclick = out; z.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Escape") out(); }; document.body.append(z); z.focus();
+    }));
+  }); loadPhotos(el);
+}
 
 // Carga las fotos solo cuando están a punto de verse
 const io = new IntersectionObserver((es) => es.forEach((e) => {

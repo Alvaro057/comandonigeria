@@ -78,11 +78,17 @@ export const fresh = { on: null };
 export const forget = () => kept.clear();
 async function ask(fn, args) { return ok(await sb.rpc(fn, args)); }
 export async function rpc(fn, args) {
-  if (!READ.has(fn)) { try { return await ask(fn, args); } finally { if (!QUIET.test(fn)) forget(); } }
+  if (!READ.has(fn)) { try { return await ask(fn, args); } finally { if (!QUIET.test(fn)) forget(); else if (/^see_(card|all_cards)$/.test(fn)) kept.forEach((_, k) => k.startsWith("album") && kept.delete(k)); } }
   const k = fn + JSON.stringify(args || 0), old = kept.get(k);
   if (!old) { const d = await ask(fn, args); kept.set(k, JSON.stringify(d)); return d; }
   ask(fn, args).then((d) => { const t = JSON.stringify(d); if (kept.get(k) === old && t !== old) { kept.set(k, t); fresh.on?.(fn); } }).catch(() => {});
   return JSON.parse(old);
+}
+// Hasta 4 imágenes por aviso, a un tamaño que llena la pantalla sin pesar
+export async function sendPics(files) {
+  const out = [];
+  for (const f of files) { const bmp = await createImageBitmap(f), k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height); bmp.close?.(); const path = `avisos/${crypto.randomUUID()}`; await upload(path, await shrink(c, 0.84)); out.push(path); }
+  return out;
 }
 export const table = async (query) => { try { return ok(await query); } finally { forget(); } };
 

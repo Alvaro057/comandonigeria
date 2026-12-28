@@ -1,8 +1,8 @@
 // Muro, grupo con vitrinas y propuestas de fotos.
-import { rpc, sb, table, upload, shrink, removeFiles } from "./api.js";
+import { rpc, sb, table, upload, shrink, removeFiles, sendPics } from "./api.js";
 import { FX } from "./fx.js";
 import { GAMES } from "./games.js";
-import { $, $$, esc, titleHTML, fmt, icon, crown, cardHTML, colNames, colHue, ava, looks, label, packArt, loadPhotos, toast, run, sheet, ask, gift } from "./ui.js";
+import { $, $$, esc, titleHTML, fmt, icon, crown, cardHTML, colNames, colHue, ava, looks, label, packArt, loadPhotos, toast, run, sheet, ask, gift, picsHTML, wirePics } from "./ui.js";
 import { tilt } from "./tilt.js";
 import { lines } from "./story.js";
 import { editor, frameOf, framed, thumb as mini, thumbs } from "./crop.js";
@@ -172,11 +172,11 @@ export async function news(app, me, { head, refresh, drawNav }) {
   const admin = me.role === "admin";
   app.innerHTML = `${top}${admin ? `<button class="btn line" data-new>${icon("plus")} Publicar un anuncio</button>` : ""}
     ${list.map((n) => `<article class="news ${n.fresh ? "fresh" : ""}">${n.kind === "cards" ? `<div class="pk">${packArt(n.cover, n.collection, colHue.get(n.collection_id) ?? null)}</div>` : ""}<div><time>${ago(n.at)}</time><h2>${n.kind === "cards" ? (n.first ? `Colección nueva: ${esc(n.collection)}` : `${n.n === 1 ? "Una carta nueva" : `${n.n} cartas nuevas`} en ${esc(n.collection)}`) : esc(n.title)}</h2>
-      ${n.kind === "cards" ? `<p>${n.first ? `Con ${n.n} ${n.n === 1 ? "carta" : "cartas"}. ` : ""}Ya ${n.n === 1 ? "puede" : "pueden"} salir en los sobres.</p>` : lines(n).map((l) => (l.title ? `<h3>${esc(l.title)}</h3>` : "") + `<p>${esc(l.text)}</p>`).join("")}${admin ? `<button class="link" data-h="${n.id}">Quitar</button>` : ""}</div></article>`).join("") || `<div class="empty">${crown()}<h2>Sin novedades</h2><p>Aquí saldrán las cartas nuevas y los cambios de la app.</p></div>`}`;
-  loadPhotos(app);
-  $$("[data-h]").forEach((b) => (b.onclick = async () => { if (await ask("¿Quitar este anuncio?", "Dejará de verlo todo el grupo.", "Quitar", true)) run(b, async () => { await rpc("hide_news", { p_id: +b.dataset.h }); news(app, me, { head, refresh, drawNav }); }); }));
-  $("[data-new]")?.addEventListener("click", () => {
-    const s = sheet(`<h2>Publicar un anuncio</h2><form><label>Título<input name="t" maxlength="80" autocomplete="off" required></label><label>Texto<textarea name="b" maxlength="1500" rows="5"></textarea></label><label class="tick"><input name="p" type="checkbox" checked> Avisar en el móvil</label><button class="btn big">Publicar</button></form>`);
-    $("form", s).onsubmit = (e) => { e.preventDefault(); const f = e.target; run($(".btn", f), async () => { await rpc("post_news", { p_title: f.t.value, p_body: f.b.value, p_push: f.p.checked }); s.close(); toast("Anuncio publicado"); news(app, me, { head, refresh, drawNav }); }); };
+      ${n.kind === "cards" ? `<p>${n.first ? `Con ${n.n} ${n.n === 1 ? "carta" : "cartas"}. ` : ""}Ya ${n.n === 1 ? "puede" : "pueden"} salir en los sobres.</p>` : lines(n).map((l) => (l.title ? `<h3>${esc(l.title)}</h3>` : "") + `<p>${esc(l.text)}</p>`).join("")}${picsHTML(n.images)}${admin ? `<button class="link" data-h="${n.id}">Quitar</button>` : ""}</div></article>`).join("") || `<div class="empty">${crown()}<h2>Sin novedades</h2><p>Aquí saldrán las cartas nuevas y los cambios de la app.</p></div>`}`;
+  loadPhotos(app); wirePics(app);
+  $$("[data-h]").forEach((b) => (b.onclick = async () => { if (await ask("¿Quitar este anuncio?", "Dejará de verlo todo el grupo.", "Quitar", true)) run(b, async () => { await rpc("hide_news", { p_id: +b.dataset.h }); const old = list.find((n) => n.id === +b.dataset.h)?.images; if (old?.length) removeFiles(old).catch(() => {}); news(app, me, { head, refresh, drawNav }); }); }));
+  $("[data-new]")?.addEventListener("click", async () => {
+    const s = sheet(`<h2>Publicar un anuncio</h2><form><label>Título<input name="t" maxlength="80" autocomplete="off" required></label><label>Texto<textarea name="b" maxlength="1500" rows="5"></textarea></label><div class="picpick"></div><label class="tick"><input name="p" type="checkbox" checked> Avisar en el móvil</label><button class="btn big">Publicar</button></form>`), pics = []; (await import("./avisos.js")).picPicker($(".picpick", s), pics);
+    $("form", s).onsubmit = (e) => { e.preventDefault(); const f = e.target; run($(".btn", f), async () => { const im = await sendPics(pics.map((p) => p.file)); try { await rpc("post_news", { p_title: f.t.value, p_body: f.b.value, p_push: f.p.checked, p_images: im }); } catch (er) { if (im.length) removeFiles(im).catch(() => {}); throw er; } s.close(); toast("Anuncio publicado"); news(app, me, { head, refresh, drawNav }); }); };
   });
 }

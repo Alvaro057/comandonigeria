@@ -1,11 +1,11 @@
 // Avisos del admin a pantalla completa: mensaje, regalo, rasca, pregunta y encuesta.
 import { rpc } from "./api.js";
-import { $, $$, esc, fmt, icon, calm, sound, toast, wait } from "./ui.js";
+import { $, $$, esc, fmt, icon, calm, sound, toast, wait, picsHTML, wirePics } from "./ui.js";
 import { sparks } from "./pack.js";
 import { giftName } from "./evento.js";
 
 export const KINDS = {
-  mensaje: { name: "Mensaje", icon: "news", hue: 275, hint: "Solo un texto. No lleva premio." },
+  mensaje: { name: "Mensaje", icon: "news", hue: 275, hint: "Un texto, con imágenes si quieres. Ideal para noticias. No lleva premio." },
   regalo: { name: "Regalo", icon: "pack", hue: 330, hint: "Una caja que se abre al tocarla. Todos se llevan lo mismo." },
   rasca: { name: "Rasca", icon: "dust", hue: 42, hint: "Se rasca con el dedo. Toca al azar entre un quinto y el premio entero." },
   pregunta: { name: "Pregunta", icon: "target", hue: 200, hint: "Con una respuesta buena. Solo gana quien acierta, y hay un intento." },
@@ -39,10 +39,10 @@ export function alerta(list, { done, test } = {}) {
     skip.onclick = () => { if (!test) later.add(a.id); next(); };
     const lead = a.coin ? `<p class="aprize">${coinIcon(a.coin)}${a.kind === "rasca" ? "Hasta " : a.kind === "pregunta" ? "Si aciertas, " : ""}${prize(a).replace(/^U/, a.kind === "regalo" || a.kind === "encuesta" ? "U" : "u")}</p>` : "";
     const extra = [a.left > 0 && a.left < 1000 ? (a.left === 1 ? "Queda 1 recompensa" : `Quedan ${a.left} recompensas`) : "", a.kind !== "mensaje" ? `Termina en ${left(a.ends_at)}` : ""].filter(Boolean).join(". ");
-    body.innerHTML = `<div class="astage">${a.kind === "regalo" ? `<button class="agift" aria-label="Abrir el regalo">${BOX}</button>` : a.kind === "rasca" ? `<div class="scratch"><div class="under" aria-live="polite">${icon("dust")}</div><canvas aria-label="Rasca aquí"></canvas></div>` : `<div class="medal">${icon(K.icon)}</div>`}</div>
-      <div class="atxt"><h2>${esc(a.title)}</h2>${a.body ? `<p>${esc(a.body)}</p>` : ""}${a.kind === "regalo" ? "" : lead}<div class="aopts">${a.options.map((o, i) => `<button data-o="${i}"><span>${esc(o)}</span></button>`).join("")}</div><p class="ares" role="status" aria-live="polite"></p>${extra ? `<p class="hint aend">${extra}</p>` : ""}</div>
+    body.innerHTML = `<div class="astage">${a.kind === "regalo" ? `<button class="agift" aria-label="Abrir el regalo">${BOX}</button>` : a.kind === "rasca" ? `<div class="scratch"><div class="under" aria-live="polite">${icon("dust")}</div><canvas aria-label="Rasca aquí"></canvas></div>` : a.images?.length ? picsHTML(a.images) : `<div class="medal">${icon(K.icon)}</div>`}</div>
+      <div class="atxt">${["regalo", "rasca"].includes(a.kind) ? picsHTML(a.images) : ""}<h2>${esc(a.title)}</h2>${a.body ? `<p>${esc(a.body)}</p>` : ""}${a.kind === "regalo" ? "" : lead}<div class="aopts">${a.options.map((o, i) => `<button data-o="${i}"><span>${esc(o)}</span></button>`).join("")}</div><p class="ares" role="status" aria-live="polite"></p>${extra ? `<p class="hint aend">${extra}</p>` : ""}</div>
       <button class="btn big" ${["pregunta", "encuesta"].includes(a.kind) ? "hidden" : ""}>${a.kind === "mensaje" ? "Entendido" : a.kind === "regalo" ? "Abrir regalo" : "Revelar"}</button>`;
-    const btn = $(".btn", body), res = $(".ares", body);
+    wirePics(body); const btn = $(".btn.big", body), res = $(".ares", body);
     if (!calm()) body.animate([{ opacity: 0, transform: "translateY(24px) scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 380, easing: "cubic-bezier(.2,1.2,.35,1)" });
     sound.slide?.();
     const ask = async (choice = null) => {
