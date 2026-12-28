@@ -1,18 +1,40 @@
 // Versión de la app y lo que ha traído cada una. La primera de la lista es la actual.
 import { esc } from "./ui.js";
 export const LOG = [
-  ["1.1", "28 de diciembre de 2026", ["Combates de cartas en directo: retas a alguien, acepta y jugáis los dos a la vez, con tapetes, dorsos y ataques a lo grande", "Mazos de 5 cartas, tres palos que se ganan en círculo, tutorial, bots y ranking semanal", "Pisa Alpargatas: juego musical con canciones elegidas por el administrador y multiplicador por racha", "Bits: una moneda que ganas en cada partida. Con ellos compras marcos, dorsos ilustrados, tapetes, títulos y efectos", "Una tienda distinta para cada persona", "Reliquias de Nigeria: cartas Magistrales hechas pedazos que hay que reunir y forjar", "Pase de Nigeria: cada mes, premios con su propia temática", "Misiones de la semana en Inicio y objetivo del grupo", "Al tocar una carta brilla y suena según su rareza, puedes darle la vuelta, ver quién propuso la foto y descargarla", "«Nuevo» en amarillo en cada carta que aún no has abierto, y en rojo durante un día en las recién publicadas", "Cada colección tiene su propia numeración, y sus sobres llevan 5 cartas", "Intercambios más fáciles: ves qué le falta a cada uno y la app te sugiere cambios", "La app se viste sola según la época del año"]],
+  ["1.1", "28 de diciembre de 2026", ["Combates de cartas en directo: retas a alguien, acepta y jugáis los dos a la vez, con tapetes, dorsos, efectos de carta y ataques a lo grande", "Mazos de 5 cartas, tres palos que se ganan en círculo, tutorial, bots y ranking semanal", "Pisa Alpargatas: juego musical con canciones elegidas por el administrador y multiplicador por racha", "Bits: una moneda que ganas en cada partida. Con ellos compras marcos, dorsos ilustrados, tapetes, títulos y efectos", "Una tienda distinta para cada persona", "Reliquias de Nigeria: cartas Magistrales hechas pedazos que hay que reunir y forjar", "Pase de Nigeria: cada mes, premios con su propia temática", "Misiones de la semana en Inicio y objetivo del grupo", "Al tocar una carta brilla y suena según su rareza, puedes darle la vuelta, ver quién propuso la foto y descargarla", "«Nuevo» en cada carta tuya que aún no has abierto, y «Estreno» durante un día en las recién publicadas que te faltan", "Cada colección tiene su propia numeración, y sus sobres llevan 5 cartas", "Intercambios más fáciles: ves qué le falta a cada uno y la app te sugiere cambios", "La app se viste sola según la época del año"]],
   ["1.0", "26 de diciembre de 2026", ["Sobres, álbum, taller, intercambios y muro", "Minijuegos con ranking diario y el Asedio al Comando", "Mercado Negro, logros, eventos con ruleta y avisos con premio", "Propuestas de fotos y colecciones, y buzón de sugerencias"]],
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-f";
-const LATEST = ["Fondos de vitrina repintados: 21 escenas nuevas", "Avisos y novedades con imágenes", "«Nuevo» marca solo las cartas tuyas sin abrir. «Estreno» marca las recién publicadas que te faltan", "Efectos de carta: llamas, rayos, ventisca y más alrededor de tus cartas, también en los combates", "12 marcos de cartas y 8 dorsos nuevos en la tienda", "El escaparate ya no enseña lo que tienes ni repite artículos hasta que los has visto todos", "Tienda nueva: escaparate, cofres de coronas y polvo, y una recompensa gratis cada día", "Pase Premium renovado: tapete de temporada, 9 sobres de colección y recompensas dobles en los niveles 1 y 30", "Al abrir la app, las fotos cargan mucho más rápido", "Duelos en tiempo real con tutorial, tapetes y dorsos ilustrados", "La etiqueta «Nuevo» se queda en cada carta hasta que la abres"];
-export function versions(app, { head }) {
-  app.innerHTML = `${head("Versiones", "#/perfil")}<p class="lead">Tienes la versión ${VERSION}.</p>${LOG.map(([v, d, l], i) => `<section class="vlog ${i ? "" : "now"}"><h2>V-${v}</h2><p>${esc(d)}</p><ul>${l.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>`).join("")}`;
+export const EDITION = "1.1-g";
+// Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
+const CHANGES = [
+  ["1.1-g", "admin", "Las novedades se reparten: el grupo solo ve lo que le afecta, y lo del panel te sale solo a ti"],
+  ["1.1-f", "todos", "Fondos de vitrina repintados: 21 escenas nuevas, y algunas se mueven"],
+  ["1.1-f", "admin", "Reliquias más difíciles: piezas raras, sobre mixto, canje de 8 repetidos y un 10 % de fragmento en el sobre general. Se ajusta en Panel, Reliquias"],
+  ["1.1-e", "todos", "«Nuevo» marca solo las cartas tuyas sin abrir. «Estreno» marca las recién publicadas que te faltan"],
+  ["1.1-e", "todos", "Botón para marcar todas las cartas como vistas, en Mis cartas"],
+  ["1.1-e", "admin", "Hasta 4 imágenes en los avisos y en los anuncios de Novedades"],
+  ["1.1-d", "todos", "Efectos de carta: llamas, rayos, ventisca y más alrededor de tus cartas, también en los combates"],
+  ["1.1-d", "todos", "12 marcos de cartas y 8 dorsos nuevos en la tienda"],
+  ["1.1-d", "todos", "El escaparate ya no enseña lo que tienes ni repite artículos hasta que los has visto todos"],
+  ["1.1-c", "todos", "Tienda nueva: escaparate, cofres de coronas y polvo, y una recompensa gratis cada día"],
+  ["1.1-c", "todos", "Pase Premium renovado: tapete de temporada, 9 sobres de colección y recompensas dobles en los niveles 1 y 30"],
+  ["1.1-c", "todos", "Al abrir la app, las fotos cargan mucho más rápido"],
+  ["1.1-c", "todos", "Duelos en tiempo real con tutorial, tapetes y dorsos ilustrados"],
+  ["1.1-c", "admin", "Las recompensas por colaborar se eligen en el panel"],
+];
+// Lo que esta persona aún no ha visto. from = la última tanda que vio
+export const pending = (from, admin) => CHANGES.filter(([e, who]) => e > (from || "") && (who === "todos" || admin));
+const ul = (l) => (l.length ? `<ul class="vnews">${l.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "");
+export function versions(app, { head, admin }) {
+  const mine = CHANGES.filter(([, w]) => w === "admin").map(([, , t]) => t);
+  app.innerHTML = `${head("Versiones", "#/perfil")}<p class="lead">Tienes la versión ${VERSION}.</p>${admin ? `<section class="vlog"><h2>Administración</h2><p>Solo lo ves tú</p><ul>${mine.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>` : ""}${LOG.map(([v, d, l], i) => `<section class="vlog ${i ? "" : "now"}"><h2>V-${v}</h2><p>${esc(d)}</p><ul>${l.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>`).join("")}`;
 }
-// Lo último, a quien ya usaba la app; lo de toda la versión, a quien viene de la anterior
-export function whatsNew(sheet, done, from) {
-  const list = !from || from === "1.0" ? LOG[0][2] : LATEST, s = sheet(`<h2>Novedades de la V-${VERSION}</h2><ul class="vnews">${list.map((x) => `<li>${esc(x)}</li>`).join("")}</ul><button class="btn big stick">Entendido</button>`, { onclose: done });
-  s.querySelector(".btn").onclick = () => s.close();
+// Solo lo que no ha visto; a quien viene de la versión anterior, el resumen de toda la nueva. Devuelve false si no hay nada que contarle
+export function whatsNew(sheet, done, from, admin) {
+  const news = pending(from, admin), all = !from || from === "1.0" ? LOG[0][2] : news.filter(([, w]) => w === "todos").map(([, , t]) => t), adm = news.filter(([, w]) => w === "admin").map(([, , t]) => t);
+  if (!all.length && !adm.length) return false;
+  const s = sheet(`<h2>${all.length ? `Novedades de la V-${VERSION}` : "Novedades del panel"}</h2>${ul(all)}${adm.length ? `${all.length ? `<h3 class="vadm">Administración</h3>` : ""}<p class="hint">Solo lo ves tú.</p>${ul(adm)}` : ""}<button class="btn big stick">Entendido</button>`, { onclose: done });
+  s.querySelector(".btn").onclick = () => s.close(); return true;
 }

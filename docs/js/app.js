@@ -371,7 +371,7 @@ addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEven
 
 // ── Rutas ──
 const screens = { "": () => home(), aviso: (id) => { history.replaceState(null, "", "#/"); home(); if (!(me.alerts || []).some((a) => a.id === id)) return toast("Ese aviso ya no está disponible"); if (!$("#welcome")) setTimeout(() => tellAlerts(id), 250); }, sobre: packScreen, coleccion: albumScreen, tienda: async () => (await import("./tienda.js")).shop(app, me, { refresh, route, head, drawNav }), vestuario: async () => (await import("./tienda.js")).wardrobe(app, me, { refresh, route, head }), misiones: async () => (await import("./misiones.js")).default(app, me, { refresh, head, missionRow, bindMissions, until }),
-  mias: mine, pase: async () => (await import("./pase.js")).pass(app, me, { refresh, route, head }), pisa: async () => (await import("./pisa.js")).pisa(app, me, { refresh, route, head }), combates: async (arg) => (await import("./combates.js")).fights(app, me, { refresh, route, head, arg }), reliquias: async (arg) => (await import("./reliquias.js")).relics(app, me, { refresh, route, head, arg }), taller: forge, version: async () => (await import("./version.js")).versions(app, { head }), perfil: profile, juegos: async () => (await import("./arcade.js")).arcade(app, me, { refresh, route, head }), logros: async () => (await import("./logros.js")).logros(app, me, { refresh, route, head, drawNav }), evento: async (arg) => (await import("./evento.js")).evento(app, me, { refresh, head, arg, drawNav }), sugerencias: async () => (await import("./buzon.js")).buzon(app, me, { refresh, head, drawNav }), ...Object.fromEntries([["muro", "wall"], ["grupo", "group"], ["proponer", "suggest"], ["novedades", "news"]].map(([r, f]) => [r, async () => (await import("./social.js"))[f](app, me, { refresh, route, head, drawNav })])), intercambiar: async (arg) => (await import("./trade.js")).default(app, me, { refresh, route, head, arg, drawNav }), panel: async (arg) => (await import("./admin.js")).default(app, me, { refresh, route, head, arg }) };
+  mias: mine, pase: async () => (await import("./pase.js")).pass(app, me, { refresh, route, head }), pisa: async () => (await import("./pisa.js")).pisa(app, me, { refresh, route, head }), combates: async (arg) => (await import("./combates.js")).fights(app, me, { refresh, route, head, arg }), reliquias: async (arg) => (await import("./reliquias.js")).relics(app, me, { refresh, route, head, arg }), taller: forge, version: async () => (await import("./version.js")).versions(app, { head, admin: me.role === "admin" }), perfil: profile, juegos: async () => (await import("./arcade.js")).arcade(app, me, { refresh, route, head }), logros: async () => (await import("./logros.js")).logros(app, me, { refresh, route, head, drawNav }), evento: async (arg) => (await import("./evento.js")).evento(app, me, { refresh, head, arg, drawNav }), sugerencias: async () => (await import("./buzon.js")).buzon(app, me, { refresh, head, drawNav }), ...Object.fromEntries([["muro", "wall"], ["grupo", "group"], ["proponer", "suggest"], ["novedades", "news"]].map(([r, f]) => [r, async () => (await import("./social.js"))[f](app, me, { refresh, route, head, drawNav })])), intercambiar: async (arg) => (await import("./trade.js")).default(app, me, { refresh, route, head, arg, drawNav }), panel: async (arg) => (await import("./admin.js")).default(app, me, { refresh, route, head, arg }) };
 let turn = 0;
 // Celebra las colecciones recién completadas en cuanto no haya nada delante
 async function party() {
@@ -447,7 +447,7 @@ function welcome() {
 async function tellNews() {
   // Una sola vez por versión: qué ha cambiado
   let ver = EDITION; try { ver = localStorage.getItem("version"); } catch {}
-  if (me && ver !== EDITION && !$("#overlay").children.length) { try { localStorage.setItem("version", EDITION); } catch {} if (me.packs_opened || ver) return (await import("./version.js")).whatsNew(sheet, () => setTimeout(tellNews, 350), ver); }
+  if (me && ver !== EDITION && !$("#overlay").children.length) { try { localStorage.setItem("version", EDITION); } catch {} if ((me.packs_opened || ver) && (await import("./version.js")).whatsNew(sheet, () => setTimeout(tellNews, 350), ver, me.role === "admin")) return; }
   if (me?.bond_new && !$("#overlay").children.length && !$("#lazos")) {
     const { unveil } = await import("./bond.js");
     return unveil(me, async () => { await refresh(); albumKeep = true; albumCol = me.collections.find((k) => k.secret)?.id ?? albumCol; page[albumCol] = 1; if (location.hash === "#/coleccion") route(); else location.hash = "#/coleccion"; }).catch(console.error);
@@ -489,8 +489,11 @@ if ("serviceWorker" in navigator) {
   // Versión nueva con la app abierta: se ofrece actualizar, sin cortar lo que esté haciendo
   const had = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register("sw.js").then((reg) => document.addEventListener("visibilitychange", () => !document.hidden && reg.update().catch(() => {}))).catch(() => {});
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
+  navigator.serviceWorker.addEventListener("controllerchange", async () => {
     if (!had || $("#fresh")) return;
+    // Si no trae nada para esta persona, no se la molesta: se pone sola cuando deje la app en segundo plano
+    const v = await import(`./version.js?t=${Date.now()}`).catch(() => null);
+    if (me && v?.pending && !v.pending(EDITION, me.role === "admin").length) return document.addEventListener("visibilitychange", () => document.hidden && !$("#overlay").children.length && !$(".arena, .play, #alerta, #story, #party") && !document.activeElement?.matches("input, textarea, select") && location.reload());
     document.body.insertAdjacentHTML("beforeend", `<div id="fresh" role="status">${icon("news")}<div><b>Actualización disponible</b><span>Reinicia la app para instalarla</span></div><button class="btn">Actualizar</button></div>`);
     $("#fresh .btn").onclick = () => location.reload();
   });
