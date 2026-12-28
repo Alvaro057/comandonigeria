@@ -3,6 +3,7 @@
 import { sound } from "./ui.js";
 import { photo } from "./api.js";
 import { asedio } from "./asedio.js";
+import { fusion } from "./fusion.js";
 
 export const W = 360, H = 640;
 const R = Math.random, PI2 = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
@@ -499,7 +500,10 @@ export const GAMES = {
   lluvia: { short: "Lluvia", name: "Lluvia de coronas", how: "Arrastra el cofre y coge las coronas. Tus cartas valen 3. Esquiva las tijeras.", make: lluvia, tint: "#e0a93c" },
   zigzag: { short: "Filo", name: "Por el filo", how: "Toca para girar y mantén la moneda en el camino.", make: zigzag, tint: "#2bd473" },
   asedio: { short: "Asedio", name: "Asedio al Comando", how: "Arrastra el dedo para moverte: las cartas se lanzan solas. Recoge el polvo, sube de nivel y elige mejoras.", make: (k) => asedio(k, { W, H, R, PI2, clamp, lerp, rr, crown, cardFront, cardBack, dust, scissors, bomb, mine, note }), tint: "#ff3b5c" },
+  fusion: { short: "Fusión", name: "Fusión", how: "Suelta las bolas en el bote. Dos iguales se juntan en una más rara, hasta llegar al Comando. Que no pasen de la raya.", make: (k) => fusion(k, { W, R, clamp, lerp, crown, note }), tint: "#4fb0ff" },
+  fusiondia: { short: "Reto", name: "Reto de Fusión", how: "Las bolas de hoy salen en el mismo orden para todo el grupo. Puedes repetir: cuenta tu mejor partida.", make: (k) => fusion(k, { W, R, clamp, lerp, crown, note }, `reto${SEED}`), tint: "#ffb02e" },
 };
+let SEED = ""; export const setSeed = (d) => (SEED = d);
 
 // ── Motor ──
 export function play(canvas, key, { onScore, onOver }) {
@@ -517,9 +521,9 @@ export function play(canvas, key, { onScore, onOver }) {
   };
   const game = info.make(k);
   const at = (e) => { const r = canvas.getBoundingClientRect(), s = Math.min(r.width / W, r.height / H); return [(e.clientX - r.left - (r.width - W * s) / 2) / s, (e.clientY - r.top - (r.height - H * s) / 2) / s]; };
-  const down = (e) => { e.preventDefault(); if (!over) { sound.ctx(); game.tap?.(...at(e)); } }, up = () => game.release?.(), move = (e) => { if (!over && (e.buttons || e.pointerType === "touch")) game.move?.(...at(e)); };
+  const down = (e) => { e.preventDefault(); if (!over) { sound.ctx(); game.tap?.(...at(e)); } }, up = () => game.release?.(), move = (e) => { if (!over && (game.hover || e.buttons || e.pointerType === "touch")) game.move?.(...at(e)); };
   const WASD = { KeyA: "ArrowLeft", KeyD: "ArrowRight", KeyW: "ArrowUp", KeyS: "ArrowDown" };
-  const key_ = (ev) => { const e = { code: WASD[ev.code] || ev.code, type: ev.type, repeat: ev.repeat, preventDefault: () => ev.preventDefault() }; if (/^Arrow/.test(e.code)) e.preventDefault(); if (game.arrows && !over) game.arrows(e.code, e.type === "keydown"); if (e.type === "keydown" && !over && /^Arrow(Left|Right)$/.test(e.code)) game.key?.(e.code === "ArrowLeft" ? -1 : 1); if (e.code !== "Space" || over) return; e.preventDefault(); if (e.repeat) return; e.type === "keydown" ? game.tap?.(W / 2, H / 2) : up(); };
+  const key_ = (ev) => { const e = { code: WASD[ev.code] || ev.code, type: ev.type, repeat: ev.repeat, preventDefault: () => ev.preventDefault() }; if (/^Arrow/.test(e.code)) e.preventDefault(); if (game.arrows && !over) game.arrows(e.code, e.type === "keydown"); if (e.type === "keydown" && !over && /^Arrow(Left|Right)$/.test(e.code)) game.key?.(e.code === "ArrowLeft" ? -1 : 1); if (e.code !== "Space" || over) return; e.preventDefault(); if (e.repeat) return; if (game.space) return void (e.type === "keydown" && game.space()); e.type === "keydown" ? game.tap?.(W / 2, H / 2) : up(); };
   canvas.addEventListener("pointerdown", down); addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up); addEventListener("keydown", key_); addEventListener("keyup", key_);
 
   function step() {
@@ -556,7 +560,11 @@ const C = "M12 62L2 18l27 17L50 2l21 33 27-17-10 44c-25-7-51-7-76 0z", cr = (x, 
 const pk = (x, y, w, i, r = 0) => `<g transform="rotate(${r} ${x + w / 2} ${y + 11})"><rect x="${x}" y="${y}" width="${w}" height="21" rx="3" fill="url(#f${i})"/><rect x="${x + 3}" y="${y + 3}" width="${w - 6}" height="15" rx="2" fill="none" stroke="#fff0b0" stroke-opacity=".55" stroke-width="1.200"/>${cr(x + w / 2, y + 10.500, 0.15, "#ffe9a8")}</g>`;
 const cardS = (x, y, r, gold, s = 1) => `<g transform="translate(${x} ${y})rotate(${r})scale(${s})"><rect x="-21" y="-28" width="42" height="56" rx="5" fill="${gold ? "url(#f1)" : "#0a0810"}" stroke="${gold ? "#fff0b0" : "#c98bff"}" stroke-width="1.500"/><rect x="-17" y="-24" width="34" height="48" rx="3" fill="${gold ? "#5e3904" : "url(#f0)"}"/>${cr(0, 0, 0.24, gold ? "#ffe08a" : "#e0b95c")}</g>`;
 const spark = (x, y, s, c = "#fff") => `<path d="M${x} ${y - s}Q${x} ${y} ${x + s} ${y}Q${x} ${y} ${x} ${y + s}Q${x} ${y} ${x - s} ${y}Q${x} ${y} ${x} ${y - s}" fill="${c}"/>`;
+const orb = (x, y, r, c, s = 0) => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="${c}"/><circle r="${r * 0.8}" fill="#12081f"/><circle r="${r * 0.8}" fill="${c}" fill-opacity=".45"/>${cr(0, 0, (r * 1.050) / 100, s ? "#ffe08a" : "#ffffffd0")}<ellipse cx="${-r * 0.3}" cy="${-r * 0.52}" rx="${r * 0.36}" ry="${r * 0.16}" fill="#fff" fill-opacity=".45" transform="rotate(-24 ${-r * 0.3} ${-r * 0.52})"/></g>`;
+const jar = (o) => `<path d="M34 52V166Q34 184 52 184H148Q166 184 166 166V52" fill="#0a0416a0" stroke="#c98bff" stroke-width="5" stroke-linecap="round"/>${o}`;
 const ART = {
+  fusion: () => jar(orb(68, 150, 29, "#b05cff") + orb(124, 144, 36, "#ffb02e", 1) + orb(88, 98, 24, "#3f93ff") + orb(142, 90, 17, "#3fd07a") + orb(56, 102, 11, "#b4bcc8")) + orb(104, 30, 17, "#3fd07a") + spark(168, 36, 9, "#ffe08a") + spark(36, 26, 7),
+  fusiondia: () => jar(orb(100, 132, 46, "#ff4560", 1) + orb(52, 164, 14, "#3fd07a") + orb(149, 165, 14, "#3f93ff")) + [40, 80, 120, 160].map((x, i) => orb(x, 30, 13, ["#b4bcc8", "#3f93ff", "#3fd07a", "#b05cff"][i])).join("") + spark(150, 74, 9, "#ffe08a"),
   torre: () => pk(46, 158, 108, 0) + pk(48, 136, 104, 1) + pk(52, 114, 98, 2) + pk(52, 92, 92, 3) + pk(55, 70, 86, 4) + pk(74, 26, 82, 0, -7) + pk(150, 104, 24, 1, 38) + spark(40, 62, 9, "#ffe08a") + spark(166, 60, 6),
   caja: () => `<circle cx="100" cy="100" r="74" fill="#2a1d47" stroke="#a884e0" stroke-width="3"/><circle cx="100" cy="100" r="56" fill="none" stroke="#0b0615" stroke-width="17"/><path d="M137 58A56 56 0 0 1 155 90" stroke="#f0c968" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M100 100L144 72" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="100" r="31" fill="url(#f0)" stroke="#d8c0ff" stroke-width="2"/>${cr(100, 99, 0.34)}${Array.from({ length: 12 }, (_, i) => `<circle cx="${100 + 68 * Math.cos(i * 0.5236)}" cy="${100 + 68 * Math.sin(i * 0.5236)}" r="2" fill="#c9b2ee"/>`).join("")}${spark(158, 62, 11, "#ffe08a")}`,
   corona: () => `<g fill="url(#f0)"><rect x="24" y="-10" width="32" height="66"/><rect x="24" y="142" width="32" height="70"/><rect x="142" y="-10" width="32" height="96"/><rect x="142" y="168" width="32" height="40"/></g><g fill="#c98bff"><rect x="19" y="48" width="42" height="12" rx="3"/><rect x="19" y="140" width="42" height="12" rx="3"/><rect x="137" y="78" width="42" height="12" rx="3"/><rect x="137" y="164" width="42" height="12" rx="3"/></g><path d="M20 118Q60 66 96 98" stroke="#ffe08a" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round" fill="none"/>${cardS(104, 98, -14, 1, 0.9)}${spark(84, 52, 7)}${spark(124, 138, 6, "#ffe08a")}`,

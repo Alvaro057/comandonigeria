@@ -88,3 +88,7 @@ body::before { background: radial-gradient(90% 38% at 50% -4%, #4a2184b0, transp
 .reacts button { border-width: 2px; } .reacts [aria-pressed=true] { border-color: #a866f0; background: #3a2360; }
 .lpod { padding-top: 12px; } .member { border-color: #54467a; }
 .post:has(.plvl) { position: relative; padding-right: 78px !important; } .plvl { position: absolute; right: 14px; top: 14px; margin: 0; } .plvl .lvb { --z: 52px; }
+
+/* Fusión y límites del día */
+.earn2 { display: grid !important; grid-template-columns: 1fr 1fr; gap: 18px; } .earn2 > div { display: grid; gap: 8px; } .earn2 p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; } .earn2 .e-bit .bar i { background: linear-gradient(90deg, #1fae78, #7dffc4); }
+.play:is([data-game=fusion], [data-game=fusiondia]) .hud { top: calc(env(safe-area-inset-top) + 18px); } .play:is([data-game=fusion], [data-game=fusiondia]) .hud b { font-size: 42px; } .play:is([data-game=fusion], [data-game=fusiondia]) .hud .hit { animation: none; }

@@ -6,9 +6,13 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zk";
+export const EDITION = "1.1-zl";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zl", "todos", "En el ordenador, el cofre de la tienda ya no se ve cortado"],
+  ["1.1-zl", "admin", "Si añades fotos mientras se suben otras, ya no da error: se quedan esperando a que elijas su rareza"],
+  ["1.1-zl", "todos", "Juego nuevo: Fusión. Suelta bolas con las fotos de tus cartas y junta dos iguales para sacar una más rara, con clasificación semanal y un reto diario igual para todos"],
+  ["1.1-zl", "todos", "En Juegos ves cuántos bits llevas hoy y cuál es el límite, igual que con el polvo"],
   ["1.1-zk", "admin", "Buscar fotos repetidas ya no deja pillada la pantalla, va mucho más rápido y se puede cerrar a medias"],
   ["1.1-zk", "todos", "Perfil, Muro y Jugadores renovados: tu vitrina en el perfil, las cartas buenas a lo grande en el muro y podio de niveles"],
   ["1.1-zj", "admin", "Panel nuevo: lo que hay por hacer, cómo va el día, accesos rápidos y un buscador de ajustes"],

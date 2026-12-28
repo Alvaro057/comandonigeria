@@ -327,13 +327,13 @@ if (!$(".pfront")) app.innerHTML = `${head("Panel", "#/perfil")}<div class="load
     if (queue.some((q) => !q.tier)) { toast("Falta elegir la rareza de alguna foto", true); return choose(queue).then(paintQueue); }
     if (empty >= 0) { $$("[data-n]")[empty].focus(); return toast("Ponle nombre a cada foto", true); }
     return run(btn, async () => {
-      let done = 0;
+      let done = 0; const now = new Set(queue);   // las que se añadan mientras sube se quedan en la cola
       try {
-        while (queue.length) {
+        while (now.has(queue[0])) {
           const q = queue[0], id = crypto.randomUUID(), photo_path = `cartas/${id}.jpg`, thumb_path = `cartas/${id}_m.jpg`, source_path = `cartas/${id}_o.jpg`;
-          btn.textContent = `Subiendo ${done + 1} de ${done + queue.length}`;
+          btn.textContent = `Subiendo ${done + 1} de ${now.size}`;
           await Promise.all([upload(photo_path, await blob(q, W, H, Q.big)), upload(thumb_path, await blob(q, 360, 480, Q.mini)), upload(source_path, await shrink(slim(q.src), Q.src))]);
-          try { await table(sb.from("cards").insert({ collection_id: q.col, tier: q.tier, effect: q.fx || null, name: q.name.trim(), photo_path, thumb_path, source_path, status, author: q.by || me.id })); }
+          try { await table(sb.from("cards").insert({ collection_id: q.col, tier: q.tier || 1, effect: q.fx || null, name: q.name.trim(), photo_path, thumb_path, source_path, status, author: q.by || me.id })); }
           catch (e) { await removeFiles([photo_path, thumb_path, source_path]).catch(() => {}); throw e; }
           if (q.sug) { const p = await rpc("resolve_suggestion", { p_id: q.sug, p_accept: true }); if (p) await removeFiles([p]).catch(() => {}); }
           queue.shift(); done++;
