@@ -1,6 +1,6 @@
 // Guarda solo la "carcasa" de la app para que abra rápido y sin cobertura.
 // Las fotos las guarda la propia app aparte (api.js) y se borran al cerrar sesión: aquí no se tocan.
-const CACHE = "comando-v89";
+const CACHE = "comando-v90";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(

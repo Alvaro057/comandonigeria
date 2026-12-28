@@ -6,9 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-za";
+export const EDITION = "1.1-zb";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zb", "todos", "Aportar fotos y colecciones ahora da polvo: 30 por foto y 100 por colección aceptada"],
   ["1.1-za", "todos", "El cofre baja de precio y da más coronas y polvo, pero ya no trae siempre un fragmento de reliquia"],
   ["1.1-za", "admin", "En Panel, Reliquias puedes cambiar la probabilidad de fragmento del cofre"],
   ["1.1-z", "admin", "Al subir fotos o aceptar propuestas eliges las rarezas en una sola pantalla, con lo que te queda de cada una"],
