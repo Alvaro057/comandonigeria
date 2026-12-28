@@ -781,3 +781,9 @@ label[hidden] { display: none; }
 .mids { list-style: none; margin: 2px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .mids li { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2px 7px; padding: 6px 4px; border-radius: 10px; background: #17171a; border: 1px solid #2c2c32; font-size: 14px; } .prog .mids b { font: 500 14px Outfit, sans-serif; color: var(--mute); } .mids span { display: flex; align-items: center; gap: 3px; } .mids .i { width: 16px; height: 16px; } .mids .hit { border-color: #ffd467; background: #2b210d; } .mids .ok { opacity: .7; }
 .tpick h3 { grid-column: 1 / -1; margin: 8px 0 0; }
 @media (max-width: 380px) { .ach .lv { flex-wrap: wrap; } }
+/* Compras */
+.packs2 u { text-decoration: none; font-size: 14px; line-height: 1.25; color: #ffe08a; } .packs2 button { align-content: space-between; } .dbl { color: #ffd45c !important; font-weight: 600; }
+.firstb { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 20px; border: 1px solid #e0b95c; background: linear-gradient(120deg, #3a2a08, #17130c 75%); } .firstb .pile { flex: none; width: 92px; } .firstb h2 { font-size: 20px; } .firstb p { color: #ffffffc4; margin-top: 4px; }
+.prem { display: inline-grid; vertical-align: -3px; color: #ffd45c; } .prem .i { width: 19px; height: 19px; }
+.prod { flex-wrap: wrap; } .prod > input:not([role]) { flex: 1 1 90px; width: auto; } .pex { flex: 1 0 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; } .pex label { font-size: 14px; } .pex input { width: 100%; }
+.oftag { color: #ffd45c !important; font-weight: 600; } .shopad .bigpile > .i { width: 92px; height: 92px; color: #ffd45c; } .shopad .panel > .link { justify-self: center; display: block; margin: 0 auto; min-height: 44px; }

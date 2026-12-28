@@ -17,7 +17,7 @@ import { canPush, pushOn, enablePush, disablePush, isApp, isIOS } from "./push.j
 const app = $("#app"), nav = $("#nav");
 let me = null, installEvent = null;
 let picked = null;            // sobre elegido (null = general)
-let ticking, achs = null, lvs = null;
+let ticking, selling, achs = null, lvs = null;
 
 export const rar = (t) => me.rarities.find((r) => r.tier === t);
 const swap = (to, from) => { if (from) { Object.keys(to).forEach((k) => delete to[k]); Object.assign(to, from); } };
@@ -447,7 +447,7 @@ export async function route(quiet) {
   if (mine !== turn) return;
   loadPhotos(app); if (y) scrollTo(0, y);
   if (moved) enter(dir);
-  party();
+  party(); clearTimeout(selling); if (me && !name) selling = setTimeout(() => import("./oferta.js").then((m) => m.offer(me, async () => { await refresh(); route(true); })).catch(() => {}), 4000);
   if (me && achs !== null && me.ach_ready > achs && name !== "logros") toast("¡Logro completado! Reclámalo en tu perfil"); achs = me ? me.ach_ready : null;
   if (me && lvs !== null && me.level.lv > lvs && name !== "nivel") { sound.reveal(3); toast(`¡Subes al nivel ${me.level.lv}! Reclama tu premio en tu perfil`); } lvs = me ? me.level.lv : null;
   ticking = setInterval(() => {

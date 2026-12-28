@@ -6,9 +6,15 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zc";
+export const EDITION = "1.1-zd";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zd", "todos", "Los packs de coronas y polvo traen más por el mismo precio, y algunos incluyen sobres de regalo"],
+  ["1.1-zd", "todos", "Tu primera compra de monedas trae el doble, y comprar algo da el título Mecenas del Comando"],
+  ["1.1-zd", "todos", "El Pase Premium tiene ventajas toda la temporada: sobre gratis cada 4 horas, el doble de coronas diarias y distintivo en el grupo"],
+  ["1.1-zd", "todos", "Todas las canciones están siempre a la venta en la tienda, en su propio apartado"],
+  ["1.1-zd", "admin", "De vez en cuando sale una oferta de la tienda en Inicio. Cada cuánto, o quitarla, se elige en Panel, Configuración general"],
+  ["1.1-zd", "admin", "En Panel, Tienda puedes poner sobres de regalo en cada pack"],
   ["1.1-zc", "todos", "Nivel de jugador nuevo: subes con sobres, cartas, partidas, misiones, cambios, logros y fotos. Cada nivel tiene premio, y hay títulos y marcos exclusivos"],
   ["1.1-zc", "todos", "16 logros nuevos, cuatro de ellos ocultos, y más escalones en los que ya había"],
   ["1.1-zc", "todos", "Premios al llegar al 25, 50 y 75 % de cada colección"],
