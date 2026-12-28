@@ -1,4 +1,5 @@
 // Panel de administrador: fotos, colecciones, gente y códigos.
+import { plan, merge, fillRest, pickTiers } from "./rarezas.js";
 import { sb, table, rpc, upload, removeFiles, resetPassword, removeMember, shrink, Q, slim, byParts } from "./api.js";
 import { FX, FOILS } from "./fx.js";
 import { thumb, thumbs, toQueue } from "./crop.js";
@@ -77,11 +78,14 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
       ${here.length > 1 && !secret ? `<button class="btn line" data-pick aria-pressed="${!!sel}">${sel ? "Dejar de seleccionar" : "Seleccionar varias"}</button>` : ""}
       ${!secret && !sel && cards.length + sugg.length > 1 ? `<button class="btn line" data-dup>Buscar fotos repetidas</button>` : ""}
       ${drafts.length && !sel ? `<button class="btn line" data-puball>${drafts.length === 1 ? "Publicar el borrador" : `Publicar los ${drafts.length} borradores`}</button>` : ""}
+      ${view && !secret && !sel && drafts.length > 1 ? `<button class="btn line" data-tiers>Elegir rarezas de los ${drafts.length} borradores</button>` : ""}
       <div class="chips" role="group" aria-label="Estado">${[["all", "Todas"], ["published", "Publicadas"], ["draft", "Borradores"], ["withdrawn", "Retiradas"]].map(([k, l]) => `<button data-s="${k}" aria-pressed="${state === k}">${l} ${n(k)}</button>`).join("")}</div>
       <div class="grid allp"></div>
       ${here.length || secret ? "" : `<div class="empty"><h2>Sube la primera foto</h2><p>Elige una o varias. Luego les pones nombre, rareza y colección.</p></div>`}`;
     if (sel) el.insertAdjacentHTML("beforeend", `<div class="dealbar selbar"><div class="row"><p></p><button class="link" data-all></button></div><div class="row"><button class="btn" data-do="pub">Publicar</button><button class="btn line" data-do="edit">Cambiar</button><button class="btn danger" data-do="del">Eliminar</button></div></div>`);
     loadPhotos(el); thumbs(el);
+    $("[data-tiers]", el)?.addEventListener("click", async () => { const rows = drafts.map((c) => ({ id: c.id, col: c.collection_id, art: c.thumb_path, tier: null })), [ok] = await choose(rows); if (!ok) return;
+      run(null, async () => { for (const t of new Set(rows.map((q) => q.tier))) await byParts(rows.filter((q) => q.tier === t).map((q) => q.id), (ids) => table(sb.from("cards").update({ tier: t }).in("id", ids))); await again(); toast("Rarezas guardadas"); }); });
     $("[data-pick]", el)?.addEventListener("click", () => { sel = sel ? null : new Set(); fotos(el); });
     if (sel) selection(el, list);
     $("input[type=file]", el).onchange = (e) => { if (secret) { const f = e.target.files[0]; e.target.value = ""; return f && meet(bond, { file: f }); } addFiles([...e.target.files]); e.target.value = ""; };
@@ -114,7 +118,7 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
     });
     $("[data-useall]", el)?.addEventListener("click", (e) => run(e.target, async () => {
       for (const d of $$("[data-g]", el)) if (!queue.some((q) => q.sug === d.dataset.g)) await d.use();
-      deal(); fotos(el); $("#queue").scrollIntoView({ behavior: "smooth" });
+      fotos(el); if (queue.length > 1) { await choose(queue); paintQueue(); } $("#queue").scrollIntoView({ behavior: "smooth" });
     }));
     $$("[data-cover]", el).forEach((d) => {
       const k = covers.find((x) => x.id === d.dataset.cover);
@@ -150,7 +154,7 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
     const { data, error } = await sb.storage.from("fotos").download(g.photo_path);
     if (error) return toast("Esa foto ya no está disponible", true);
     const bmp = await createImageBitmap(data), c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height; c.getContext("2d").drawImage(bmp, 0, 0);
-    queue.push({ ...(g.frame ? toQueue(c, g.frame) : { src: c, zoom: 1, x: 0.5, y: 0.4 }), name: g.name, tier: last.tier, col: cols.some((k) => k.id === g.collection_id) ? g.collection_id : last.col, fx: "", sug: g.id, by: g.user_id });
+    queue.push({ ...(g.frame ? toQueue(c, g.frame) : { src: c, zoom: 1, x: 0.5, y: 0.4 }), name: g.name, tier: null, col: cols.some((k) => k.id === g.collection_id) ? g.collection_id : last.col, fx: "", sug: g.id, by: g.user_id });
     return true;
   }
   // Pide un motivo opcional. Devuelve null si se arrepiente
@@ -173,7 +177,7 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
     try {
       if (!k.col) { cols.unshift({ id, name: k.name }); colNames.set(id, k.name); }
       for (const g of mine) { btn.textContent = `Foto ${queue.length + 1} de ${mine.length}`; await use({ ...g, collection_id: id }); }
-      if (queue.length) { deal(); await save(document.createElement("button"), "draft"); } else await again();
+      if (queue.length) { const [ok, want] = await choose(queue); if (!ok) fillRest(queue, want); await save(document.createElement("button"), "draft"); } else await again();
     } finally { queue = before.concat(queue); }
     paint(); toast(k.col ? `Fotos dentro de ${k.name}` : mine.length ? `${k.name} creada con sus fotos` : `${k.name} creada`);
   }
@@ -225,32 +229,19 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
         const bmp = await createImageBitmap(f), k = Math.min(1, 2200 / Math.max(bmp.width, bmp.height));
         const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
         c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
-        queue.push({ src: c, zoom: 1, x: 0.5, y: 0.4, name: "", tier: last.tier, col: last.col, fx: "" });
+        queue.push({ src: c, zoom: 1, x: 0.5, y: 0.4, name: "", tier: null, col: last.col, fx: "" });
       } catch { bad++; }
     }
     if (bad) toast(`${bad === 1 ? "Una foto no se ha podido leer" : `${bad} fotos no se han podido leer`}. Prueba en JPG o PNG.`, true);
-    if (queue.length > 1) deal();
+    if (queue.length === 1) queue[0].tier ??= last.tier;
     if (files.length > 40) toast("De 40 en 40, por favor. He cogido las primeras 40.");
-    paintQueue();
+    paintQueue(); if (queue.length > 1 && queue.some((q) => !q.tier)) { await choose(queue); paintQueue(); }
   }
-  // Reparto automático: sortea las rarezas buscando que cada colección tenga
-  // más o menos estas proporciones, contando las cartas que ya hay.
-  const SHARE = { 1: 0.5, 2: 0.27, 3: 0.14, 4: 0.06, 5: 0.02, 6: 0.007, 7: 0.003 };
-  function deal() {
-    for (const col of new Set(queue.map((q) => q.col))) {
-      const count = {}, mine = queue.filter((q) => q.col === col), free = mine.filter((q) => !q.fixed);
-      for (const c of [...cards.filter((c) => c.collection_id === col && c.status !== "withdrawn"), ...mine.filter((q) => q.fixed)]) count[c.tier] = (count[c.tier] || 0) + 1;
-      const total = Object.values(count).reduce((a, b) => a + b, 0) + free.length;
-      const tiers = free.map(() => {
-        const share = cols.find((k) => k.id === col)?.wheel ? { 4: 0.5, 5: 0.35, 6: 0.15 } : SHARE, lack = (t) => (share[t] || 0) * total - (count[t] || 0);
-        const t = [7, 6, 5, 4, 3, 2, 1].reduce((a, b) => (lack(b) > lack(a) + 1e-9 ? b : a));
-        count[t] = (count[t] || 0) + 1; return t;
-      });
-      for (let i = tiers.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [tiers[i], tiers[j]] = [tiers[j], tiers[i]]; }
-      free.forEach((q, i) => (q.tier = tiers[i]));
-    }
-  }
-  const tally = () => me.rarities.map((r) => [r, queue.filter((q) => q.tier === r.tier).length]).filter(([, n]) => n).map(([r, n]) => `<span class="rar t${r.tier}">${esc(r.name)}: ${n}</span>`).join("");
+  // Lo recomendado para lo que está en cola o en una lista, contando lo que cada colección ya tiene
+  const wanted = (rows) => { const w = {}; for (const col of new Set(rows.map((q) => q.col))) { const have = {}, mine = rows.filter((q) => q.col === col), ids = new Set(mine.map((q) => q.id).filter(Boolean)); for (const c of cards) if (c.collection_id === col && c.status !== "withdrawn" && c.tier < 8 && !ids.has(c.id)) have[c.tier] = (have[c.tier] || 0) + 1; merge(w, plan(mine.length, have, !!cols.find((k) => k.id === col)?.wheel)); } return w; };
+  const noted = (rows) => { const l = [...new Set(rows.map((q) => q.col))], n = l.length === 1 ? cards.filter((c) => c.collection_id === l[0] && c.status !== "withdrawn" && c.tier < 8 && !rows.some((q) => q.id === c.id)).length : 0; return n ? `Cuenta con las ${n} que ya tiene la colección.` : ""; };
+  const choose = async (rows) => { const items = rows.map((q) => ({ art: q.src || q.art, tier: q.tier })), want = wanted(rows), ok = await pickTiers(items, want, me.rarities, noted(rows)); rows.forEach((q, k) => (q.tier = items[k].tier)); return [ok, want]; };
+  const tally = () => { const no = queue.filter((q) => !q.tier).length; return (no ? `<span>Sin elegir: ${no}</span>` : "") + me.rarities.map((r) => [r, queue.filter((q) => q.tier === r.tier).length]).filter(([, n]) => n).map(([r, n]) => `<span class="rar t${r.tier}">${esc(r.name)}: ${n}</span>`).join(""); };
   function drawCrop(q, canvas, w, h) {
     canvas.width = w; canvas.height = h;
     const s = Math.max(w / q.src.width, h / q.src.height) * q.zoom, sw = w / s, sh = h / s;
@@ -260,28 +251,28 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
   function paintQueue() {
     const el = $("#queue"); if (!el) return;
     if (!queue.length) { el.innerHTML = ""; return; }
-    el.innerHTML = `<h2>${queue.length === 1 ? "1 foto por publicar" : `${queue.length} fotos por publicar`}</h2>${queue.length > 1 ? `<div class="deal-auto"><h3>Rarezas repartidas al azar</h3><p class="tally">${tally()}</p><p class="hint">Cambia las que quieras: esas se quedan fijas si repartes otra vez.</p><button class="btn line" data-deal>Repartir otra vez</button></div>` : ""}<p class="hint">Arrastra la foto para encuadrarla.</p>
-      ${queue.map((q, i) => `<div class="draft" data-i="${i}"><div class="card t${q.tier}"><div class="ph"><canvas></canvas></div><i class="fr"></i></div><div class="f">
+    el.innerHTML = `<h2>${queue.length === 1 ? "1 foto por publicar" : `${queue.length} fotos por publicar`}</h2>${queue.length > 1 ? `<div class="deal-auto"><h3>Rarezas</h3><p class="tally">${tally()}</p><button class="btn line" data-deal>${queue.some((q) => !q.tier) ? "Elegir rarezas" : "Cambiar rarezas"}</button></div>` : ""}<p class="hint">Arrastra la foto para encuadrarla.</p>
+      ${queue.map((q, i) => `<div class="draft" data-i="${i}"><div class="card t${q.tier || 1}"><div class="ph"><canvas></canvas></div><i class="fr"></i></div><div class="f">
         <label>Nombre<input data-n maxlength="40" value="${esc(q.name)}" autocomplete="off"></label>
-        <label>Rareza<select data-r>${rarOpts(q.tier)}</select></label>
+        <label>Rareza<select data-r>${q.tier ? "" : `<option value="" selected disabled>Elegir</option>`}${rarOpts(q.tier)}</select></label>
         <label>Efecto especial<select data-e>${fxOpts(q.fx)}</select></label>
         <label>Colección<select data-c>${colOpts(q.col)}</select></label>
         <label>Zoom<input data-z type="range" min="1" max="3" step="0.02" value="${q.zoom}"></label>
         <button class="link" data-x>Quitar</button></div></div>`).join("")}
       <div class="row"><button class="btn line" data-save="draft">Guardar borrador</button><button class="btn" data-save="published">Publicar</button></div>`;
-    $("[data-deal]", el)?.addEventListener("click", () => { deal(); paintQueue(); });
+    $("[data-deal]", el)?.addEventListener("click", async () => { await choose(queue); paintQueue(); });
     $$(".draft", el).forEach((d) => {
       const q = queue[+d.dataset.i], cv = $("canvas", d), draw = () => drawCrop(q, cv, 360, 480);
       const fx = () => {
         const card = $(".card", d); $(".fx, .foil", card)?.remove();
-        card.className = `card live t${q.tier} ${q.fx ? `fx-${q.fx}` : ""}`;
+        card.className = `card live t${q.tier || 1} ${q.fx ? `fx-${q.fx}` : ""}`;
         if (FOILS.has(q.fx)) cv.insertAdjacentHTML("afterend", `<i class="foil f-${q.fx}"></i>`);
         else if (q.fx) { cv.insertAdjacentHTML("afterend", `<canvas class="fx" data-fx="${q.fx}"></canvas>`); loadPhotos(card); }
       };
       draw(); fx();
       $("[data-e]", d).onchange = (e) => { q.fx = e.target.value; fx(); };
       $("[data-n]", d).oninput = (e) => (q.name = e.target.value);
-      $("[data-r]", d).onchange = (e) => { last.tier = q.tier = +e.target.value; q.fixed = true; fx(); if ($(".tally", el)) $(".tally", el).innerHTML = tally(); };
+      $("[data-r]", d).onchange = (e) => { last.tier = q.tier = +e.target.value; fx(); if ($(".tally", el)) $(".tally", el).innerHTML = tally(); };
       $("[data-c]", d).onchange = (e) => (last.col = q.col = e.target.value);
       $("[data-z]", d).oninput = (e) => { q.zoom = +e.target.value; draw(); };
       $("[data-x]", d).onclick = () => { queue.splice(queue.indexOf(q), 1); paintQueue(); };
@@ -304,6 +295,7 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
     // Los borradores pueden ir sin nombre; para publicar sí hace falta
     if (status === "draft") queue.forEach((q) => { if (!q.name.trim()) q.name = "Sin nombre"; });
     const empty = queue.findIndex((q) => !q.name.trim());
+    if (queue.some((q) => !q.tier)) { toast("Falta elegir la rareza de alguna foto", true); return choose(queue).then(paintQueue); }
     if (empty >= 0) { $$("[data-n]")[empty].focus(); return toast("Ponle nombre a cada foto", true); }
     return run(btn, async () => {
       let done = 0;
