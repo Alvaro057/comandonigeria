@@ -1,6 +1,6 @@
 // Tienda (accesorios con bits, cajas y pedidos) y vestuario.
 import { rpc } from "./api.js";
-import { $, $$, esc, fmt, icon, crown, ava, packArt, colNames, colHue, loadPhotos, toast, run, sheet, ask, sound, titleHTML, gift, giftIcon, calm } from "./ui.js";
+import { $, $$, esc, fmt, icon, crown, ava, packArt, colNames, colHue, loadPhotos, toast, run, sheet, ask, sound, titleHTML, gift, giftIcon, calm, cardHTML, backHTML, matHTML, glowHTML } from "./ui.js";
 import { buyRelic, relicStore } from "./reliquias.js";
 import { KIND, KINDS, sample, ready, dress } from "./looks.js";
 
@@ -31,7 +31,7 @@ export async function short(me, k, miss, done) {
   const s = sheet(`<div class="bigpile">${pile(k, 2)}</div><h2>${k === "crowns" ? "Coronas insuficientes" : "Polvo insuficiente"}</h2><p>Necesitas <b>${fmt(miss)}</b> más</p><p class="hint">${k === "crowns" ? "Gana coronas con misiones, la recompensa diaria y el pase." : "Gana polvo jugando y convirtiendo cartas repetidas."}</p><a class="btn ${p ? "line" : "big"}" href="${k === "crowns" ? "#/" : "#/juegos"}" data-go>${k === "crowns" ? "Ir a misiones" : "Ir a jugar"}</a>${p ? `<button class="btn big" data-buy>Conseguir ${fmt(amount(p))} por ${eur(p.cents)}</button>` : ""}`, { cls: "buy coins" });
   $("[data-go]", s).onclick = () => s.close(); $("[data-buy]", s)?.addEventListener("click", () => { s.close(); setTimeout(() => order(me, p, Math.min(4, list.indexOf(p) + 1), done), 240); });
 }
-const GROUPS = [["Cartas", ["glow", "cardframe", "back"]], ["Combate", ["mat"]], ["Perfil", ["frame", "title", "fx", "banner"]], ["Música", ["song"]]];
+const GROUPS = [["Cartas y combate", ["glow", "cardframe", "back", "mat"]], ["Perfil", ["frame", "title", "fx", "banner"]], ["Música", ["song"]]];
 let ticker = 0;
 export async function shop(app, me, { refresh, route, head, drawNav }) {
   app.innerHTML = `${head("Tienda")}<div class="load"></div>`;
@@ -82,14 +82,20 @@ export async function shop(app, me, { refresh, route, head, drawNav }) {
   $$("[data-c]").forEach((x) => (x.onclick = () => run(x, async () => { await rpc("cancel_order", { p_id: x.dataset.c }); toast("Pedido cancelado"); await again(); })));
 }
 
+// Personalización por pestañas, cada una con su vista previa
+const LOOKS = [["cartas", "Cartas", ["cardframe", "glow", "back"]], ["perfil", "Perfil", ["frame", "title", "fx", "banner"]], ["combate", "Combate", ["mat"]]];
+let lookTab = null;
 export async function wardrobe(app, me, { refresh, head }) {
   app.innerHTML = `${head("Personalización", "#/perfil")}<div class="load"></div>`;
-  const all = await rpc("wardrobe"), wear = all.filter((a) => a.kind !== "song");
+  const [all, album] = await Promise.all([rpc("wardrobe"), rpc("album").catch(() => [])]), wear = all.filter((a) => a.kind !== "song"), has = (ks) => wear.filter((a) => ks.includes(a.kind)).length;
+  const hero = album.filter((c) => c.owned && c.tier !== 8).sort((a, b) => b.tier - a.tier)[0]; lookTab ??= (LOOKS.find((t) => has(t[2])) || LOOKS[0])[0];
   const paint = () => {
-    const L = me.look;
-    app.innerHTML = `${head("Personalización", "#/perfil")}<div class="pf" data-look>${ava(me.display_name, "lg", L.frame?.s)}<h2>${esc(me.display_name)}</h2>${titleHTML(L.title) || `<p>Vista previa</p>`}</div>
-      ${wear.length ? Object.keys(KINDS).filter((k) => wear.some((a) => a.kind === k)).map((k) => `<section><h2>${KINDS[k]}</h2><div class="wares three"><button class="ware ${L[k] ? "" : "on"}" data-k="${k}" aria-pressed="${!L[k]}"><div class="smp">${icon("close")}</div><b>Ninguno</b></button>${wear.filter((a) => a.kind === k).map((a) => `<button class="ware ${L[k]?.id === a.id ? "on" : ""}" data-k="${k}" data-id="${a.id}" aria-pressed="${L[k]?.id === a.id}">${sample(a, me)}<b>${esc(a.name)}</b></button>`).join("")}</div></section>`).join("") : `<div class="empty">${icon("hanger", "huge")}<h2>Sin artículos</h2><p>Consigue artículos en la tienda y en el pase.</p><a class="btn" href="#/tienda">Ver la tienda</a></div>`}`;
-    dress($("[data-look]"), L); ready(app);
+    const L = me.look, [key, , ks] = LOOKS.find((t) => t[0] === lookTab);
+    const view = key === "perfil" ? `<div class="pf" data-look>${ava(me.display_name, "lg", L.frame?.s)}<h2>${esc(me.display_name)}</h2>${titleHTML(L.title) || `<p>Vista previa</p>`}</div>` : key === "cartas" ? `<div class="lkcards"><div class="gls">${hero ? cardHTML({ ...hero, fresh: false }, { full: true }) : `<div class="card t5"><div class="ph">${crown()}</div><i class="fr"></i></div>`}${glowHTML()}</div><div>${backHTML()}</div></div>` : `<div class="lkmat">${matHTML(L.mat)}</div>`;
+    app.innerHTML = `${head("Personalización", "#/perfil")}${wear.length ? `<div class="seg" role="tablist" aria-label="Personalización">${LOOKS.map(([k, n, q]) => `<button role="tab" data-tab="${k}" aria-selected="${k === key}" ${k === key ? 'aria-current="page"' : ""}>${n}${has(q) ? ` <small>${has(q)}</small>` : ""}</button>`).join("")}</div>${view}
+      ${ks.map((k) => { const l = wear.filter((a) => a.kind === k); return `<section><h2>${KINDS[k]}</h2>${l.length ? `<div class="wares three"><button class="ware ${L[k] ? "" : "on"}" data-k="${k}" aria-pressed="${!L[k]}"><div class="smp">${icon("close")}</div><b>${k === "frame" || k === "title" || k === "fx" || k === "banner" || k === "glow" ? "Ninguno" : "Por defecto"}</b></button>${l.map((a) => `<button class="ware ${L[k]?.id === a.id ? "on" : ""}" data-k="${k}" data-id="${a.id}" aria-pressed="${L[k]?.id === a.id}">${sample(a, me)}<b>${esc(a.name)}</b></button>`).join("")}</div>` : `<p class="hint">Sin artículos de este tipo. <a class="link" href="#/tienda">Ver la tienda</a></p>`}</section>`; }).join("")}` : `<div class="empty">${icon("hanger", "huge")}<h2>Sin artículos</h2><p>Consigue artículos en la tienda y en el pase.</p><a class="btn" href="#/tienda">Ver la tienda</a></div>`}`;
+    if (wear.length && key === "perfil") dress($("[data-look]"), L); ready(app);
+    $$("[data-tab]").forEach((b) => (b.onclick = () => { lookTab = b.dataset.tab; sound.slide(0); paint(); $(`[data-tab="${lookTab}"]`).focus({ preventScroll: true }); }));
     $$("[data-k]").forEach((b) => (b.onclick = () => run(b, async () => { const y = scrollY; await rpc("equip", { p_kind: b.dataset.k, p_id: b.dataset.id || null }); me = await refresh(); sound.slide(0); paint(); scrollTo(0, y); })));
   };
   paint();

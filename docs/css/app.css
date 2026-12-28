@@ -675,3 +675,8 @@ body > .snow { transition: opacity .3s; -webkit-mask: linear-gradient(#000 18%, 
 /* Muro: reacciones recogidas y sobres seguidos juntos */
 .reacts:not(.open) button { filter: none; } .reacts .radd { min-width: 44px; padding: 0 10px; display: grid; place-items: center; color: var(--mute); border-color: #2c2c32; } .radd .i { width: 22px; height: 22px; } .reacts.open { width: fit-content; padding: 3px; border-radius: 24px; background: #1b1b1e; animation: fade .18s; } .reacts.open button { filter: none; }
 .post.fpile .minis { margin-top: 10px; } .mv { display: block; } .post.fpile .link { margin-top: 6px; min-height: 40px; }
+/* Personalización por pestañas */
+.seg button { flex: 1; min-height: 42px; border: 0; border-radius: 12px; background: none; color: var(--mute); } .seg button[aria-current] { background: #45207a; color: #fff; } .seg small { font-size: 12px; opacity: .7; }
+.lkcards { display: grid; grid-template-columns: repeat(2, minmax(0, 150px)); justify-content: center; gap: 26px; padding: 26px 0 18px; } .lkcards .card { width: 100%; } .lkmat { border-radius: 20px; overflow: hidden; position: relative; aspect-ratio: 5/4; max-height: 260px; width: 100%; border: 1px solid var(--edge); } .lkmat .mat { position: absolute; inset: 0; }
+.seg:has(a:nth-child(4)) { gap: 2px; } .seg:has(a:nth-child(4)) a { flex: 1 1 auto; padding: 0 9px; font-size: 15px; }
+.dscore { font-variant-numeric: tabular-nums; font-size: 18px; } .dscore.won { color: #7dffb0; } .dscore.lost { color: #ff8f9c; }
