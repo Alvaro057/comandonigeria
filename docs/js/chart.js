@@ -26,5 +26,19 @@ export function chart(x, SR = 22050) {
     got.forEach((o, i) => { let l = Math.min(3, Math.floor(rank(o.c) * 4)); k = (k * 73 + 41) % 997; if (l === last && ++same > 1) { l = (l + 1 + (k % 3)) % 4; same = 0; } else if (l !== last) same = 0; last = l; const ms = Math.round(o.t * 1000); out.push([ms, l]); if (twin && o.v > 3.2 && i % 4 === 0) out.push([ms, (l + 2) % 4]); });
     return out;
   };
-  return { bpm: Math.round(bpm * 10) / 10, charts: { e: level(0.46, 1.5), n: level(0.25, 2.6), h: level(0.14, 4.4, true) } };
+  return { bpm: Math.round(bpm * 10) / 10, charts: { e: level(0.46, 1.5), n: level(0.25, 2.6), h: level(0.14, 4.4, true), x: level(0.1, 6.4, true) } };
+}
+
+// El estribillo: el trozo que más se repite a lo largo de la canción y suena con más fuerza. Devuelve el segundo en el que empieza
+export function chorus(x, len = 15, SR = 22050) {
+  const N = 4096, step = SR / 2, n = Math.floor((x.length - N) / step), secs = x.length / SR; if (secs < len + 8) return 0;
+  const bins = []; for (let m = 45; m < 93; m++) bins.push([440 * 2 ** ((m - 69) / 12), m % 12]);
+  const F = [], E = []; for (let i = 0; i < n; i++) { const a = Math.floor(i * step), c = new Float32Array(12); let e = 0; for (let k = 0; k < N; k++) e += x[a + k] ** 2; E.push(Math.sqrt(e / N));
+    for (const [f, p] of bins) { const w = 2 * Math.cos((2 * Math.PI * f) / SR); let s1 = 0, s2 = 0; for (let k = 0; k < N; k += 1) { const s = x[a + k] + w * s1 - s2; s2 = s1; s1 = s; } c[p] += Math.sqrt(Math.max(0, s1 * s1 + s2 * s2 - w * s1 * s2)); }
+    const m = c.reduce((q, v) => q + v, 0) / 12, d = Math.hypot(...c.map((v) => v - m)) || 1; F.push(c.map((v) => (v - m) / d)); }
+  const L = len * 2, sim = (i, j) => { let s = 0; for (let k = 0; k < 12; k++) s += F[i][k] * F[j][k]; return s; }, max = [...E].sort((p, q) => p - q)[Math.floor(E.length * 0.95)] || 1; let best = -1, at = 0;
+  for (let s = 0; s + L < n; s++) { let e = 0; for (let k = 0; k < L; k++) e += Math.min(1, E[s + k] / max); e /= L;
+    const reps = []; for (let o = 0; o + L < n; o += 1) { if (Math.abs(o - s) < L) continue; let q = 0; for (let k = 0; k < L; k += 2) q += sim(s + k, o + k); reps.push(q / (L / 2)); } reps.sort((p, q) => q - p);
+    const lift = e - (E.slice(Math.max(0, s - 8), s).reduce((q, v) => q + Math.min(1, v / max), 0) / Math.max(1, Math.min(8, s)) || 0), v = (reps[0] || 0) * 0.55 + (reps.find((_, i) => i === 6) || 0) * 0.25 + e * 0.9 + Math.max(0, lift) * 0.5 - (s < 16 ? 0.25 : 0) - (s > n * 0.82 ? 0.2 : 0); if (v > best) { best = v; at = s / 2; } }
+  return at;
 }

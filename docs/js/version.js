@@ -6,9 +6,11 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-x";
+export const EDITION = "1.1-y";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-y", "todos", "Pisa Alpargatas: notas largas que hay que mantener, modo experto, podio de cada canción y estribillo para escuchar antes"],
+  ["1.1-y", "admin", "Al subir fotos, las rarezas se reparten con menos épicas y legendarias. En Canciones puedes mover el estribillo que se escucha"],
   ["1.1-x", "todos", "El álbum y Mis cartas abren más rápido y gastan muchos menos datos"],
   ["1.1-x", "admin", "Preparado para 4.000 fotos: pesan menos de la mitad al subirlas. En Panel, Configuración general, Espacio ves cuánto queda y puedes aligerar las antiguas"],
   ["1.1-w", "todos", "Los sobres de reliquia tienen nombres más claros: al azar (3 fragmentos de cualquiera) y a elegir (2 de la que tú quieras)"],

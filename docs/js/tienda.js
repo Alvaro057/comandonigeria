@@ -3,6 +3,7 @@ import { rpc } from "./api.js";
 import { $, $$, esc, fmt, icon, crown, ava, packArt, colNames, colHue, loadPhotos, toast, run, sheet, ask, sound, titleHTML, gift, giftIcon, calm, cardHTML, backHTML, matHTML, glowHTML } from "./ui.js";
 import { buyRelic } from "./reliquias.js";
 import { boxArt } from "./cofre.js";
+import { previewBtn, wireHear, hush } from "./pisa.js";
 import { KIND, KINDS, sample, ready, dress } from "./looks.js";
 
 const eur = (c) => `${(c / 100).toLocaleString("es-ES", { minimumFractionDigits: c % 100 ? 2 : 0 })} €`;
@@ -72,8 +73,8 @@ export async function shop(app, me, { refresh, route, head, drawNav }) {
   $("[data-gift]")?.addEventListener("click", (e) => run(e.currentTarget, async () => { const r = await rpc("claim_gift"); me.gift = false; await refresh(); const w = sheet(`${rainCoins(10, r.k === "crowns" ? "crowns" : "dust")}<div class="bigpile">${r.k === "bits" ? giftIcon("bits") : pile(r.k, 2)}</div><h2>+${gift(r.k, r.n)}</h2><p>Nueva recompensa disponible mañana.</p><button class="btn big">Continuar</button>`, { cls: "buy coins", onclose: () => route(true) }); sound.reveal(3); $(".btn", w).onclick = () => w.close(); }));
   $$("[data-a]").forEach((x) => (x.onclick = () => {
     const a = s.items.find((i) => i.id === x.dataset.a), miss = a.price - me.bits;
-    const w = sheet(`<div class="bigsmp">${sample(a, me)}</div><h2>${esc(a.name)}</h2><p>${KIND[a.kind]}</p>${a.mine ? `<a class="btn big" href="#/vestuario">Personalizar</a>` : miss > 0 ? `<div class="bar"><i style="width:${(100 * me.bits) / a.price}%"></i></div><p class="hint">Bits insuficientes: necesitas ${fmt(miss)} más.</p><a class="btn big" href="#/juegos">Ganar bits jugando</a>` : `<button class="btn big">Comprar por ${fmt(a.price)} bits</button><p class="hint">Saldo tras la compra: ${fmt(-miss)}</p>`}`, { cls: "buy" });
-    ready(w); $("button.btn", w)?.addEventListener("click", (e) => run(e.target, async () => { await rpc("buy_accessory", { p_id: a.id }); if (a.kind !== "song") await rpc("equip", { p_kind: a.kind, p_id: a.id }); w.close(); sound.reveal(4); toast(a.kind === "song" ? "Canción desbloqueada" : "Artículo obtenido y equipado"); await again(); }));
+    const w = sheet(`<div class="bigsmp ${a.preview ? "hearable" : ""}">${sample(a, me)}${a.preview ? previewBtn(a.preview, a.name) : ""}</div>${a.preview ? `<p class="hint mid">Escucha el estribillo</p>` : ""}<h2>${esc(a.name)}</h2><p>${KIND[a.kind]}</p>${a.mine ? `<a class="btn big" href="#/vestuario">Personalizar</a>` : miss > 0 ? `<div class="bar"><i style="width:${(100 * me.bits) / a.price}%"></i></div><p class="hint">Bits insuficientes: necesitas ${fmt(miss)} más.</p><a class="btn big" href="#/juegos">Ganar bits jugando</a>` : `<button class="btn big">Comprar por ${fmt(a.price)} bits</button><p class="hint">Saldo tras la compra: ${fmt(-miss)}</p>`}`, { cls: "buy", onclose: hush });
+    ready(w); wireHear(w); $("button.btn", w)?.addEventListener("click", (e) => run(e.target, async () => { await rpc("buy_accessory", { p_id: a.id }); if (a.kind !== "song") await rpc("equip", { p_kind: a.kind, p_id: a.id }); w.close(); sound.reveal(4); toast(a.kind === "song" ? "Canción desbloqueada" : "Artículo obtenido y equipado"); await again(); }));
   }));
   $$("[data-buyr]").forEach((x) => (x.onclick = () => buyRelic(me, x.dataset.buyr, x, again)));
   $$("[data-box]").forEach((x) => (x.onclick = async () => {

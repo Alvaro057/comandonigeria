@@ -235,7 +235,7 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
   }
   // Reparto automático: sortea las rarezas buscando que cada colección tenga
   // más o menos estas proporciones, contando las cartas que ya hay.
-  const SHARE = { 1: 0.4, 2: 0.25, 3: 0.175, 4: 0.1, 5: 0.05, 6: 0.0125, 7: 0.0125 };
+  const SHARE = { 1: 0.5, 2: 0.27, 3: 0.14, 4: 0.06, 5: 0.02, 6: 0.007, 7: 0.003 };
   function deal() {
     for (const col of new Set(queue.map((q) => q.col))) {
       const count = {}, mine = queue.filter((q) => q.col === col), free = mine.filter((q) => !q.fixed);
