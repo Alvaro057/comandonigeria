@@ -6,9 +6,11 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-z";
+export const EDITION = "1.1-za";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-za", "todos", "El cofre baja de precio y da más coronas y polvo, pero ya no trae siempre un fragmento de reliquia"],
+  ["1.1-za", "admin", "En Panel, Reliquias puedes cambiar la probabilidad de fragmento del cofre"],
   ["1.1-z", "admin", "Al subir fotos o aceptar propuestas eliges las rarezas en una sola pantalla, con lo que te queda de cada una"],
   ["1.1-y", "todos", "Pisa Alpargatas: notas largas que hay que mantener, modo experto, podio de cada canción y estribillo para escuchar antes"],
   ["1.1-y", "admin", "Al subir fotos, las rarezas se reparten con menos épicas y legendarias. En Canciones puedes mover el estribillo que se escucha"],
