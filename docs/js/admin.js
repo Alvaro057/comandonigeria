@@ -32,12 +32,13 @@ export default async function panel(app, me, { refresh, route, head, arg }) {
   const colOpts = (id, all) => cols.filter((c) => all || !c.secret).map((c) => `<option value="${c.id}" ${c.id === id ? "selected" : ""}>${esc(c.name)}</option>`).join("");
   const fxOpts = (f) => `<option value="">Ninguno</option>` + Object.entries(FX).filter(([k]) => k !== "negro").map(([k, n]) => `<option value="${k}" ${k === f ? "selected" : ""}>${n}</option>`).join("");
   const eventos = async (el) => (await import("./eventos.js")).eventos(el, { cards, me2, again, photos: (id, files) => { view = id; state = "all"; tab = "fotos"; paint(); scrollTo(0, 0); if (files) addFiles(files); }, edit });
+  const broma = async (el) => (await import("./regalo.js")).admin(el);
   const avisos = async (el) => (await import("./avisos.js")).avisos(el);
-  const tabs = { fotos, colecciones, eventos, avisos, precios, gente, codigos, general, tienda, pedidos, misiones, reliquias, combates, canciones, pase, temas, colaborar };
-  const names = { fotos: "Fotos", colecciones: "Colecciones", eventos: "Eventos", avisos: "Avisos", precios: "Precios", gente: "Gente", codigos: "Códigos", general: "General", tienda: "Tienda", pedidos: "Pedidos", misiones: "Misiones", reliquias: "Reliquias", combates: "Combates", canciones: "Canciones", pase: "Pase", temas: "Temáticas", colaborar: "Colaborar" };
+  const tabs = { fotos, colecciones, eventos, avisos, precios, gente, codigos, general, tienda, pedidos, misiones, reliquias, combates, canciones, pase, temas, colaborar, broma };
+  const names = { broma: "Broma", fotos: "Fotos", colecciones: "Colecciones", eventos: "Eventos", avisos: "Avisos", precios: "Precios", gente: "Gente", codigos: "Códigos", general: "General", tienda: "Tienda", pedidos: "Pedidos", misiones: "Misiones", reliquias: "Reliquias", combates: "Combates", canciones: "Canciones", pase: "Pase", temas: "Temáticas", colaborar: "Colaborar" };
   // Cada cosa en su cajón. Un cajón con una sola sección se abre directamente
   const CATS = [["Cartas y colecciones", "cards", "Fotos, nombres, rarezas y portadas", ["fotos", "colecciones", "reliquias"]], ["Sobres y tienda", "pack", "Precios, probabilidades y accesorios", ["precios", "tienda"]], ["Misiones y recompensas", "target", "Misiones, objetivo del grupo y premios por colaborar", ["misiones", "colaborar"]], ["Pase de batalla", "ticket", "Crear pases y sus premios", ["pase"]], ["Minijuegos", "game", "Canciones y combates", ["canciones", "combates"]], ["Eventos", "target", "Ruletas y temáticas", ["eventos", "temas"]],
-    ["Usuarios y solicitudes", "people", "Pedidos, gente, avisos y códigos", ["pedidos", "gente", "avisos", "codigos"]], ["Configuración general", "list", "Los números del juego", ["general"]]];
+    ["Usuarios y solicitudes", "people", "Pedidos, gente, avisos y códigos", ["pedidos", "gente", "avisos", "codigos", "broma"]], ["Configuración general", "list", "Los números del juego", ["general"]]];
   if (arg !== undefined) tab = arg in tabs ? arg : null;
 
   function paint() {

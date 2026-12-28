@@ -147,7 +147,7 @@ function home(top = prizes()) {
   ].join("");
   app.innerHTML = `<header class="who"><a href="#/perfil" aria-label="Tu perfil">${ava(me.display_name, "md")}</a><div class="nm"><b>${esc(me.display_name)}</b><span>Nivel ${lv}</span><div class="bar" role="progressbar" aria-label="Progreso de nivel" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div>${pills()}</header>
   <h1 class="brand" aria-label="Comando Nigeria TCG">${crown()}<span>COMANDO <b>NIGERIA</b></span></h1>
-  ${notes ? `<div class="notes">${notes}</div>` : ""}
+  ${me.surprise ? `<div data-g28></div>` : ""}${notes ? `<div class="notes">${notes}</div>` : ""}
   <a class="banner" href="#/sobre"><div><h2>${me.free_ready ? "Sobre gratis" : n ? "Tus sobres" : `Sobre gratis en <span data-time>${timeLeft()}</span>`}</h2><p>${me.free_ready ? "Listo para abrir" : n ? `${n === 1 ? "1 sobre disponible" : `${n} sobres disponibles`}` : `Uno cada ${hours()}`}</p><span class="btn ${n ? "" : "line"}">${n ? "Abrir" : "Conseguir"}</span></div><div class="pk">${packArt(k.cover, k.name)}</div></a>
   <section class="play4"><a class="gamecard wait" href="#/juegos/hoy" aria-label="Juegos del día"></a><div><a class="pgo duel" href="#/combates">${icon("swords")}<b>Combates</b></a><a class="pgo siege" href="#/juegos">${icon("shield")}<b>Asedio</b></a><a class="pgo pisa" href="#/pisa">${icon("music")}<b>Pisa Alpargatas</b></a></div></section>
   ${(me.events || []).map(eventCard).join("")}
@@ -160,6 +160,7 @@ function home(top = prizes()) {
   packs().slice(1).forEach((p) => { const a = $(`[data-ev="${p.id}"]`); a.onclick = () => (picked = p.id); tint(a, p); });
   bindDaily(top); drawNav("");
   $('.pill[href="#/"]').onclick = (e) => { e.preventDefault(); $(".daily").scrollIntoView({ behavior: "smooth", block: "center" }); };
+  if (me.surprise) import("./regalo.js").then((g) => { const h = $("[data-g28]"); if (!h) return; h.innerHTML = g.giftBanner(); if (!h.firstElementChild) return h.remove(); $("[data-gift28]", h).onclick = () => g.play(me.surprise, () => home()); }).catch(() => {});
   offerPush();
   import("./arcade.js").then((m) => m.homeCard($(".gamecard"))).catch(() => $(".gamecard")?.remove());
   import("./social.js").then((m) => m.latest($(".last"), me)).catch(() => {});
@@ -449,6 +450,7 @@ function welcome() {
 }
 // Lo nuevo desde la última vez, en tarjetas
 async function tellNews() {
+  if (me?.surprise && !$("#overlay").children.length && !/panel/.test(location.hash)) { const g = await import("./regalo.js"); if (g.announce(me.surprise, () => { /^#?\/?$/.test(location.hash) && home(); setTimeout(tellNews, 400); })) return; }
   // Una sola vez por versión: qué ha cambiado
   let ver = EDITION; try { ver = localStorage.getItem("version"); } catch {}
   if (me && ver !== EDITION && !$("#overlay").children.length) { try { localStorage.setItem("version", EDITION); } catch {} if ((me.packs_opened || ver) && (await import("./version.js")).whatsNew(sheet, () => setTimeout(tellNews, 350), ver, me.role === "admin")) return; }
