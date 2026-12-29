@@ -6,9 +6,12 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zx";
+export const EDITION = "1.1-zy";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zy", "todos", "Juegos en el iPhone: la pantalla ya no se mueve al arrastrar el dedo"],
+  ["1.1-zy", "todos", "Las que busco: marca hasta 5 cartas que te falten y te avisamos cuando un amigo tenga una repetida. Está en Grupo, Intercambio"],
+  ["1.1-zy", "todos", "Inicio más simple: te enseña una sola cosa que hacer ahora. Las misiones y el objetivo del grupo tienen su propia pantalla"],
   ["1.1-zx", "todos", "El sobre dorado lleva la portada del Sobre del Comando, en oro"],
   ["1.1-zw", "todos", "Sobre dorado: 3 cartas nuevas y 1 épica o mejor, seguro. En la tienda y, con el Pase Premium, tres de regalo en los niveles 1, 15 y 30"],
   ["1.1-zv", "todos", "Pisa Alpargatas: ahora fallar resta puntos, 40 por nota perdida y 15 por pisar al aire"],

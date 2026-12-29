@@ -45,6 +45,7 @@ const MSG = {
   BAD_TRADE: "Elige de 1 a 3 cartas distintas por cada lado.",
   NO_USER: "Esa persona ya no está en el grupo.",
   EMPTY_COLLECTION: "Este sobre no está disponible ahora mismo.",
+  WANT_LIMIT: "Máximo 5 cartas. Quita una primero.", HAVE_CARD: "Esa carta ya la tienes.",
   NO_CARD: "Esa carta ya no está disponible.",
   ALREADY_OWNED: "Ya tienes esa carta.",
   BOND_OWNED: "En Lazos de Sangre solo entran cartas nuevas: esa ya la tiene alguien o ya sale en los sobres.",

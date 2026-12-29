@@ -1,6 +1,6 @@
 // Vista de una carta: se gira con el dedo, brilla, suena y se puede descargar con su marco.
 import { rpc, photo } from "./api.js";
-import { $, esc, fmt, icon, crown, cardHTML, backHTML, glowHTML, colNames, ava, label, loadPhotos, toast, run, sheet, sound, calm, wait } from "./ui.js";
+import { $, esc, fmt, icon, crown, cardHTML, backHTML, glowHTML, colNames, ava, label, loadPhotos, toast, run, sheet, sound, calm, wait, seekers } from "./ui.js";
 import { sparks } from "./pack.js";
 import { FX_COLOR } from "./fx.js";
 
@@ -51,6 +51,7 @@ export function inspect(c, me, { spare = 0, done }) {
     ${label(c, r.name)}<h2>${esc(c.name)}</h2>
     <dl class="ficha">${c.no ? `<div><dt>Número</dt><dd>${c.no}</dd></div>` : ""}${c.edition ? `<div><dt>Versión</dt><dd>${esc(c.edition)}</dd></div>` : ""}<div><dt>Colección</dt><dd>${esc(col)}</dd></div><div><dt>Copias</dt><dd>${c.tier === 8 ? "Una, de por vida" : c.copies === 1 ? "Una" : fmt(c.copies)}</dd></div><div data-x="added"><dt>Añadida</dt><dd>…</dd></div><div data-x="author"><dt>Autor</dt><dd>…</dd></div></dl>
     ${c.tier === 8 ? `<p class="with"></p>` : ""}<div class="row"><button class="btn line" data-dl>${icon("share")} Descargar</button>${c.copies > 1 && c.tier < 8 ? `<a class="btn line" href="#/intercambiar/nuevo">${icon("swap")} Cambiar</a>` : ""}</div>
+    ${c.copies > 1 ? seekers(c.id).map((p) => `<a class="btn" href="#/intercambiar/nuevo/${p.id}/doy-${c.id}">${icon("swap")} ${esc(p.name)} la busca: cambiar</a>`).join("") : ""}
     ${spare ? `<button class="btn line" data-r>${icon("dust")} Convertir ${c.copies === 2 ? "la repetida" : "las repetidas"} en ${fmt(spare)} de polvo</button>` : ""}`, { cls: `detail insp t${c.tier}` });
   const host = $(".spin3", s), still = calm();
   spin(host, { intro: still ? 0 : high ? -360 : -90, onFlip: () => sound.slide(0.2) });

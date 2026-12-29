@@ -1,17 +1,18 @@
-// Objetivo semanal del grupo. Las misiones de la semana están en Inicio.
+// Premio del día, misiones y objetivo semanal del grupo.
 import { rpc } from "./api.js";
-import { $, $$, esc, fmt, ava, gift, loadPhotos } from "./ui.js";
-export default async function weekly(app, me, { refresh, head, missionRow, bindMissions, until }) {
-  const paint = async () => {
-    const g = me.group, done = g.total >= g.goal, lvl = g.tiers.filter((t) => g.mine >= t).length, next = g.tiers[lvl], max = g.tiers[2];
-    app.innerHTML = `${head("Objetivo del grupo")}
-      <section class="goal ${done ? "done" : ""}"><h2>Esta semana</h2><p class="bigno"><b>${fmt(g.total)}</b> de ${fmt(g.goal)} partidas</p><div class="bar"><i style="width:${Math.min(100, (100 * g.total) / g.goal)}%"></i></div>
+import { esc, fmt, ava, gift, loadPhotos } from "./ui.js";
+export default async function weekly(app, now, { head, dailyCard, bindDaily, until }) {
+  let me = now();
+  const paint = () => {
+    me = now(); const g = me.group, done = g.total >= g.goal, lvl = g.tiers.filter((t) => g.mine >= t).length, next = g.tiers[lvl], max = g.tiers[2];
+    app.innerHTML = `${head("Misiones")}${dailyCard()}
+      <section class="goal ${done ? "done" : ""}"><h2>Objetivo del grupo</h2><p class="bigno"><b>${fmt(g.total)}</b> de ${fmt(g.goal)} partidas</p><div class="bar"><i style="width:${Math.min(100, (100 * g.total) / g.goal)}%"></i></div>
         <p class="hint">${done ? "¡Objetivo completado! Las recompensas se entregan el lunes. Aún puedes mejorar la tuya." : "Suma cualquier partida, hasta 15 al día por jugador."} Termina en ${until(g.ends)}.</p>
         <div class="tiers"><div class="bar"><i style="width:${Math.min(100, (100 * g.mine) / max)}%"></i></div>${g.tiers.map((t, i) => `<div class="${g.mine >= t ? "ok" : ""}" style="left:${(100 * t) / max}%"><b>${i + 1}</b><span>${t}</span></div>`).join("")}</div>
         <p>Tu aportación: <b>${g.mine}</b>. ${next ? `Con ${next}: ${gift("pack", lvl + 1)}` : `Recompensa máxima: ${gift("pack", 3)}`}${done ? "." : next ? ", si el grupo llega." : ", si el grupo llega."}</p>
         ${g.top.length ? `<h3>Aportaciones</h3><div class="aport">${g.top.map((x) => `<div>${ava(x.who)}<b>${esc(x.who)}</b><span>${fmt(x.n)}</span></div>`).join("")}</div>` : ""}</section>`;
-    loadPhotos(app); bindMissions(async () => { me = await refresh(); paint(); });
+    loadPhotos(app); bindDaily(paint);
   };
-  await paint();
+  paint();
   if (me.group.prize) { me.group.prize = null; rpc("see_group").catch(() => {}); }
 }

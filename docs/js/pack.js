@@ -2,7 +2,7 @@
 import { rpc, photo } from "./api.js";
 import { FX_COLOR } from "./fx.js";
 import { tilt } from "./tilt.js";
-import { $, $$, esc, fmt, icon, cardHTML, backHTML, label, packArt, loadPhotos, toast, wait, calm, sound, music } from "./ui.js";
+import { $, $$, esc, fmt, icon, cardHTML, backHTML, label, packArt, loadPhotos, toast, wait, calm, sound, music, seekHTML } from "./ui.js";
 
 const SEAM = 8.4; // % de altura donde acaba el cierre del sobre
 const GOLD = ["#ffd257", "#fff3c0", "#c98a17", "#ffe9a0", "#8a5208", "#ffffff"];
@@ -257,7 +257,7 @@ export function reveal(result, rarities, done, { single = false, title = "Tu sob
     } else if (hot === 4) { el.classList.add("mid"); quake(world, 7, 320); buzz(60); fx.ring(x, y, color, 11); fx.burst(x, y, many, 130, 1.150); sound.boom(0.2); }
     else { fx.ring(x, y, color, 2 + c.tier * 2); fx.burst(x, y, color, 8 + c.tier * 16, 0.55 + c.tier * 0.1); buzz(14); if (c.tier === 3) quake(world, 3, 180); }
     if (c.effect) sound.effect(c.effect);
-    info.innerHTML = `${label(c, name(c.tier))}<h2>${esc(c.name)}</h2><p class="${c.is_new ? "new" : "dup"}">${c.tier === 8 ? "Solo la tenéis los que estuvisteis" : c.is_new ? "Nueva en tu álbum" : `Repetida. Copias: ${c.copies}`}</p>`;
+    info.innerHTML = `${label(c, name(c.tier))}<h2>${esc(c.name)}</h2><p class="${c.is_new ? "new" : "dup"}">${c.tier === 8 ? "Solo la tenéis los que estuvisteis" : c.is_new ? "Nueva en tu álbum" : `Repetida. Copias: ${c.copies}`}</p>${c.copies > 1 ? seekHTML(c.id) : ""}`;
     $$(".count i", el)[i]?.style.setProperty("background", COLORS[c.tier]);
     stage.setAttribute("aria-label", i < cards.length - 1 ? "Siguiente carta" : "Continuar");
     await wait(quick ? 0 : T >= 5 ? 1100 : 240);
@@ -307,7 +307,7 @@ export function reveal(result, rarities, done, { single = false, title = "Tu sob
   function summary() {
     const wins = (result.completed || []).map((n) => `¡Colección ${n} completada! +3 sobres de colección`);
     el.className = "reveal sum"; el.style.removeProperty("--c");
-    el.innerHTML = `<h1>${esc(title)}</h1><div class="grid five">${cards.map((c, k) => `<figure style="--d:${k * 110}ms">${cardHTML(c)}<figcaption><b>${esc(c.name)}</b><span class="${c.is_new ? "new" : "dup"}">${c.is_new ? "Nueva" : `Tienes ${c.copies}`}</span></figcaption></figure>`).join("")}</div>
+    el.innerHTML = `<h1>${esc(title)}</h1><div class="grid five">${cards.map((c, k) => `<figure style="--d:${k * 110}ms">${cardHTML(c)}<figcaption><b>${esc(c.name)}</b><span class="${c.is_new ? "new" : "dup"}">${c.is_new ? "Nueva" : `Tienes ${c.copies}`}</span>${c.copies > 1 ? seekHTML(c.id) : ""}</figcaption></figure>`).join("")}</div>
       ${wins.map((w) => `<p class="win">${esc(w)}</p>`).join("")}<button class="btn big">Continuar</button>`;
     if (!quick) cards.forEach((c, k) => setTimeout(() => { sound.slide(k * 0.3 - 0.6); sound.bell([466.2, 587.3, 698.5, 880, 932.3][k % 5], 0.05, 0.9, 0.05); }, k * 110));
     loadPhotos(el); $(".btn", el).onclick = finish; $(".btn", el).focus({ preventScroll: true });

@@ -17,6 +17,8 @@ try { if (localStorage.getItem("suave") === "1") document.documentElement.classL
 
 // ── Iconos (trazo) ──
 const I = {
+  eye: '<path d="M2.500 12c2.500-4.300 5.700-6.500 9.500-6.500s7 2.200 9.500 6.500c-2.500 4.300-5.700 6.500-9.500 6.500S5 16.300 2.500 12z"/><circle cx="12" cy="12" r="3"/>',
+  gift: '<path d="M4 11h16v9.500H4zM3 7.500h18V11H3zM12 7.500v13M12 7.500C10 3 5.500 3.500 7 6.500c.6 1 3 1 5 1zM12 7.500c2-4.500 6.500-4 5-1-.6 1-3 1-5 1z"/>',
   wheel: '<circle cx="12" cy="13" r="8.500"/><circle cx="12" cy="13" r="1.800"/><path d="M12 4.500v6.700M12 14.800v6.700M4.600 8.800l5.800 3.300M13.600 13.900l5.800 3.300M19.400 8.800l-5.800 3.300M10.400 13.900l-5.800 3.300M10 1.500h4l-2 3.200z"/>',
   trophy: '<path d="M7 3h10v6.500a5 5 0 0 1-10 0zM7 5H3.500c0 3.500 1.200 5.500 3.900 6M17 5h3.500c0 3.500-1.200 5.500-3.900 6M12 14.500V18M8 21h8M9.500 18h5l.8 3h-6.600z"/>',
   scroll: '<path d="M7 3h11.500a2 2 0 0 1 2 2v2H17M7 3a2 2 0 0 1 2 2v12.500M17 7v11a3 3 0 0 1-3 3H5.500A2.500 2.500 0 0 1 3 18.500V17.500h11V18.500M11.500 10.500l1.300 1.300 2.200-2.500"/>',
@@ -170,6 +172,8 @@ export const bondMark = (cls = "bmark") => `<svg class="${cls}" viewBox="0 0 200
 export const bondCover = (name) => `<div class="bondcover">${bondMark()}<b>${esc(name)}</b><span>Lealtad</span></div>`;
 
 // ── Sobre ──
+// Cartas mías que busca alguien: { id de carta: [{ id, name }] }
+let wanted = {}; export const setWanted = (w) => (wanted = w?.by || {}), seekers = (id) => wanted[id] || [], seekHTML = (id) => { const l = seekers(id); return l.length ? `<span class="seek">${icon("eye")}La ${l.length === 1 ? "busca" : "buscan"} ${esc(new Intl.ListFormat("es").format(l.map((x) => x.name)))}</span>` : ""; };
 // El dorado lleva la portada del sobre general bañada en oro; sin portada, su dibujo
 let goldCover = null; export const setGold = (p) => (goldCover = p || null);
 export function packArt(cover, title, hue = null) {
