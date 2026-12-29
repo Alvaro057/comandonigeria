@@ -1,6 +1,6 @@
 import { xmas, theme, greeting, garland, hat, snow, decorate, setTheme } from "./navidad.js";
 import { sb, rpc, fresh as news, upload, shrink, login, join, logout, changePassword } from "./api.js";
-import { soft, setPhoto, lvBadge, $, $$, esc, fmt, icon, logo, crown, cardHTML, colNames, colHue, avatars, looks, my, gift, giftIcon, tags, titleHTML, ava, label, packArt, loadPhotos, pour, toast, run, sheet, ask, sound, music, autoplay, useFrame } from "./ui.js";
+import { soft, setPhoto, lvBadge, $, $$, esc, fmt, icon, logo, crown, cardHTML, colNames, colHue, avatars, looks, my, gift, giftIcon, tags, titleHTML, ava, label, packArt, setGold, loadPhotos, pour, toast, run, sheet, ask, sound, music, autoplay, useFrame } from "./ui.js";
 import { flow } from "./premio.js";
 import { duelArt } from "./iconos.js";
 import { mountPack, reveal } from "./pack.js";
@@ -24,7 +24,7 @@ let ticking, selling, achs = null, lvs = null;
 export const rar = (t) => me.rarities.find((r) => r.tier === t);
 const swap = (to, from) => { if (from) { Object.keys(to).forEach((k) => delete to[k]); Object.assign(to, from); } };
 const faces = async () => { const [a, l] = await Promise.all(["avatars", "looks"].map((f) => rpc(f).catch(() => null))); swap(avatars, a); swap(looks, l); };
-export const refresh = async () => { [me] = await Promise.all([rpc("my_state"), faces()]); my.look = me.look || {}; setTheme(me.theme); wearFrames(my.look.cardframe?.s); me.collections.sort((a, b) => !!b.base - !!a.base || !!a.secret - !!b.secret);   // la del propio sobre Comando, siempre primero
+export const refresh = async () => { [me] = await Promise.all([rpc("my_state"), faces()]); my.look = me.look || {}; setGold(me.general_cover); setTheme(me.theme); wearFrames(my.look.cardframe?.s); me.collections.sort((a, b) => !!b.base - !!a.base || !!a.secret - !!b.secret);   // la del propio sobre Comando, siempre primero
   setShows(me.relic?.shows);
   const bond = me.collections.find((k) => k.secret); if (bond) { colHue.set(bond.id, 350); useFrame(bond.frame_path); }
   const own = me.collections.filter((k) => !k.base && !k.secret); own.forEach((k, i) => colHue.set(k.id, HUES[(own.length - 1 - i) % HUES.length]));

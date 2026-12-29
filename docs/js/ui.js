@@ -1,4 +1,5 @@
 import { goldArt } from "./oro.js";
+import { gild } from "./gild.js";
 import { photo } from "./api.js";
 import { FX, FOILS, startFx } from "./fx.js";
 import "./foil.js";
@@ -124,8 +125,8 @@ const io = new IntersectionObserver((es) => es.forEach((e) => {
 // Los diseños de sobre son morados: a los de colección se les cambia el morado por su color.
 // Solo se toca esa franja de tonos, así la piel, el dorado y los blancos quedan igual.
 const dyes = new Map();
-function dyed(path, hue) {
-  const key = `${path}|${hue}`;
+function dyed(path, tone) {
+  const key = `${path}|${tone}`, gold = tone === "oro", hue = +tone;
   if (!dyes.has(key)) dyes.set(key, (async () => {
     const u = await photo(path); if (!u) { dyes.delete(key); return null; }
     try {
@@ -133,7 +134,7 @@ function dyed(path, hue) {
       const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true });
       c.width = img.naturalWidth; c.height = img.naturalHeight; g.drawImage(img, 0, 0);
       const px = g.getImageData(0, 0, c.width, c.height), d = px.data, edge = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
-      for (let i = 0; i < d.length; i += 4) {
+      if (gold) gild(d); else for (let i = 0; i < d.length; i += 4) {
         const R = d[i], G = d[i + 1], B = d[i + 2], hi = R > G ? (R > B ? R : B) : G > B ? G : B, lo = R < G ? (R < B ? R : B) : G < B ? G : B, k = hi - lo;
         if (k < 6 || !d[i + 3]) continue;
         const h = 60 * (hi === R ? ((G - B) / k + 6) % 6 : hi === G ? (B - R) / k + 2 : (R - G) / k + 4);
@@ -149,7 +150,7 @@ function dyed(path, hue) {
   return dyes.get(key);
 }
 export async function setPhoto(img) {
-  const u = await (img.dataset.paint ? picture(img.dataset.paint) : img.dataset.hue ? dyed(img.dataset.photo, +img.dataset.hue) : photo(img.dataset.photo));
+  const u = await (img.dataset.paint ? picture(img.dataset.paint) : img.dataset.hue ? dyed(img.dataset.photo, img.dataset.hue) : photo(img.dataset.photo));
   if (u) { img.onload = () => img.classList.add("on"); img.src = u; }
   else img.closest(".ava") ? img.remove() : img.closest(".card,.pack,.banner")?.classList.add("nophoto");
 }
@@ -169,8 +170,10 @@ export const bondMark = (cls = "bmark") => `<svg class="${cls}" viewBox="0 0 200
 export const bondCover = (name) => `<div class="bondcover">${bondMark()}<b>${esc(name)}</b><span>Lealtad</span></div>`;
 
 // ── Sobre ──
+// El dorado lleva la portada del sobre general bañada en oro; sin portada, su dibujo
+let goldCover = null; export const setGold = (p) => (goldCover = p || null);
 export function packArt(cover, title, hue = null) {
-  if (cover === "oro") return goldArt();
+  if (cover === "oro") return goldCover ? `<img class="art" alt="" draggable="false" data-photo="${esc(goldCover)}" data-hue="oro">` : goldArt();
   if (cover) return `<img class="art" alt="" draggable="false" data-photo="${esc(cover)}"${hue === null ? "" : ` data-hue="${hue}"`}>`;
   const teeth = (y) => Array.from({ length: 27 }, (_, i) => `<rect x="${64 + i * 32.8}" y="${y}" width="15" height="92" fill="url(#pt)"/>`).join("");
   return `<svg class="art" viewBox="0 0 1024 1536" aria-hidden="true"${hue === null ? "" : ` style="filter:hue-rotate(${hue - 275}deg)"`}><defs><linearGradient id="pb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b1a80"/><stop offset=".3" stop-color="#150b24"/><stop offset=".7" stop-color="#0d0817"/><stop offset="1" stop-color="#5a2199"/></linearGradient><linearGradient id="pt" x1="0" x2="1"><stop offset="0" stop-color="#2a0f49"/><stop offset=".5" stop-color="#d59bff"/><stop offset="1" stop-color="#2a0f49"/></linearGradient></defs>
