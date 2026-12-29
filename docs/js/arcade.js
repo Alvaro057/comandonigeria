@@ -61,7 +61,7 @@ export async function arcade(app, me, { head, refresh, route }) {
 
 // Abrir un juego desde su propia pantalla, sin portada
 export const launch = (key, x) => session(key, { fixed: true, ready: Promise.resolve(), recs: "", now: true, ...x });
-function session(key, { refresh, route, fixed, ready, recs, me, now, net }) {
+function session(key, { refresh, route, fixed, ready, recs, me, now, net, map = "casino", hard = false, saved = null, nueva = false }) {
   const g = GAMES[key], el = document.createElement("div"), from = document.activeElement;
   el.className = "play"; el.dataset.game = key; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", g.name);
   $("#overlay").append(el); let run, engine, dirty = false; music.zone(key.startsWith("fusion") ? "calma" : "juego");
@@ -80,9 +80,9 @@ function session(key, { refresh, route, fixed, ready, recs, me, now, net }) {
   async function start() {
     engine?.stop(); await Promise.race([ready, new Promise((r) => setTimeout(r, 1500))]);
     // Sin conexión se puede jugar igual, pero no se guarda
-    run = (net ? rpc("zt_partida", { p_room: net.room.id }) : rpc("start_game", { p_game: key })).catch(() => null);
+    run = (net ? rpc("zt_partida", { p_room: net.room.id }) : saved ? rpc("zt_sigue", { p_run: saved.run }) : g.own ? rpc("zt_empieza", { p_map: map, p_hard: hard }) : rpc("start_game", { p_game: key })).catch(() => null);
     el.innerHTML = `<canvas tabindex="0" aria-label="${g.name}"></canvas><div class="hud"><b data-s>0</b></div><button class="x" data-x aria-label="Salir del juego">${icon("close")}</button>`;
-    if (g.own) { el.innerHTML = `<div class="load"></div>`; const m = await import("./ztarders.js"); if (!el.isConnected) return; engine = m.ztarders(el, { who: me.display_name, pet: me.look?.mascota?.s, look: me.look, runId: () => run, onOver: over, net }); return; }
+    if (g.own) { el.innerHTML = `<div class="load"></div>`; const m = await import("./ztarders.js"); if (!el.isConnected) return; engine = m.ztarders(el, { who: me.display_name, pet: me.look?.mascota?.s, look: me.look, runId: () => run, onOver: over, onOut: close, net, map, hard, saved, nueva }); saved = null; nueva = false; return; }
     const n = $("[data-s]", el), cv = $("canvas", el); cv.focus({ preventScroll: true });
     engine = play(cv, key, { onScore(v) { n.textContent = v; n.classList.remove("hit"); void n.offsetWidth; n.classList.add("hit"); }, onOver: over });
     $("[data-x]", el).onclick = close;
@@ -99,8 +99,8 @@ function session(key, { refresh, route, fixed, ready, recs, me, now, net }) {
     $("[data-b]", box).textContent = r ? (r.record ? pts(score).replace(/^\S+ /, "") : r.team ? "" : `Tu récord: ${fmt(r.best)}`) : why;
     const bits = r ? `<div><span>Bits</span><b class="bitc">${r.bits ? `+${r.bits}` : "0"}</b><small>${r.bits_today >= r.bits_day ? "Límite diario alcanzado" : `${r.bits_today} de ${r.bits_day} hoy`}</small></div>` : "";
     const rows = !r ? "" : !(r.daily || r.always) ? `<div class="res">${bits}</div>` : `<div class="res"><div><span>Polvo</span><b>${r.dust ? `+${r.dust}` : "0"}</b><small>${r.earned >= 120 ? "Límite diario alcanzado" : `${r.earned} de 120 hoy`}</small></div>${bits}${r.team ? "" : `<div><span>Puesto</span><b>${r.place}.º</b><small>${r.place === 1 ? "Líder actual" : fixed ? "Clasificación semanal" : "Clasificación diaria"}</small></div>`}</div>`;
-    $(".gm", box).insertAdjacentHTML("beforeend", `${rows}${net && !net.room.host ? `<p class="hint">Si ${esc(net.team[0].name)} empieza otra, entrarás sin hacer nada.</p>` : `<button class="btn big" data-again>${icon("replay")} ${net ? "Otra juntos" : "Repetir"}</button>`}<button class="link" data-x>Salir</button>`);
-    if ($("[data-again]", box)) $("[data-again]", box).onclick = net ? () => { if (net.team.slice(1).some((p) => net.room.up(p.id))) net.room.begin(); else toast("Ya no queda nadie en la sala", true); } : start; $("[data-x]", box).onclick = close;
+    $(".gm", box).insertAdjacentHTML("beforeend", `${rows}${net?.room.gone ? "" : net && !net.room.host ? `<p class="hint">Si ${esc(net.team.find((p) => p.id === net.room.boss)?.name || "tu compañero")} empieza otra, entrarás sin hacer nada.</p>` : `<button class="btn big" data-again>${icon("replay")} ${net ? "Otra juntos" : "Repetir"}</button>`}<button class="link" data-x>Salir</button>`);
+    if ($("[data-again]", box)) $("[data-again]", box).onclick = net ? () => { if (net.team.some((p) => p.id !== net.room.me && net.room.up(p.id))) net.room.begin(); else toast("Ya no queda nadie en la sala", true); } : start; $("[data-x]", box).onclick = close;
     setTimeout(() => $("[data-again]", box)?.focus({ preventScroll: true }), 250);   // para que un toque de más no reinicie
   }
   el.addEventListener("keydown", (e) => e.key === "Escape" && (!g.own || !$(".zt-top", el) || $(".end:not(.zt-menu)", el)) && close());

@@ -1,5 +1,6 @@
 // Ztarders: los cosméticos. Trajes, camuflajes, muertes y linternas. "s" = solo se consiguen completando el secreto.
 import { cv, sh, ball, box, drawGun, heroHead, bodies, SUITS } from "./ztarte.js";
+import { elfHead, cuerpos, HEADS } from "./znavarte.js";
 
 const PI2 = Math.PI * 2, S = Math.sin, C = Math.cos;
 const head = (fn) => () => cv(120, 120, (g) => { g.translate(60, 60); ball(g, 0, 0, 55, "#0c0a08"); fn(g); });
@@ -11,6 +12,8 @@ export const TRAJES = {
   medico: { n: "Médico de guardia", p: 220, head: head((g) => { ball(g, 0, 0, 47, "#c89a74"); sh(g, "M-48-6Q-46-50 0-50 46-50 48-6 0-22-48-6Z", "#4f8a80"); ball(g, -15, -1, 5, "#17110d"); ball(g, 15, -1, 5, "#17110d"); sh(g, "M-40 10Q0 0 40 10L32 38Q0 52-32 38Z", "#cfe0dc"); sh(g, "M-34 18H34M-30 27H30", null, "#9ab0ac", 2); ball(g, 26, -32, 9, "#d8dcd8"); ball(g, 26, -32, 5, "#8fa8a4"); }), body: body("#c9ccc4", "#5a8a82", (g) => { sh(g, "M8-6h3v-3h3v3h3v3h-3v3h-3v-3H8Z", "#a01c18"); sh(g, "M-14 4Q-8 8-9 15L-15 12Z", "#6a100ecc"); }) },
   crupier: { n: "Crupier maldito", p: 250, head: head((g) => { ball(g, 0, 0, 47, "#a8a493"); sh(g, "M-46-10Q-40-50 0-50 40-50 46-10 26-30 0-30-26-30-46-10Z", "#15110f"); sh(g, "M-50-6Q0-34 50-6L44 6Q0-14-44 6Z", "#1d6a48"); eyes(g, "#d02a1a", 8, 5.5); sh(g, "M-20 26Q0 18 20 26L15 32Q0 26-15 32Z", "#2a0a08"); }), body: body("#17131a", "#d0c8b8", (g) => { sh(g, "M-7-15L0-11 7-15V-8L0-11-7-8Z", "#a01c18"); ball(g, 0, -3, 1.3, "#17131a"); ball(g, 0, 2, 1.3, "#17131a"); }) },
   hazmat: { n: "Traje antirradiación", s: 1, head: head((g) => { ball(g, 0, 0, 52, "#c8a01c"); ball(g, 0, 0, 46, "#e0b82a"); box(g, -34, -24, 68, 40, 16, "#1a1a14"); box(g, -30, -20, 60, 32, 13, "#3a5a4a"); sh(g, "M-22-16L-4-16-18 8-28 8Z", "#ffffff40"); for (const x of [-20, 20]) { ball(g, x, 32, 11, "#2a2a24"); ball(g, x, 32, 6, "#5a5a50"); } }), body: body("#d0a820", "#a8841a", (g) => { ball(g, 10, -1, 5.5, "#1a1a14"); for (let i = 0; i < 3; i++) { const a = i * 2.09 - 1.57; g.fillStyle = "#e0b82a"; g.beginPath(); g.moveTo(10, -1); g.arc(10, -1, 4.6, a - 0.5, a + 0.5); g.fill(); } g.fillStyle = "#1a1a14"; g.fillRect(-18, 9, 36, 3); }) },
+  duende: { n: "Duende del turno de noche", s: 1, head: () => cv(120, 120, (g) => g.drawImage(elfHead(0, true), 2, -4, 116, 126)), body: () => cuerpos("duende")[0] },
+  krampus: { n: "Krampus", s: 1, head: () => cv(120, 120, (g) => g.drawImage(HEADS.krampus(), 0, -8, 120, 124)), body: () => cuerpos("krampus")[0] },
   espectro: { n: "Espectro", s: 1, head: head((g) => { ball(g, 0, 0, 52, "#0a1a24"); sh(g, "M-48 34Q-54-48 0-52 54-48 48 34 28 52 0 52-28 52-48 34Z", "#101c28", "#2ad8ff", 2.5); sh(g, "M-30 22Q-34-28 0-34 34-28 30 22 12 38 0 38-12 38-30 22Z", "#02060a"); eyes(g, "#5af0ff", -2, 8); }), body: body("#0e1a26", "#17303f", (g) => sh(g, "M-14-10L-8 14M14-10L8 14M-3-2L0 12 3-2", null, "#2ad8ffb0", 1.6)) },
   rey: { n: "Rey del casino", s: 1, head: head((g) => { ball(g, 0, 0, 50, "#7a5210"); ball(g, 0, 0, 46, "#d8a42a"); sh(g, "M-30-8L-6-2-10 8-28 6ZM30-8L6-2 10 8 28 6Z", "#120a04"); ball(g, -17, 1, 3, "#ff3a1a"); ball(g, 17, 1, 3, "#ff3a1a"); sh(g, "M-4 4L0 16 4 4ZM-22 24Q0 34 22 24L16 34Q0 42-16 34Z", "#3a2206"); sh(g, "M-40-22L-46-54-22-40 0-60 22-40 46-54 40-22Q0-36-40-22Z", "#ffd45c", "#7a4f0c", 3); for (const x of [-24, 0, 24]) ball(g, x, -34, 4, "#b01c1c"); }), body: body("#5a0e18", "#e0b040", (g) => { sh(g, "M-19-6Q-20-16-8-17L-12 18-16 17ZM19-6Q20-16 8-17L12 18 16 17Z", "#7a1622"); g.fillStyle = "#e0b040"; g.fillRect(-17, 8, 34, 3); }) },
 };
@@ -25,6 +28,10 @@ export const CAMOS = {
   hueso: { n: "Osario", s: 1, c: ["#cfc4a4", "#6a5e48", "#8a7c60"], f: (g) => { for (let x = -22; x < 50; x += 11) { ball(g, x, (x / 11) & 1 ? 3 : -3, 3.4, "#f4ecd4"); ball(g, x - 1.2, ((x / 11) & 1 ? 3 : -3) - 0.4, 0.9, "#2a2014"); ball(g, x + 1.2, ((x / 11) & 1 ? 3 : -3) - 0.4, 0.9, "#2a2014"); } } },
   diamante: { n: "Diamante", s: 1, c: ["#a8e4f8", "#4a8aa8", "#78bcd4"], f: (g) => { for (let x = -28; x < 54; x += 6) for (let y = -16; y < 16; y += 6) { sh(g, `M${x} ${y}l3-3 3 3-3 3z`, (x + y) % 12 ? "#e8fcff" : "#7ac8e8"); } } },
   vacio: { n: "Vacío", s: 1, c: ["#1a0e2e", "#0c0618", "#241040"], f: (g) => { spots(g, 46, (x, y, r) => ball(g, x, y, 0.5 + r() * 1.3, r() < 0.6 ? "#fff" : "#c08aff")); spots(g, 7, (x, y, r) => ball(g, x, y, 5 + r() * 4, "#8a3aff50")); } },
+  caramelo: { n: "Bastón de caramelo", s: 1, c: ["#f4ece4", "#a81e2a", "#e8dcd0"], f: (g) => { for (const [w, c, o] of [[5, "#c81e2c", 0], [1.2, "#1f8a4a", 5.5]]) { g.strokeStyle = c; g.lineWidth = w; for (let x = -50; x < 70; x += 11) { g.beginPath(); g.moveTo(x + o, 18); g.lineTo(x + o + 16, -18); g.stroke(); } } } },
+  m_carbon: { n: "Carbón encendido", s: 1, m: 1, c: ["#1c1a1e", "#0a090c", "#2a262c"], f: (g) => { spots(g, 24, (x, y, r) => sh(g, `M${x | 0} ${y | 0}l5-3 4 4-3 5-5-1Z`, "#0c0b0e", r() < 0.6 ? "#ff7a1a" : "#ffd24a", 1)); } },
+  m_ballesta: { n: "Menta y fresa", s: 1, m: 1, c: ["#d8f4e4", "#2a8a5a", "#f0a8b8"], f: (g) => { g.lineWidth = 3; for (let x = -40, i = 0; x < 64; x += 7, i++) { g.strokeStyle = i % 2 ? "#e84a6a" : "#3ac88a"; g.beginPath(); g.moveTo(x, -16); g.quadraticCurveTo(x + 9, 0, x, 16); g.stroke(); } } },
+  m_bolas: { n: "Hielo antiguo", s: 1, m: 1, c: ["#b8e4f4", "#3a7a9a", "#80c0dc"], f: (g) => { g.strokeStyle = "#f4fdff"; g.lineWidth = 1; spots(g, 14, (x, y, r) => { const l = 3 + r() * 4; for (let i = 0; i < 3; i++) { const a = (i * Math.PI) / 3; g.beginPath(); g.moveTo(x - C(a) * l, y - S(a) * l); g.lineTo(x + C(a) * l, y + S(a) * l); g.stroke(); } }); } },
   // Acabados de arma dominada
   m_pistola: { n: "Plata grabada", s: 1, m: 1, c: ["#e4eaf0", "#66707c", "#aab6c2"], f: (g) => curl(g, "#4a5460", 1.200) },
   m_recortada: { n: "Brasas", s: 1, m: 1, c: ["#2a1410", "#120806", "#3a1a10"], f: (g) => spots(g, 60, (x, y, r) => { ball(g, x, y, 0.6 + r() * 2.2, r() < 0.4 ? "#ffd24a" : r() < 0.6 ? "#ff6a1a" : "#8a1c0a"); }) },
@@ -40,9 +47,9 @@ export const CAMOS = {
 };
 export const MUERTES = {
   azul: { n: "Llama azul", p: 150, c: ["#2a6aff", "#5ac8ff", "#d8f4ff", "#1a3a9a"], m: "#0c1a3a" }, toxica: { n: "Residuo tóxico", p: 150, c: ["#7ad02a", "#c8ff5a", "#3a7a14", "#e8ffb0"], m: "#1c3a0c" },
-  infierno: { n: "Fuego infernal", s: 1, c: ["#ff4a0a", "#ffb01f", "#fff0a0", "#8a1404"], m: "#2a0c04", r: "#ff5a1a" }, abismo: { n: "Al abismo", s: 1, c: ["#7a2aff", "#c08aff", "#1a0830", "#ffffff"], m: "#140626", r: "#8a3aff" },
+  infierno: { n: "Fuego infernal", s: 1, c: ["#ff4a0a", "#ffb01f", "#fff0a0", "#8a1404"], m: "#2a0c04", r: "#ff5a1a" }, ventisca: { n: "Ventisca", s: 1, c: ["#e8f6ff", "#9adfff", "#ffffff", "#4a9ac8"], m: "#1a3444", r: "#c8f0ff" }, abismo: { n: "Al abismo", s: 1, c: ["#7a2aff", "#c08aff", "#1a0830", "#ffffff"], m: "#140626", r: "#8a3aff" },
 };
-export const LUCES = { fria: { n: "Luz fría", p: 100, c: "#b8dcff" }, verde: { n: "Visión nocturna", p: 120, c: "#7aff8a" }, roja: { n: "Luz de emergencia", p: 120, c: "#ff6a5a" }, espectral: { n: "Luz espectral", s: 1, c: "#b07aff" } };
+export const LUCES = { fria: { n: "Luz fría", p: 100, c: "#b8dcff" }, verde: { n: "Visión nocturna", p: 120, c: "#7aff8a" }, roja: { n: "Luz de emergencia", p: 120, c: "#ff6a5a" }, espectral: { n: "Luz espectral", s: 1, c: "#b07aff" }, aurora: { n: "Aurora boreal", s: 1, c: "#5affc0" } };
 export const ROPA = { zpiel: TRAJES, zarma: CAMOS, zmuerte: MUERTES, zluz: LUCES };
 export const TIPO = { zpiel: "Trajes", zarma: "Camuflajes", zmuerte: "Muertes", zluz: "Linternas" };
 

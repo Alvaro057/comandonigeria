@@ -6,9 +6,13 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzm";
+export const EDITION = "1.1-zzzn";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzn", "todos", "Ztarders, mapa nuevo: Última Navidad. Los zombis han llegado al Polo Norte y tú solo eras un duende. Se abre con el Pase Premium y te lo quedas para siempre; sin pase, entras si te invitan"],
+  ["1.1-zzzn", "todos", "Ztarders: modo pesadilla en cada mapa al llegar a su ronda 15, con su propia clasificación"],
+  ["1.1-zzzn", "todos", "Ztarders: puedes salir y seguir la partida otro día, y en equipo ya no se acaba si alguien se cae: otro toma el mando y se puede volver a entrar"],
+  ["1.1-zzzn", "todos", "Ztarders: zombis más variados, cada arma con su sonido y su retroceso, y una guía corta para la primera partida"],
   ["1.1-zzzm", "todos", "Ztarders: rondas de perros, sorpresas a partir de la ronda 15, segunda mejora con efectos, 4 ventajas nuevas y retos para dominar cada arma"],
   ["1.1-zzzl", "todos", "Juegos: los de hoy y los de siempre van ahora en apartados distintos"],
   ["1.1-zzzl", "todos", "El nombre dorado es solo para quien tiene el Pase Premium, mientras dure el pase"],

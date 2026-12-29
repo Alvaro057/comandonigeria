@@ -25,7 +25,7 @@ const MSG = {
   NO_PASS: "Ahora mismo no hay ningún pase en marcha, o ya lo tienes pedido.", PASS_OVERLAP: "Ya hay otro pase publicado en esas fechas.", BAD_DATES: "Tiene que terminar después de empezar.", BAD_REWARD: "Hay un premio sin elegir o con una cantidad rara.",
   NO_SONG: "Canción no disponible.", SONG_LOCKED: "Canción bloqueada.",
   LIVE_GONE: "Esa partida ya ha terminado.",
-  ZT_GONE: "Esa partida ya no está disponible.", ZT_FULL: "La sala está completa.",
+  ZT_GONE: "Esa partida ya no está disponible.", ZT_PASE: "Ese mapa es de quien tiene el Pase Premium.", ZT_DURO: "Llega antes a la ronda 15 de ese mapa.", ZT_FULL: "La sala está completa.",
   VS_GONE: "Ese versus ya no está disponible.", VS_ALONE: "Hace falta al menos otro jugador listo.", VS_MANY: "Elige de 1 a 4 rivales.", VS_FAST: "Demasiados retos seguidos. Espera un minuto.",
   BAD_DECK: "Mazo no válido: 5 cartas distintas y máximo 2 altas.", FEW_CARDS: "Cartas insuficientes para formar un mazo.", FIGHT_LIMIT: "Límite diario de combates alcanzado.", FIGHT_SAME: "A esa persona ya la has retado dos veces hoy.", NO_DUEL: "El combate ha terminado.", DUEL_BUSY: "Ya tienes un combate en curso.", RIVAL_BUSY: "El jugador está en otro combate.", BAD_MOVE: "Acción no disponible.",
   NO_RELIC: "Reliquia no disponible.", HAVE_FRAG: "Fragmento ya obtenido.", FEW_FRAGS: "Fragmentos insuficientes.",
