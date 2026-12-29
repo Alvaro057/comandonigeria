@@ -6,9 +6,11 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zs";
+export const EDITION = "1.1-zt";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zt", "todos", "Cumpleaños: pon el tuyo y ese día tendrás un regalo, con la app de fiesta para todo el grupo"],
+  ["1.1-zt", "admin", "En Panel, Personas ves el cumpleaños de cada uno y puedes corregirlo"],
   ["1.1-zs", "todos", "El menú tiene música propia en cada fiesta: ahora mismo, la de Navidad"],
   ["1.1-zs", "admin", "En Panel, Temáticas puedes escuchar la música de cada fiesta. En Mi música salen solo las canciones del grupo"],
   ["1.1-zr", "todos", "Banda sonora nueva: cada zona tiene su tema, el menú, la tienda, las partidas y los combates"],

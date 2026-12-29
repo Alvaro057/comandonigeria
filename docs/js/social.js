@@ -22,6 +22,7 @@ function story(f, rar) {
     complete: `${b} ${has} completado <b>${esc(f.detail)}</b>`, streak: `${b} ${f.mine ? "llevas" : "lleva"} ${esc(f.detail)} días seguidos abriendo sobres`,
     game: `${b} ${has} ganado <b>${esc(GAMES[(f.detail || "").split(":")[0]]?.name || "el juego del día")}</b> con ${esc((f.detail || "").split(":")[1])} puntos`,
     level: `${b} ${f.mine ? "has llegado" : "ha llegado"} al <b>nivel ${esc(f.detail)}</b>`,
+    bday: f.mine ? "Hoy es <b>tu cumpleaños</b>" : `Hoy es el cumple de ${b}. ¡Felicidades!`,
     join: f.mine ? "Te has unido al Comando" : `${b} se ha unido al Comando`,
   }[f.kind];
 }

@@ -111,3 +111,5 @@ body.mus-on #app { padding-bottom: 210px; } #app.auth ~ #mus-bar { display: none
 .ptools { flex-wrap: wrap; }
 @media (min-width: 1000px) { #mus-bar { inset: auto 24px 24px auto; width: 380px; margin: 0; } body.mus-on #app { padding-bottom: 130px; } .mus-now { padding: 20px 60px 12px; } }
 @media (prefers-reduced-motion: reduce) { .mus-eq i, .mus-play .i { animation: none !important; } }
+.cakeart { display: grid; place-items: center; } .cakeart svg { width: 132px; } .cflame { transform-box: fill-box; transform-origin: 50% 100%; animation: cflame .5s ease-in-out infinite alternate; } @keyframes cflame { to { transform: scale(.86, 1.12) rotate(3deg); } } .menu [data-cumv] { margin-left: auto; }
+.splash .sptiles figure > div > .i { width: 46px; height: 46px; }

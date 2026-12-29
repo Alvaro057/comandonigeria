@@ -162,6 +162,7 @@ function home(top = prizes()) {
     me.trades_in ? note("#/intercambiar", "swap", me.trades_in === 1 ? "Nueva oferta de intercambio" : `${me.trades_in} ofertas de intercambio`) : me.trades_news ? note("#/intercambiar", "swap", "Respuesta a tu oferta de intercambio") : "",
     me.wishes_in ? note("#/sugerencias", "bulb", me.wishes_in === 1 ? "Una sugerencia nueva en el buzón" : `${me.wishes_in} sugerencias nuevas en el buzón`) : "",
     me.group.prize ? note("#/misiones", "target", `Objetivo del grupo completado: +${gift("pack", me.group.prize)}`) : "",
+    me.bdays?.length ? note("#/muro", "cake", `Hoy es el cumple de ${esc(new Intl.ListFormat("es").format(me.bdays))}`) : "",
     me.orders_new ? note("#/tienda", "shop", "Tu pedido se ha actualizado") : "",
     me.orders_in ? note("#/panel/pedidos", "shop", me.orders_in === 1 ? "Un pedido por entregar" : `${me.orders_in} pedidos por entregar`) : "",
     me.photos_new ? note("#/proponer", "camera", me.photos_new === 1 ? "Una de tus fotos ha sido revisada" : `${me.photos_new} fotos tuyas revisadas`) : "",
@@ -386,6 +387,7 @@ async function profile() {
       <label>${icon("dust")}Reducir efectos<input type="checkbox" role="switch" data-soft ${document.documentElement.classList.contains("suave") ? "checked" : ""}></label>
       <label>${icon("bell")}Avisos en el móvil<input type="checkbox" role="switch" data-push></label>
       ${needsMotionPermission() ? `<button data-gyro>${icon("cards")}Brillo al mover el móvil${icon("next")}</button>` : ""}
+      <button data-cum>${icon("cake")}Mi cumpleaños<span class="hint" data-cumv></span>${me.birthday ? "" : icon("next")}</button>
       <button data-p>${icon("user")}Cambiar contraseña${icon("next")}</button>
       <button data-o>${icon("back")}Cerrar sesión</button></div><a class="ver" href="#/version">Versión ${VERSION}</a>`;
   import("./looks.js").then((m) => m.dress($("[data-look]"), me.look)); $$("[data-sc]").forEach((b) => (b.onclick = () => detail(album.find((c) => c.id === b.dataset.sc))));
@@ -408,6 +410,7 @@ async function profile() {
   $("[data-vol]").oninput = (e) => { music.volume = e.target.value / 100; $(".vol output").textContent = `${e.target.value} %`; };
   $("[data-soft]").onchange = (e) => soft(e.target.checked);
   $("[data-sfx]").onchange = (e) => { sound.on = e.target.checked; if (sound.on) sound.reveal(3); };
+  import("./cumple.js").then((c) => { const b = $("[data-cum]"); if (!b) return; if (me.birthday) { $("[data-cumv]").textContent = c.nice(me.birthday); b.onclick = () => toast("Si está mal, pídele al administrador que lo cambie"); } else b.onclick = () => c.askDate(me, async (ok) => { if (ok) { await refresh(); route(true); setTimeout(tellNews, 400); } }); });
   $("[data-i]")?.addEventListener("click", install);
   $("[data-o]").onclick = async () => { await disablePush().catch(() => {}); await logout(); dispatchEvent(new Event("salir")); music.stop(); me = null; location.hash = "#/"; route(); };
   $("[data-p]").onclick = () => {
@@ -510,6 +513,7 @@ async function bought(next) {
   try { const [m, l] = await Promise.all([import("./tienda.js"), rpc("thanks")]); me.bought = 0; if (!l.length) return false; await refresh(); m.thanks(l, me, next); return true; } catch { return false; } finally { thanking = false; }
 }
 async function tellNews() {
+  if (me?.bday_new && !$("#overlay").children.length) return (await import("./cumple.js")).party(me, () => { route(true); setTimeout(tellNews, 400); });
   if (me?.bought && (await bought(() => { route(true); setTimeout(tellNews, 420); }))) return;
   if (me?.surprise && !$("#overlay").children.length && !/panel/.test(location.hash)) { const g = await import("./regalo.js"); g.setCover(me.general_cover); if (g.announce(me.surprise, () => { /^#?\/?$/.test(location.hash) && home(); setTimeout(tellNews, 400); })) return; }
   // Una sola vez por versión: qué ha cambiado
@@ -520,6 +524,7 @@ async function tellNews() {
     return unveil(me, async () => { await refresh(); albumKeep = true; albumCol = me.collections.find((k) => k.secret)?.id ?? albumCol; page[albumCol] = 1; if (location.hash === "#/coleccion") route(); else location.hash = "#/coleccion"; }).catch(console.error);
   }
   if (!me || $("#story") || $("#overlay").children.length) return;
+  if (!me.birthday && !/panel/.test(location.hash)) { const c = await import("./cumple.js"); if (c.pending(me)) return c.askDate(me, async (ok) => { if (ok) { await refresh().catch(() => {}); route(true); } setTimeout(tellNews, 400); }); }
   if (!me.news_new) return tellAlerts();
   const { story } = await import("./story.js");
   await story(async () => { await refresh(); if (!$("#overlay").children.length && !/panel|novedades/.test(location.hash)) route(); setTimeout(tellAlerts, 420); }, me.general_cover).catch(console.error);
