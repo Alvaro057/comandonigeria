@@ -1,6 +1,6 @@
 // Sala de juegos: portada del día, ranking, récords y la pantalla de partida.
 import { rpc } from "./api.js";
-import { $, $$, esc, fmt, icon, ava, loadPhotos, toast, cardHTML } from "./ui.js";
+import { $, $$, esc, fmt, icon, ava, loadPhotos, toast, cardHTML, music } from "./ui.js";
 import { pisaArt } from "./pisa.js";
 import { GAMES, play, cover, loadCards, setHero, setSeed } from "./games.js";
 import { setOwn } from "./fusion.js";
@@ -54,8 +54,8 @@ export async function arcade(app, me, { head, refresh, route }) {
 function session(key, { refresh, route, fixed, ready }) {
   const g = GAMES[key], el = document.createElement("div"), from = document.activeElement;
   el.className = "play"; el.dataset.game = key; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", g.name);
-  $("#overlay").append(el); let run, engine, dirty = false;
-  const close = async () => { engine?.stop(); el.remove(); if (dirty) await refresh().catch(() => {}); from?.focus?.(); route(); };
+  $("#overlay").append(el); let run, engine, dirty = false; music.zone(key.startsWith("fusion") ? "calma" : "juego");
+  const close = async () => { engine?.stop(); el.remove(); music.zone("menu"); if (dirty) await refresh().catch(() => {}); from?.focus?.(); route(); };
 
   function intro() {
     el.innerHTML = `<div class="gm"><div class="gm-art">${cover(key)}</div><h1>${g.name}</h1><p>${g.how}</p><p class="gm-tag">${fixed ? "Otorga polvo y puntúa en la clasificación semanal" : "Otorga polvo y puntúa en la clasificación diaria"}</p>${STARS.has(key) ? `<div class="heropick" hidden></div>` : ""}<button class="btn big" data-go>${icon("play")} Empezar</button><button class="link" data-x>Volver</button></div>`;

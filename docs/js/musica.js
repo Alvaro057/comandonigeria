@@ -6,11 +6,14 @@ import { st, start, toggle, skip, seek, setShuffle, setLoop, setArt } from "./re
 
 const time = (s) => { const n = Math.max(0, Math.floor(s || 0)); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`; };
 const cov = (s) => (s.cover ? `<img alt="" data-photo="${esc(s.cover)}">` : disc(s.name)); setArt(cov);
+// La banda sonora del juego, para oírla entera
+const OST = [["noche", "Noche en Lagos", 73, "Menú y Fusión"], ["mercado", "Mercadillo", 59, "Tienda"], ["partida", "Que no pare", 62, "Asedio, Defensa y juegos del día"], ["duelo", "Cara a cara", 41, "Combates"]].map(([f, name, secs, at]) => ({ id: `bso-${f}`, name, secs, at, file: `audio/${f}.mp3` }));
 const LOOP = { all: "Repetir todas", one: "Repetir esta", off: "No repetir" };
 export async function musica(app, me, { head }) {
   app.innerHTML = `${head("Mi música", "#/")}<div class="load"></div>`;
-  const all = await rpc("songs_home"), mine = all.filter((s) => s.mine && s.audio), rest = all.filter((s) => !s.mine), total = mine.reduce((n, s) => n + +s.secs, 0); if (!location.hash.startsWith("#/musica")) return;
+  const all = await rpc("songs_home"), mine = all.filter((s) => s.mine && s.audio), rest = all.filter((s) => !s.mine), ost = me.role === "admin" ? OST : [], total = mine.reduce((n, s) => n + +s.secs, 0); if (!location.hash.startsWith("#/musica")) return;
   app.innerHTML = `${head("Mi música", "#/")}${mine.length ? `<section class="mus-now" aria-label="Sonando"></section><div class="sec"><h2>Tus canciones</h2><span>${mine.length === 1 ? "1 canción" : `${mine.length} canciones`}, ${Math.round(total / 60)} min</span></div><div class="mus-list">${mine.map((s) => `<button data-s="${s.id}"><span class="mus-cov">${cov(s)}</span><span><b>${esc(s.name)}</b><small>${time(s.secs)}</small></span><em class="mus-eq" aria-hidden="true"><i></i><i></i><i></i></em></button>`).join("")}</div>` : `<div class="empty">${icon("music", "huge")}<h2>Todavía no tienes canciones</h2><p>Consíguelas en la tienda y escúchalas aquí cuando quieras.</p></div>`}
+    ${ost.length ? `<div class="sec"><h2>Banda sonora</h2><span>${ost.length} temas</span></div><div class="mus-list">${ost.map((s) => `<button data-s="${s.id}"><span class="mus-cov">${cov(s)}</span><span><b>${esc(s.name)}</b><small>${esc(s.at)}</small></span><em class="mus-eq" aria-hidden="true"><i></i><i></i><i></i></em></button>`).join("")}</div>` : ""}
     ${rest.length ? `<div class="sec"><h2>Por conseguir</h2><span>${rest.length}</span></div><div class="mus-list off">${rest.map((s) => `<div><span class="mus-cov">${cov(s)}${previewBtn(s.preview, s.name)}</span><span><b>${esc(s.name)}</b><small>${s.unlock === "shop" ? "En la tienda" : "Se consigue como recompensa"}</small></span></div>`).join("")}</div>${rest.some((s) => s.unlock === "shop") ? `<a class="btn line big" href="#/tienda/canciones">Conseguir canciones</a>` : ""}` : ""}`;
   const box = $(".mus-now", app); wireHear(app); loadPhotos(app); if (!box) return; let id = null, drag = false;
   const draw = () => {
@@ -25,5 +28,5 @@ export async function musica(app, me, { head }) {
   let off; const say = (t) => { const e = $(".mus-say", box); e.textContent = t; clearTimeout(off); off = setTimeout(() => (e.textContent = ""), 1800); };
   const tick = () => { const r = $("input", box); if (!r || drag) return; const t = st.song ? st.time : 0, d = st.song ? st.dur : +mine[0].secs; r.max = Math.max(1, Math.round(d)); r.value = Math.round(t); r.style.setProperty("--p", `${(100 * t) / (d || 1)}%`); const [a, b] = $$(".mus-t span", box); a.textContent = time(t); b.textContent = time(d); };
   const clock = setInterval(() => (box.isConnected ? tick() : clearInterval(clock)), 500); addEventListener("reproductor", draw); draw();
-  $$(".mus-list [data-s]", app).forEach((b) => (b.onclick = () => (st.song?.id === b.dataset.s ? toggle() : start(mine, b.dataset.s))));
+  $$(".mus-list [data-s]", app).forEach((b) => (b.onclick = () => (st.song?.id === b.dataset.s ? toggle() : start(b.dataset.s.startsWith("bso-") ? ost : mine, b.dataset.s))));
 }

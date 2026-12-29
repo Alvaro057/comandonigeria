@@ -138,11 +138,15 @@ export const sound = {
 
 // ── Banda sonora ──
 // Cada bucle trae medio segundo de más por cada lado, así el relleno que añade el mp3 no se oye al repetir
-const TRACKS = [["loop", 59.301814], ["loop3", 58.880295], ["loop4", 53.513764]], VOL = 0.34, files = new Map();
-let turn = Math.random() * TRACKS.length | 0;
+// Cada zona de la app tiene sus temas. Las tres instrumentales salen de las canciones del grupo; las demás son originales
+const HOME = [["loop", 59.301814], ["loop3", 58.880295], ["loop4", 53.513764]], NOCHE = ["noche", 72.952834], VOL = 0.34, files = new Map();
+const ZONES = { menu: [...HOME, NOCHE], tienda: [["mercado", 59.275510]], juego: [["partida", 62.435488]], calma: [NOCHE], duelo: [["duelo", 41.642857]] };
+let turn = Math.random() * 3 | 0, where = "menu";
+const tracks = () => (music.full ? ZONES[where] || ZONES.menu : HOME);
 const load = (name) => {
   if (!files.has(name)) files.set(name, fetch(`audio/${name}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).catch((e) => { files.delete(name); console.error(e); }));
-  return files.get(name);
+  const p = files.get(name); if (name !== "hit") { files.delete(name); files.set(name, p); const old = [...files.keys()].filter((k) => k !== "hit"); if (old.length > 2) files.delete(old[0]); }   // en memoria, solo los dos últimos
+  return p;
 };
 let track, fader, level = 1, hit, hitGain;
 export const music = {
@@ -155,15 +159,18 @@ export const music = {
   context() { if (!ac) boot(); if (ac.state !== "running" && !document.hidden) ac.resume(); return ac; },
   async play() {
     if (!this.on || track || this.hold) return;
-    this.context(); const mine = (track = {}), [name, end] = TRACKS[turn++ % TRACKS.length], buf = await load(name);
-    if (track !== mine) return; if (this.hold) return (track = null);
+    this.context(); const mine = (track = {}), L = tracks(), [name, end] = L[turn++ % L.length], buf = await load(name);
+    if (track !== mine) return; mine.name = name; if (this.hold) return (track = null);
     if (!buf) return (track = null);
     const s = ac.createBufferSource(), g = (fader = ac.createGain()); s.buffer = buf; s.loop = true; s.loopStart = 0.5; s.loopEnd = end;
-    g.gain.value = 0; s.connect(g).connect(bus); s.start(0, 0.5); track = s; this.fade(level, 1.2);
+    g.gain.value = 0; s.connect(g).connect(bus); s.start(0, 0.5); track = s; s.name = name; this.fade(level, 1.2);
     // Dos vueltas y cambia de tema, con un fundido
     clearInterval(this.clock); const t0 = ac.currentTime;
-    this.clock = setInterval(() => { if (track !== s) return clearInterval(this.clock); if (ac.currentTime - t0 > (end - 0.5) * 2 - 2) { clearInterval(this.clock); g.gain.cancelScheduledValues(ac.currentTime); g.gain.setTargetAtTime(0, ac.currentTime, 0.9); s.stop(ac.currentTime + 5); track = null; this.play(); } }, 1000);
+    this.clock = setInterval(() => { if (track !== s) return clearInterval(this.clock); if (tracks().length > 1 && ac.currentTime - t0 > (end - 0.5) * 2 - 2) { clearInterval(this.clock); g.gain.cancelScheduledValues(ac.currentTime); g.gain.setTargetAtTime(0, ac.currentTime, 0.9); s.stop(ac.currentTime + 5); track = null; this.play(); } }, 1000);
   },
+  // Cambia de zona: si lo que suena también vale para la nueva, sigue; si no, se funde con el tema de allí
+  full: false,
+  zone(z) { if (where === z) return; where = z; if (!track || tracks().some(([n]) => n === track.name)) return; const on = !!track; this.stop(); if (on) this.play(); },
   stop() { const s = track; track = null; if (s?.stop) { fader.gain.cancelScheduledValues(ac.currentTime); fader.gain.setTargetAtTime(0, ac.currentTime, 0.12); s.stop(ac.currentTime + 0.8); } },
   // 1 = normal, 0 = callada (mientras se abre un sobre)
   fade(to, secs = 0.4) { level = to; if (track?.stop) { fader.gain.cancelScheduledValues(ac.currentTime); fader.gain.setTargetAtTime(to * this.gain(VOL), ac.currentTime, secs); } },
