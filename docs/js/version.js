@@ -6,9 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zza";
+export const EDITION = "1.1-zzb";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzb", "todos", "Cada juego con su tienda: las canciones se compran ahora dentro de Pisa Alpargatas. En la Tienda, Adornos tiene los accesos"],
   ["1.1-zza", "admin", "El Tatami al completo: duelos con amigos, el Maestro, tienda propia y el cinturón junto al nombre. Puedes elegir quién lo prueba y estrenarlo cuando quieras"],
   ["1.1-zz", "admin", "El Tatami, en pruebas y solo para ti: combates de fuego, planta y agua, con cinturones. Está en Inicio, en Jugar"],
   ["1.1-zy", "todos", "Juegos en el iPhone: la pantalla ya no se mueve al arrastrar el dedo"],
