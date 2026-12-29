@@ -1,5 +1,5 @@
 // Ztarders: los cosméticos. Trajes, camuflajes, muertes y linternas. "s" = solo se consiguen completando el secreto.
-import { cv, sh, ball, box, drawGun, heroHead, bodies } from "./ztarte.js";
+import { cv, sh, ball, box, drawGun, heroHead, bodies, SUITS } from "./ztarte.js";
 
 const PI2 = Math.PI * 2, S = Math.sin, C = Math.cos;
 const head = (fn) => () => cv(120, 120, (g) => { g.translate(60, 60); ball(g, 0, 0, 55, "#0c0a08"); fn(g); });
@@ -15,6 +15,7 @@ export const TRAJES = {
   rey: { n: "Rey del casino", s: 1, head: head((g) => { ball(g, 0, 0, 50, "#7a5210"); ball(g, 0, 0, 46, "#d8a42a"); sh(g, "M-30-8L-6-2-10 8-28 6ZM30-8L6-2 10 8 28 6Z", "#120a04"); ball(g, -17, 1, 3, "#ff3a1a"); ball(g, 17, 1, 3, "#ff3a1a"); sh(g, "M-4 4L0 16 4 4ZM-22 24Q0 34 22 24L16 34Q0 42-16 34Z", "#3a2206"); sh(g, "M-40-22L-46-54-22-40 0-60 22-40 46-54 40-22Q0-36-40-22Z", "#ffd45c", "#7a4f0c", 3); for (const x of [-24, 0, 24]) ball(g, x, -34, 4, "#b01c1c"); }), body: body("#5a0e18", "#e0b040", (g) => { sh(g, "M-19-6Q-20-16-8-17L-12 18-16 17ZM19-6Q20-16 8-17L12 18 16 17Z", "#7a1622"); g.fillStyle = "#e0b040"; g.fillRect(-17, 8, 34, 3); }) },
 };
 const spots = (g, n, f) => { let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < n; i++) f(r() * 80 - 26, r() * 36 - 17, r); };
+const curl = (g, c, w) => { g.strokeStyle = c; g.lineWidth = w; for (let x = -24; x < 54; x += 10) for (const d of [-1, 1]) { g.beginPath(); g.moveTo(x, d * 9); g.bezierCurveTo(x + 3, d * -3, x + 9, d * 2, x + 6, d * 6); g.bezierCurveTo(x + 4, d * 8, x + 2, d * 5, x + 4, d * 4); g.stroke(); } };
 export const CAMOS = {
   oxido: { n: "Óxido", p: 150, c: ["#6a4a38", "#3a261c", "#4a3020"], f: (g) => spots(g, 40, (x, y, r) => ball(g, x, y, 1 + r() * 4, r() < 0.5 ? "#a0582a" : "#7a3a1a")) },
   selva: { n: "Selva", p: 150, c: ["#4f5a38", "#2a3020", "#3a4028"], f: (g) => spots(g, 26, (x, y, r) => { g.fillStyle = ["#2c3a20", "#7a7a48", "#1a2214"][(r() * 3) | 0]; g.beginPath(); g.ellipse(x, y, 3 + r() * 6, 2 + r() * 3, r() * 3, 0, PI2); g.fill(); }) },
@@ -24,6 +25,18 @@ export const CAMOS = {
   hueso: { n: "Osario", s: 1, c: ["#cfc4a4", "#6a5e48", "#8a7c60"], f: (g) => { for (let x = -22; x < 50; x += 11) { ball(g, x, (x / 11) & 1 ? 3 : -3, 3.4, "#f4ecd4"); ball(g, x - 1.2, ((x / 11) & 1 ? 3 : -3) - 0.4, 0.9, "#2a2014"); ball(g, x + 1.2, ((x / 11) & 1 ? 3 : -3) - 0.4, 0.9, "#2a2014"); } } },
   diamante: { n: "Diamante", s: 1, c: ["#a8e4f8", "#4a8aa8", "#78bcd4"], f: (g) => { for (let x = -28; x < 54; x += 6) for (let y = -16; y < 16; y += 6) { sh(g, `M${x} ${y}l3-3 3 3-3 3z`, (x + y) % 12 ? "#e8fcff" : "#7ac8e8"); } } },
   vacio: { n: "Vacío", s: 1, c: ["#1a0e2e", "#0c0618", "#241040"], f: (g) => { spots(g, 46, (x, y, r) => ball(g, x, y, 0.5 + r() * 1.3, r() < 0.6 ? "#fff" : "#c08aff")); spots(g, 7, (x, y, r) => ball(g, x, y, 5 + r() * 4, "#8a3aff50")); } },
+  // Acabados de arma dominada
+  m_pistola: { n: "Plata grabada", s: 1, m: 1, c: ["#e4eaf0", "#66707c", "#aab6c2"], f: (g) => curl(g, "#4a5460", 1.200) },
+  m_recortada: { n: "Brasas", s: 1, m: 1, c: ["#2a1410", "#120806", "#3a1a10"], f: (g) => spots(g, 60, (x, y, r) => { ball(g, x, y, 0.6 + r() * 2.2, r() < 0.4 ? "#ffd24a" : r() < 0.6 ? "#ff6a1a" : "#8a1c0a"); }) },
+  m_subfusil: { n: "Panal", s: 1, m: 1, c: ["#f0b01f", "#6a3c08", "#d08a14"], f: (g) => { g.strokeStyle = "#4a2804"; g.lineWidth = 1.300; for (let y = -16, k = 0; y < 18; y += 5.2, k++) for (let x = -26 + (k & 1) * 3; x < 54; x += 6) { g.beginPath(); for (let i = 0; i < 7; i++) { const a = (i / 6) * PI2 + 0.52; i ? g.lineTo(x + C(a) * 3.400, y + S(a) * 3.400) : g.moveTo(x + C(a) * 3.400, y + S(a) * 3.400); } g.stroke(); } } },
+  m_fusil: { n: "Escamas de dragón", s: 1, m: 1, c: ["#2f8a4a", "#0e3a20", "#1f6a38"], f: (g) => { for (let y = 16, k = 0; y > -20; y -= 4, k++) for (let x = -28 + (k & 1) * 3; x < 54; x += 6) { g.beginPath(); g.arc(x, y, 3.600, 0, Math.PI); g.fillStyle = (x + y) % 5 > 1 ? "#4ad07a" : "#c8f04a"; g.globalAlpha *= 0.999; g.fill(); g.strokeStyle = "#06200f"; g.lineWidth = 1; g.stroke(); } } },
+  m_barredora: { n: "Circuito", s: 1, m: 1, c: ["#0c3a3a", "#041616", "#0a2c30"], f: (g) => { g.strokeStyle = "#35f0d0"; g.lineWidth = 1.200; spots(g, 22, (x, y, r) => { const l = 4 + r() * 9, v = r() < 0.5 ? 4 : -4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y); g.lineTo(x + l + 3, y + v); g.stroke(); ball(g, x, y, 1.300, "#d8fff4"); }); } },
+  m_as: { n: "Constelación", s: 1, m: 1, c: ["#101a4a", "#060a20", "#1a2a6a"], f: (g) => { let q = null; spots(g, 30, (x, y, r) => { if (q && Math.abs(q[0] - x) < 24) { g.strokeStyle = "#8ab0ff90"; g.lineWidth = 0.8; g.beginPath(); g.moveTo(...q); g.lineTo(x, y); g.stroke(); } ball(g, x, y, 0.7 + r() * 1.400, "#fff"); q = [x, y]; }); } },
+  m_ases: { n: "Baraja marcada", s: 1, m: 1, c: ["#f4ead4", "#a88a5a", "#e0d0ac"], f: (g) => { for (let x = -24, i = 0; x < 52; x += 7, i++) for (let y = -12; y < 16; y += 9) { g.save(); g.translate(x + (y > -5 ? 3.500 : 0), y); g.scale(0.3, 0.3); sh(g, SUITS[(i + (y > -5 ? 1 : 0)) % 4], (i + (y > -5 ? 1 : 0)) % 2 ? "#1a1210" : "#c8201a"); g.restore(); } } },
+  m_casa: { n: "Oro viejo", s: 1, m: 1, c: ["#e8b84a", "#6a4410", "#c08a24"], f: (g) => curl(g, "#fff0b0", 1.400) },
+  m_baraja: { n: "Filo de sangre", s: 1, m: 1, c: ["#c8ccd4", "#4a4e58", "#8a8f9a"], f: (g) => { for (let x = -26; x < 54; x += 6) { const h = 5 + ((x * 7) % 11 + 11) % 11; g.fillStyle = "#a01018"; g.beginPath(); g.moveTo(x, -18); g.lineTo(x + 6, -18); g.lineTo(x + 4.500, -14 + h); g.arc(x + 3, -14 + h, 1.600, 0, Math.PI); g.fill(); } } },
+  m_fichas: { n: "Peligro", s: 1, m: 1, c: ["#ffc81a", "#5a4204", "#e0a80a"], f: (g) => { g.strokeStyle = "#14100a"; g.lineWidth = 4; for (let x = -50; x < 70; x += 9) { g.beginPath(); g.moveTo(x, 18); g.lineTo(x + 20, -18); g.stroke(); } } },
+  m_rayo: { n: "Plasma", s: 1, m: 1, c: ["#5a1aa8", "#1c0640", "#8a3ae0"], f: (g) => { for (const [w, c] of [[3.4, "#ff5ae080"], [1.200, "#ffe0ff"]]) { g.strokeStyle = c; g.lineWidth = w; for (let i = 0; i < 5; i++) { g.beginPath(); for (let x = -28; x < 54; x += 3) { const y = S(x * 0.2 + i * 1.7) * 8 + (i - 2) * 3; x === -28 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); } } } },
 };
 export const MUERTES = {
   azul: { n: "Llama azul", p: 150, c: ["#2a6aff", "#5ac8ff", "#d8f4ff", "#1a3a9a"], m: "#0c1a3a" }, toxica: { n: "Residuo tóxico", p: 150, c: ["#7ad02a", "#c8ff5a", "#3a7a14", "#e8ffb0"], m: "#1c3a0c" },

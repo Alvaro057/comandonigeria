@@ -2,18 +2,20 @@
 import { rpc } from "./api.js";
 import { $, $$, esc, icon, ava, loadPhotos, toast, run, sound, music } from "./ui.js";
 import { sala } from "./zred.js";
+import { retos } from "./zretos.js";
 import { launch } from "./arcade.js";
 
 const lookOf = (me) => Object.fromEntries(["zpiel", "zarma", "zmuerte", "zluz"].filter((k) => me.look?.[k]?.s).map((k) => [k, { s: me.look[k].s }]));
-export const crear = async (me, ctx) => { sound.ctx(); room(await rpc("zt_crear"), me, ctx); };
-export const accept = async (id, me, ctx) => { sound.ctx(); room(await rpc("zt_responder", { p_room: id, p_ok: true }), me, ctx); };
+const full = async (me) => { const r = await retos().catch(() => ({})); return { ...lookOf(me), maes: Object.keys(r).filter((k) => r[k].done && r[k].on) }; };
+export const crear = async (me, ctx) => { sound.ctx(); const l = await full(me); room(await rpc("zt_crear"), me, ctx, l); };
+export const accept = async (id, me, ctx) => { sound.ctx(); const l = await full(me); room(await rpc("zt_responder", { p_room: id, p_ok: true }), me, ctx, l); };
 
-function room(v, me, ctx) {
+function room(v, me, ctx, mylook) {
   const el = document.createElement("div"); el.className = "play zroom"; el.dataset.game = "ztarders"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Partida en equipo"); $("#overlay").append(el);
   let people = [], last = "", game = null, on = true; music.zone("juego"); import("./ztarders.js").catch(() => {});
   const out = (say) => { if (!on) return; on = false; clearInterval(look); S.leave(); el.remove(); if (say) toast(say, true); if (!game) { music.zone("menu"); ctx.route(); } };
   const begin = ({ team }) => { const mine = team.findIndex((p) => p.id === S.me); if (mine < 0) return out("La partida ha empezado sin ti"); game?.(); el.hidden = true; game = launch("ztarders", { me, refresh: ctx.refresh, route: () => { game = null; out(); music.zone("menu"); ctx.route(); }, net: { room: S, team, mine } }); };
-  const S = sala(v, lookOf(me), { change: () => paint(), go: begin, gone: () => (game ? null : out("La sala se ha cerrado")) });
+  const S = sala(v, mylook, { change: () => paint(), go: begin, gone: () => (game ? null : out("La sala se ha cerrado")) });
   S.begin = () => begin(S.start());
   el.innerHTML = `<div class="zr"><h1>Partida en equipo</h1><p class="hint" data-say aria-live="polite"></p><div class="zr-seats" data-seats></div><div data-ask></div><div class="zr-foot"><button class="zh-play" data-go hidden>Empezar</button><button class="link" data-x>Salir de la sala</button></div></div>`;
   $("[data-x]", el).onclick = () => out(); $("[data-go]", el).onclick = () => S.begin(); el.addEventListener("keydown", (e) => e.key === "Escape" && out());

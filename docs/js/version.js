@@ -6,9 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzl";
+export const EDITION = "1.1-zzzm";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzm", "todos", "Ztarders: rondas de perros, sorpresas a partir de la ronda 15, segunda mejora con efectos, 4 ventajas nuevas y retos para dominar cada arma"],
   ["1.1-zzzl", "todos", "Juegos: los de hoy y los de siempre van ahora en apartados distintos"],
   ["1.1-zzzl", "todos", "El nombre dorado es solo para quien tiene el Pase Premium, mientras dure el pase"],
   ["1.1-zzzl", "todos", "Ztarders estrena pantalla: un cartel por mapa con su secreto, su historia y tu récord, clasificación por ronda y un plano del casino en la pausa"],
