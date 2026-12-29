@@ -62,13 +62,21 @@ export function chart(x, SR = 22050) {
   for (const s of S) { let a = 0, m = 0; for (let d = -4; d <= 4; d++) { const o = rows.get(s.bar + d); if (!o || !d) continue; const w = d % 2 ? 0.6 : 1; a += o[s.pos] * w; m += w; } s.p = m ? a / m : s.v; const beat = s.k === 0, half = s.k === OFF; s.w = beat ? 1.550 : half ? 1.150 : 0.8; if (s.pos === 0) s.w *= 1.100; if (bpm > 138 && s.pos % (DIV * 2) === 0) s.w *= 1.400; /* en las rápidas, a pulso de dos en dos */ s.f = (0.6 * s.v + 0.4 * s.p) * s.w; s.beat = beat; s.half = half; }
   const sort = S.map((s) => s.cen).sort((a, b) => a - b), rank = (c) => { let lo = 0, hi = sort.length; while (lo < hi) { const m = (lo + hi) >> 1; sort[m] < c ? (lo = m + 1) : (hi = m); } return lo / Math.max(1, sort.length); };
   const mid = [...S].map((s) => s.v).sort((a, b) => a - b)[S.length >> 1] || 0.5;
+  // El golpe final: el último acento de verdad, antes de que la canción se apague. Ahí acaban las notas, con los cuatro carriles a la vez
+  const fin = (() => {
+    const bv = S.filter((s) => s.beat).map((s) => s.v).sort((a, b) => a - b), top = bv[Math.floor(bv.length * 0.7)] || 1, L = []; for (let i = n - 2; i > n * 0.6; i--) { if (env[i] < env[i - 1] || env[i] <= env[i + 1]) continue; const t = sec(i); if (t > dur - 0.2 || env[i] < top * 0.5) continue; const near = Math.round(fr * 0.05); if (peak(i, near)[0] > env[i]) continue; let q = 0; for (let k = i; k < Math.min(n, i + fr * 0.12); k++) q = Math.max(q, rms[k]); if (q < loud * 0.22) continue; if (L.length && L[0].t - t > (60 / bpm) * 1.100) break; const c = S.reduce((a, s) => (Math.abs(s.c - i) < Math.abs(a.c - i) ? s : a), S[0]); L.push({ t, v: env[i] * (1 + 0.8 * Math.min(1, low[i] / (Math.max(...bar) / Math.max(1, beats.length / 4) + 1e-6))) * (c.beat ? 1.500 : c.half ? 1.100 : 0.8) }); }
+    if (!L.length) return S.filter((s) => s.beat && s.r > 0.2).at(-1)?.t ?? dur - 1; return L.reduce((a, o, i) => (o.v * (1 - i * 0.06) > a.v ? { t: o.t, v: o.v * (1 - i * 0.06) } : a), { v: -1 }).t;
+  })();
+  // Los últimos compases, pegados a lo que suena: si el grupo frena o el pulso se ha ido un poco, las notas también
+  for (const s of S) if (s.t > fin - 8 && s.t < fin) { const g = per / DIV, w = Math.min(fr * 0.06, g * 0.4), [v, p] = peak(s.c, w); s.near = v > mid * 0.8 ? sec(p) - s.t : null; }
+  { const l = S.filter((s) => s.near != null); for (const s of l) { const o = l.filter((q) => Math.abs(q.t - s.t) < (60 / bpm) * 1.100).map((q) => q.near).sort((a, b) => a - b); s.fix = o[o.length >> 1]; } for (const s of l) s.t += s.fix; }
   const level = (gap, rate, ok, floor, twin) => {
     // Por ventanas de 8 pulsos: las partes con más fuerza llevan más notas y las tranquilas, menos
-    const got = [], pool = S.filter((s) => ok(s) && s.t > 0.6 && s.t < dur - 0.6 && s.r > 0.02), win = new Map(); for (const s of pool) { const k = Math.floor(s.t / 4); (win.get(k) || win.set(k, []).get(k)).push(s); } const E = [...win.values()].map((l) => l.reduce((a, s) => a + s.r, 0) / l.length), Em = E.reduce((a, b) => a + b, 0) / Math.max(1, E.length); let q = 0;
+    const got = [], pool = S.filter((s) => ok(s) && s.t > 0.6 && s.t < fin - Math.max(gap, 0.13) * 0.98 && s.r > 0.02), win = new Map(); for (const s of pool) { const k = Math.floor(s.t / 4); (win.get(k) || win.set(k, []).get(k)).push(s); } const E = [...win.values()].map((l) => l.reduce((a, s) => a + s.r, 0) / l.length), Em = E.reduce((a, b) => a + b, 0) / Math.max(1, E.length); let q = 0;
     for (const l of win.values()) { const cap = Math.round(4 * rate * Math.max(0.55, Math.min(1.250, 0.45 + (0.55 * E[q++]) / Em))), t0 = got.length; for (const s of l.sort((a, b) => b.f - a.f)) { if (got.length - t0 >= cap) break; if (s.v < mid * floor && !(s.beat && s.p > mid * floor)) continue; if (got.every((o) => Math.abs(o.t - s.t) >= gap - 0.004 || Math.abs(o.t - s.t) > 5)) got.push(s); } }
     got.sort((a, b) => a.t - b.t); for (let i = got.length - 1; i > 0; i--) if (got[i].t - got[i - 1].t < 0.06) got.splice(got[i].f > got[i - 1].f ? i - 1 : i, 1);
     // Ningún hueco largo mientras suena música: se rellena, siempre a pulso
-    const add = [], lim = Math.max(1.500, (60 / bpm) * 3); for (let i = 0; i <= got.length; i++) { const a = got[i - 1]?.t ?? 0.4, b = got[i]?.t ?? dur - 0.8; if (b - a < lim) continue; let last = a; for (const s of S) if (s.beat && s.t > last + (60 / bpm) * 1.700 && s.t < b - Math.max(gap, (60 / bpm) * 0.9) && s.r > 0.06) { add.push(s); last = s.t; } } if (add.length) { got.push(...add); got.sort((a, b) => a.t - b.t); }
+    const add = [], lim = Math.max(1.500, (60 / bpm) * 3); for (let i = 0; i <= got.length; i++) { const a = got[i - 1]?.t ?? 0.4, b = got[i]?.t ?? fin; if (b - a < lim) continue; let last = a; for (const s of S) if (s.beat && s.t > last + (60 / bpm) * 1.700 && s.t < b - Math.max(gap, (60 / bpm) * 0.9) && s.r > 0.06) { add.push(s); last = s.t; } } if (add.length) { got.push(...add); got.sort((a, b) => a.t - b.t); }
     // Carriles: por lo agudo que suena; rápidas, a dos manos; y si el compás se repite, se repite el dibujo
     const out = [], pair = [], byBar = new Map(); for (const s of got) (byBar.get(s.bar) || byBar.set(s.bar, []).get(s.bar)).push(s); const memo = new Map(); let last = -1, lt = -9, same = 0, k = 7;
     for (const [, l] of byBar) { const key = l.map((s) => s.pos).join(), old = memo.get(key), mine = [];
@@ -77,9 +85,10 @@ export function chart(x, SR = 22050) {
       if (!old || old.n >= 3) memo.set(key, { l: mine, n: 0 }); else old.n++; }
     // A dos pies, solo en los acentos más fuertes
     if (twin) pair.sort((a, b) => b[0] - a[0]).slice(0, Math.round(out.length * twin * (twin > 0.2 ? 0.8 : 1))).forEach(([, t, l]) => out.push([t, l]));
+    for (let l = 0; l < 4; l++) out.push([Math.round(fin * 1000), l]);
     return out.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   };
-  const slow = bpm < 96; return { bpm: Math.round(bpm * 100) / 100, div: DIV, beats: beats.map(sec), charts: { e: level(0.42, 1.500, (s) => (bpm > 138 ? s.pos % (DIV * 2) === 0 : s.beat || (slow && s.half)), 0.35), n: level(0.24, 2.700, (s) => s.beat || s.half || (DIV === 3 && s.k), 0.55), h: level(0.135, 4.100, () => true, 0.7, 0.07), x: level(0.08, 9.4, () => true, 0.12, 0.24) } };
+  const slow = bpm < 96; return { bpm: Math.round(bpm * 100) / 100, div: DIV, beats: beats.map(sec), fin, charts: { e: level(0.42, 1.500, (s) => (bpm > 138 ? s.pos % (DIV * 2) === 0 : s.beat || (slow && s.half)), 0.35), n: level(0.24, 2.700, (s) => s.beat || s.half || (DIV === 3 && s.k), 0.55), h: level(0.135, 4.100, () => true, 0.7, 0.07), x: level(0.08, 9.4, () => true, 0.12, 0.24) } };
 }
 
 // El estribillo: el trozo que más se repite a lo largo de la canción y suena con más fuerza. Devuelve el segundo en el que empieza

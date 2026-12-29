@@ -57,6 +57,13 @@ export const WELL = [25 * T, 24.5 * T], WHEEL = [37 * T + 33, 30 * T + 32], SOUL
 export const BOX = 950, UP = 5000, BOARDS = 5, TRAP = 1000, PARTS = ["Trípode", "Motor", "Cañón"];
 export const DROPS = { rojo: ["Muerte instantánea", "", 20], doble: ["Puntos dobles", "", 25], jackpot: ["Bomba nuclear", "", 0], barra: ["Munición máxima", "", 0], rebaja: ["Liquidación", "", 25] };
 export const FOE = { normal: { hp: 1, sp: 1, r: 12, pts: 10, pay: 60, hit: 30 }, portero: { hp: 3.4, sp: 0.72, r: 17, pts: 30, pay: 120, hit: 45 }, cobrador: { hp: 0.42, sp: 1.5, r: 10, pts: 12, pay: 70, hit: 20 }, crupier: { hp: 1.3, sp: 0.8, r: 12, pts: 20, pay: 90, hit: 28 }, jefe: { hp: 9, sp: 0.78, r: 26, pts: 250, pay: 500, hit: 45 } };
+// Un jefe cada 5 rondas, cada uno con lo suyo. sp velocidad, hp aguante, s tamaño, tip cómo esquivarlo
+export const BOSS = {
+  verdugo: { n: "El Verdugo", tip: "Embiste en línea recta", hp: 1, sp: 1, s: 2, c: "#ff2a1a" }, viuda: { n: "La Viuda", tip: "Desaparece y llama a los suyos", hp: 0.8, sp: 1.35, s: 1.8, c: "#b06aff" },
+  gloton: { n: "El Glotón", tip: "No pises lo que escupe", hp: 1.5, sp: 0.72, s: 2.45, c: "#8adf3a" }, ruletero: { n: "El Ruletero", tip: "Gira y lanza cuchillas", hp: 1.05, sp: 0.95, s: 2.05, c: "#ffc24a" },
+  electrico: { n: "El Electrocutado", tip: "Ponte a cubierto de sus descargas", hp: 1.1, sp: 0.9, s: 2.05, c: "#4ac8ff" },
+};
+const TURN = Object.keys(BOSS); export const TONIC = 1500;   // lo que cuesta la bebida que devuelve la vida a un compañero
 export const hpOf = (r) => (r < 10 ? 80 + (r - 1) * 58 : 544 * 1.1 ** (r - 9)), countOf = (r) => Math.min(80, Math.round(5 + r * 2.4 + r * r * 0.13));
 
 // team: jugadores de una partida en equipo [{ id, name }]; mine: cuál eres tú. Sin team, la partida es de uno
@@ -68,7 +75,7 @@ export function world(on, { team = null, mine = 0 } = {}) {
   for (const s of SPOTS) if (s.solid) for (let i = 0; i < (s.w || 1); i++) G[s.y * COLS + s.x + i] = 1;
   const boxes = SPOTS.filter((s) => s.k === "box");
   const S = {
-    G, t: 0, round: 0, left: 0, wait: 2.2, next: 0, open: new Set([0]), doors: DOORS.map((d) => ({ ...d, open: false })), wins: WINDOWS.map((w) => ({ ...w, b: BOARDS, cd: 0 })), power: false, foes: [], shots: [], drops: [], bombs: [], cards: [], eff: {}, net,
+    G, t: 0, round: 0, left: 0, wait: 2.2, next: 0, open: new Set([0]), doors: DOORS.map((d) => ({ ...d, open: false })), wins: WINDOWS.map((w) => ({ ...w, b: BOARDS, cd: 0 })), power: false, foes: [], shots: [], drops: [], bombs: [], cards: [], pools: [], waves: [], tonics: [], boss: "verdugo", eff: {}, net,
     box: { at: boxes[R() < 0.5 ? 0 : 1], st: "idle", t: 0, uses: 0, gun: null }, forge: null, dropN: 0, dead: 0, over: false,
     traps: [{ t: 0, cd: 0 }, { t: 0, cd: 0 }], parts: [], built: false, taken: 0, egg: { step: 0, order: [0, 1, 2, 3].sort(() => R() - 0.5), hit: 0, souls: 0, code: [0, 0, 0].map(() => (R() * 10) | 0), wrong: 0 }, shoes: [], lucky: null, wet: false, tur: null, special: false,
   };
@@ -106,8 +113,8 @@ export function world(on, { team = null, mine = 0 } = {}) {
   function born(kind) {
     const near = (o) => hyp((o.x + 0.5) * T - me.x, (o.y + 0.5) * T - me.y), ws = [...S.wins.map((w) => ({ w })), ...HOLES.map((h) => ({ h }))].filter((o) => S.open.has((o.w || o.h).room)).map((o) => ({ ...o, d: near(o.w || o.h) })).sort((a, b) => a.d - b.d).slice(0, 5);
     if (kind === "cobrador") for (let i = 0; i < 60; i++) { const a = R() * 7, d = 130 + R() * 130, x = me.x + Math.cos(a) * d, y = me.y + Math.sin(a) * d; if (at((x / T) | 0, (y / T) | 0) || !S.open.has(ROOMS.findIndex((r) => x > r.x * T && x < (r.x + r.w) * T && y > r.y * T && y < (r.y + r.h) * T))) continue; const hp = Math.round(hpOf(S.round) * 0.42), z = { id: ++ids, kind, x, y, hp, max: hp, sp: Math.min(122, speed() * 1.5), r: 10, st: "rise", t: 0, cd: 0, hit: 0, face: (R() * 1e6) | 0, wob: 0, dir: 1, act: 9, vx: 0, vy: 0, spark: true }; S.foes.push(z); return fire("spawn", z); }
-    const o = ws[(R() * Math.min(ws.length, kind === "jefe" ? 2 : 5)) | 0], q = FOE[kind], hp = Math.round(hpOf(S.round) * q.hp * (kind === "jefe" ? (1 + S.round * 0.05) * (0.4 + many() * 0.6) : 1)), w = o.w, p = w || o.h;
-    const z = { id: ++ids, kind, x: (p.x + 0.5) * T, y: (p.y + 0.5) * T, hp, max: hp, sp: speed() * q.sp, r: q.r, st: w ? "out" : "rise", w, t: 0, cd: 0, hit: 0, face: (R() * 1e6) | 0, wob: R() * 7, dir: 1, act: 3 + R() * 2, vx: 0, vy: 0 };
+    const o = ws[(R() * Math.min(ws.length, kind === "jefe" ? 2 : 5)) | 0], q = FOE[kind], hp = Math.round(hpOf(S.round) * q.hp * (kind === "jefe" ? (1 + S.round * 0.05) * (0.4 + many() * 0.6) * BOSS[S.boss].hp : 1)), w = o.w, p = w || o.h;
+    const B = kind === "jefe" ? BOSS[S.boss] : null, z = { id: ++ids, kind, boss: B ? S.boss : undefined, x: (p.x + 0.5) * T, y: (p.y + 0.5) * T, hp, max: hp, sp: speed() * q.sp * (B?.sp || 1), r: q.r, st: w ? "out" : "rise", w, t: 0, cd: 0, hit: 0, face: (R() * 1e6) | 0, wob: R() * 7, dir: 1, act: 3 + R() * 2, vx: 0, vy: 0 };
     if (w) { z.x += w.dx * T * 1.6; z.y += w.dy * T * 1.6; z.t = 0.5; } S.foes.push(z); fire("spawn", z);
   }
   function pay(n, x, y, big) { const v = n * (S.eff.doble > 0 ? 2 : 1); me.money += v; fire("pay", v, x, y, big); }
@@ -133,10 +140,12 @@ export function world(on, { team = null, mine = 0 } = {}) {
     S.over = true; fire("dead");
   }
   // En equipo: levantar a un caído y volver en la ronda siguiente si nadie llega a tiempo
-  function rise(p) { if (p.out === 2) { const f = live()[0]; if (f && f !== p) { p.x = f.x; p.y = f.y; } p.jump++; p.nx = null; p.guns = [gun("pistola")]; p.i = 0; p.money = Math.max(500, p.money); p.nades = 2; } p.out = 0; p.help = 0; p.max = 100; p.hp = 100; p.safe = 2.5; p.hurt = 0; }
+  function rise(p, at) { if (p.out === 2) { S.tonics = S.tonics.filter((o) => o.n !== p.n); const f = at || live()[0]; if (f && f !== p) { p.x = f.x; p.y = f.y; } p.jump++; p.nx = null; if (!at) { p.guns = [gun("pistola")]; p.i = 0; p.nades = 2; } p.money = Math.max(500, p.money); } p.out = 0; p.help = 0; p.max = 100; p.hp = 100; p.safe = 2.5; p.hurt = 0; }
+  // La bebida que lo devuelve a la vida: aparece en alguna sala abierta a la que se pueda llegar
+  function tonic(p) { const f = live()[0]; if (!f) return; as(f, () => { flow(); const L = []; for (let y = 1; y < ROWS - 1; y++) for (let x = 1; x < COLS - 1; x++) { const d = dist(x, y); if (d > 7 && d < 70 && !at(x, y) && !at(x + 1, y) && !at(x - 1, y) && !at(x, y + 1) && !at(x, y - 1) && ROOMS.some((r) => x > r.x && x < r.x + r.w - 1 && y > r.y && y < r.y + r.h - 1)) L.push([x, y]); } const [x, y] = L.length ? L[(R() * L.length) | 0] : [(f.x / T) | 0, (f.y / T) | 0]; S.tonics.push({ n: p.n, x: (x + 0.5) * T, y: (y + 0.5) * T }); fire("tonic", { n: p.n, x: (x + 0.5) * T, y: (y + 0.5) * T }); }); }
   function fallen(p, dt) {
     if (p.out !== 1) return; const h = live().find((o) => hyp(o.x - p.x, o.y - p.y) < 42);
-    if (h) { p.help += dt / 3; if (p.help >= 1) { rise(p); as(h, () => { me.score += 50; pay(200, p.x, p.y - 20, true); fire("saved", { n: p.n, x: p.x, y: p.y }); }); } } else { p.help = Math.max(0, p.help - dt); p.bleed -= dt; if (p.bleed <= 0) { p.out = 2; as(p, () => fire("lost")); } }
+    if (h) { p.help += dt / 3; if (p.help >= 1) { rise(p); as(h, () => { me.score += 50; pay(200, p.x, p.y - 20, true); fire("saved", { n: p.n, x: p.x, y: p.y }); }); } } else { p.help = Math.max(0, p.help - dt); p.bleed -= dt; if (p.bleed <= 0) { p.out = 2; tonic(p); as(p, () => fire("lost")); } }
   }
 
   function foe(z, dt) {
@@ -153,7 +162,22 @@ export function world(on, { team = null, mine = 0 } = {}) {
     if (z.st === "climb") { const p = clamp(1 - z.t / 0.55, 0, 1), tx = (w.x + 0.5 - w.dx) * T, ty = (w.y + 0.5 - w.dy) * T; z.x = z.fx + (tx - z.fx) * p; z.y = z.fy + (ty - z.fy) * p; z.up = Math.sin(p * Math.PI) * 10; if (p >= 1) { z.st = "in"; z.up = 0; } return; }
     const dx = me.x - z.x, dy = me.y - z.y, d = hyp(dx, dy) || 1; let sp = z.sp, mx = 0, my = 0;
     if (z.banca && (z.help -= dt) <= 0) { z.help = 7; for (let i = 0; i < 3 && S.foes.length < 26; i++) spawn("cobrador"); fire("help"); }
-    if (z.kind === "jefe") {   // carga en línea recta después de avisar
+    if (z.kind === "jefe" && z.boss && z.boss !== "verdugo") {
+      z.act -= dt; const seen = d < 380 && sees(z.x, z.y, me.x, me.y, 1);
+      if (z.boss === "viuda") {   // se esfuma, sale por tu espalda y trae compañía
+        if (z.mode === "gone") { if (z.act <= 0) { for (let i = 0; i < 40; i++) { const a = me.a + Math.PI + (R() - 0.5) * (1 + i * 0.12), l = 95 + R() * 40, x = me.x + Math.cos(a) * l, y = me.y + Math.sin(a) * l; if (at((x / T) | 0, (y / T) | 0) || !sees(me.x, me.y, x, y, 1)) continue; z.x = x; z.y = y; break; } z.mode = null; z.act = 5 + R() * 2; z.cd = 0.7; fire("appear", z); if (S.foes.length < 30) { spawn("cobrador"); spawn("cobrador"); } } return; }
+        if (z.act <= 0 && d < 520) { z.mode = "gone"; z.act = 0.9; fire("vanish", z); return; }
+      }
+      if (z.boss === "gloton" && z.act <= 0 && d < 400) { z.act = 3.4; fire("spit", z); for (let i = 0; i < 3; i++) { const a = R() * 7, l = i ? 50 + R() * 60 : 0, x = me.x + me.inp.mx * 40 + Math.cos(a) * l, y = me.y + me.inp.my * 40 + Math.sin(a) * l; if (at((x / T) | 0, (y / T) | 0) !== 2) S.pools.push({ x, y, r: 40, arm: 0.95, t: 6.5 }); } if (S.pools.length > 14) S.pools.splice(0, S.pools.length - 14); }
+      if (z.boss === "ruletero") {
+        if (z.mode === "spin") { sp = 0; z.face1 = (z.face1 || 0) + dt * 1.500; if ((z.shot = (z.shot || 0) - dt) <= 0) { z.shot = 0.3; for (let i = 0; i < 5; i++) { const a = z.face1 + (i / 5) * Math.PI * 2; S.cards.push({ x: z.x, y: z.y - 8, vx: Math.cos(a) * 150, vy: Math.sin(a) * 150, t: 2.4, hit: 22 }); } fire("throw", z); } if (z.act <= 0) { z.mode = null; z.act = 4 + R() * 1.500; } }
+        else if (z.act <= 0 && seen && d < 300) { z.mode = "spin"; z.act = 2.4; z.shot = 0.5; fire("aim", z); }
+      }
+      if (z.boss === "electrico") {
+        if (z.mode === "zap") { sp = 0; if (z.act <= 0) { z.mode = null; z.act = 4.2 + R() * 1.500; S.waves.push({ x: z.x, y: z.y, r: 20, hit: new Set() }); fire("wave", z); } }
+        else if (z.act <= 0 && d < 280) { z.mode = "zap"; z.act = 1.150; fire("aim", z); }
+      }
+    } else if (z.kind === "jefe") {   // carga en línea recta después de avisar
       z.act -= dt; if (z.mode === "aim") { if (z.act <= 0) { z.mode = "dash"; z.act = 0.75; fire("charge", z); } sp = 0; } else if (z.mode === "dash") { slide(z, z.cx * 330 * dt, z.cy * 330 * dt, z.r - 8); for (const p of live()) if (hyp(p.x - z.x, p.y - z.y) < z.r + 14) as(p, () => wound(q.hit, z)); if (z.act <= 0) { z.mode = null; z.act = 4.5 + R() * 2; } return; } else if (z.act <= 0 && d < 330 && sees(z.x, z.y, me.x, me.y, 1)) { z.mode = "aim"; z.act = 1; z.cx = dx / d; z.cy = dy / d; fire("aim", z); }
     }
     if (z.kind === "crupier") { z.act -= dt; if (d < 270 && d > 70 && sees(z.x, z.y, me.x, me.y)) { if (d < 170) sp *= 0.25; if (z.act <= 0) { z.act = 2.6; S.cards.push({ x: z.x, y: z.y - 6, vx: (dx / d) * 165, vy: (dy / d) * 165, t: 2.6, hit: q.hit }); fire("throw", z); } } }
@@ -172,7 +196,7 @@ export function world(on, { team = null, mine = 0 } = {}) {
   const nade = (a) => { if (!me.nades || me.nadeCd > 0 || S.over || me.out) return; me.nades--; me.nadeCd = 0.5; const z = target(260), d = z ? hyp(z.x - me.x, z.y - me.y) : 140, b = z ? Math.atan2(z.y - me.y, z.x - me.x) : a ?? me.a; S.bombs.push({ x: me.x, y: me.y, vx: Math.cos(b) * d * 1.5, vy: Math.sin(b) * d * 1.5, t: 0.68, by: me }); fire("nade"); };
   function shoot(a) {
     const g = G1(), q = GUNS[g.id], k = (g.up ? 2.5 : 1) * (me.out ? 0.35 : 1); if (me.cd > 0 || me.load > 0) return;
-    if (g.m <= 0) { if (g.s > 0) return reload(); const o = me.guns[1 - me.i]; if (o && (o.m > 0 || o.s > 0)) return swap(); return; }
+    if (g.m <= 0) { if (g.s > 0) return reload(); me.cd = 0.45; fire("dry"); return; }
     g.m--; me.cd = q.r * (me.perks.has("gatillo") ? 0.68 : 1); const mx = me.x + Math.cos(a) * 20, my = me.y - 4 + Math.sin(a) * 20;
     if (q.chain) { let z = target(q.g), x = mx, y = my; const pts = [[x, y]], seen = new Set(); for (let i = 0; i < q.chain + (g.up ? 4 : 0) && z; i++) { seen.add(z); pts.push([z.x, z.y - 8]); x = z.x; y = z.y; const v = z; hurtFoe(v, q.d * k, { area: true }); z = null; let bd = 130; for (const o of S.foes) { const d = hyp(o.x - x, o.y - y); if (!seen.has(o) && !o.dead && o.st !== "rise" && d < bd) { bd = d; z = o; } } } if (pts.length < 2) pts.push([mx + Math.cos(a) * 150, my + Math.sin(a) * 150]); fire("chain", pts, g); fire("shot", g, a, mx, my); return; }
     for (let i = 0; i < q.p; i++) { const b = a + (q.p > 1 ? (i / (q.p - 1) - 0.5) * 2 * q.a : 0) + (R() - 0.5) * q.a * (q.p > 1 ? 0.3 : 1), v = q.boom ? 380 : q.card ? 470 : 720; S.shots.push({ x: mx, y: my, vx: Math.cos(b) * v, vy: Math.sin(b) * v, l: q.g / v, d: q.d * k, t: q.t || 1, boom: q.boom, card: q.card, up: g.up, seen: null, id: g.id, by: me }); }
@@ -198,6 +222,7 @@ export function world(on, { team = null, mine = 0 } = {}) {
       if (s.k === "up") { const g = G1(), f = S.forge; if (f) { if (f.by !== me) L.push({ m, key: "busy", txt: "Otro compañero la está usando", cost: 0, no: true, go() {} }); else if (f.t <= 0) L.push({ m, key: "gotup", txt: `Coger ${GUNS[f.id].up}`, cost: 0, go() { const n = gun(f.id, true); if (me.guns.length < 2) { me.guns.push(n); me.i = me.guns.length - 1; } else me.guns[me.i] = n; me.load = 0; S.forge = null; fire("gun", f.id, true); } }); } else L.push({ m, key: "up", txt: g.up ? "Arma ya mejorada" : `Mejorar ${GUNS[g.id].n}`, cost: g.up ? 0 : UP, no: g.up, go() { if (!spend(UP)) return; S.forge = { id: g.id, t: 3, by: me }; me.guns.splice(me.i, 1); me.i = 0; if (!me.guns.length) me.guns.push(gun("pistola")); fire("forge", g.id); } }); }
     }
     { const u = S.lucky, m = hyp((u.x + 0.5) * T - me.x, (u.y + 0.5) * T - me.y); if (!u.done && S.open.has(1) && m < 44) L.push({ m: m - 20, key: "777", txt: "Meter una moneda", cost: 10, go() { if (!spend(10)) return; u.done = true; pay(777, me.x, me.y, true); fire("lucky", u); } }); }
+    for (const o of S.tonics) { const m = hyp(o.x - me.x, o.y - me.y); if (m < 48) L.push({ m: m - 30, key: `to${o.n}`, txt: `Revivir a ${S.ps[o.n].name}`, sub: "Vuelve ya, con sus armas", cost: TONIC, go() { if (!spend(TONIC)) return; rise(S.ps[o.n], o); me.score += 50; fire("drunk", { n: o.n, x: o.x, y: o.y }); } }); }
     if (S.egg.step === 3 && S.open.has(3) && Math.abs(me.x - WELL[0]) < 100 && Math.abs(me.y - WELL[1]) < 84) L.push({ m: 0, key: "bet", txt: "Entregar la Ficha Maestra", sub: "No hay vuelta atrás", cost: 0, go() { S.egg.step = 4; fire("bet"); const hp = Math.round(hpOf(S.round) * 36 * (0.4 + many() * 0.6)); S.foes.push({ id: ++ids, kind: "jefe", banca: true, x: 25 * T, y: 19.5 * T, hp, max: hp, sp: 58, r: 32, st: "rise", t: 0, cd: 0, hit: 0, face: 0, wob: 0, dir: 1, act: 4, vx: 0, vy: 0, help: 6 }); } });
     return L.sort((a, b) => a.m - b.m)[0] || null;
   }
@@ -230,9 +255,9 @@ export function world(on, { team = null, mine = 0 } = {}) {
     S.t += dt; S.me.inp = inp; for (const k in S.eff) S.eff[k] = Math.max(0, S.eff[k] - dt); if (S.over) { S.foes.forEach((z) => (z.hit -= dt)); return; }
     if (net) { S.ps.forEach((p) => p.off || fallen(p, dt)); if (!live().length) { S.over = true; return fire("dead"); } } const mob = 1 + 0.55 * (many() - 1), total = () => Math.min(150, Math.round(countOf(S.round) * mob));
     // Rondas
-    if (S.wait > 0) { S.wait -= dt; if (S.wait <= 0) { S.round++; S.special = S.round > 5 && S.round % 6 === 0 && S.round % 5 !== 0; S.left = S.special ? Math.min(34, Math.round((8 + S.round) * mob)) : total(); S.all = S.left; S.big = S.round % 5 === 0 ? 1 : 0; S.dropN = 0; S.next = 0.6; for (const p of S.ps) { p.fixed = 0; if (S.round > 1) p.nades = Math.min(4, p.nades + 2); if (p.out === 2 && !p.off) { rise(p); as(p, () => fire("back")); } } fire("round", S.round, S.special); } }
+    if (S.wait > 0) { S.wait -= dt; if (S.wait <= 0) { S.round++; S.special = S.round > 5 && S.round % 6 === 0 && S.round % 5 !== 0; S.left = S.special ? Math.min(34, Math.round((8 + S.round) * mob)) : total(); S.all = S.left; S.big = S.round % 5 ? 0 : S.round > 25 ? 2 : 1; if (S.big) S.boss = S.round > 25 ? TURN[(R() * TURN.length) | 0] : TURN[S.round / 5 - 1]; S.dropN = 0; S.next = 0.6; for (const p of S.ps) { p.fixed = 0; if (S.round > 1) p.nades = Math.min(4, p.nades + 2); if (p.out === 2 && !p.off) { rise(p); as(p, () => fire("back")); } } fire("round", S.round, S.special, S.big ? S.boss : null); } }
     else if (!S.left && !S.big && !S.foes.length) { for (const p of S.ps) if (!p.off && p.out !== 2) p.score += 50 * S.round; S.wait = 5; if (S.special) { const p = live()[0]; drop(p.x + 30, p.y, "barra"); } fire("clear", S.round); }
-    else if ((S.left || S.big) && S.foes.length < Math.min(26 + (many() - 1) * 5, (8 + S.round * 1.6) * (0.65 + many() * 0.35)) && (S.next -= dt) <= 0) { S.next = (Math.max(0.28, 1.7 * 0.92 ** S.round) * (0.7 + R() * 0.6)) / mob; if (S.big && S.left < S.all * 0.7) { S.big = 0; spawn("jefe"); } else if (S.left) { S.left--; const q = R(); spawn(S.special ? "cobrador" : S.round > 5 && q < 0.1 ? "portero" : S.round > 7 && q < 0.2 ? "crupier" : "normal"); } }
+    else if ((S.left || S.big) && S.foes.length < Math.min(26 + (many() - 1) * 5, (8 + S.round * 1.6) * (0.65 + many() * 0.35)) && (S.next -= dt) <= 0) { S.next = (Math.max(0.28, 1.7 * 0.92 ** S.round) * (0.7 + R() * 0.6)) / mob; if (S.big && S.left < S.all * 0.7) { S.big--; spawn("jefe"); if (S.big) S.boss = TURN[(TURN.indexOf(S.boss) + 1 + ((R() * 4) | 0)) % TURN.length]; } else if (S.left) { S.left--; const q = R(); spawn(S.special ? "cobrador" : S.round > 5 && q < 0.1 ? "portero" : S.round > 7 && q < 0.2 ? "crupier" : "normal"); } }
     for (const p of S.ps) if (!p.off) as(p, () => player(dt));
     // Tapar ventanas: basta con acercarse
     for (const w of S.wins) { w.shake = Math.max(0, (w.shake || 0) - dt); const p = w.b < BOARDS && S.open.has(w.room) && live().find((p) => hyp((w.x + 0.5 - w.dx) * T - p.x, (w.y + 0.5 - w.dy) * T - p.y) < 30); if (p && !S.foes.some((z) => z.w === w && z.st === "climb")) { w.cd -= dt; if (w.cd <= 0) as(p, () => { w.cd = 0.5; w.b++; if (me.fixed < 12) { me.fixed++; pay(10, (w.x + 0.5) * T, (w.y + 0.5) * T); } fire("board", w, true); }); } else w.cd = 0.45; }
@@ -251,6 +276,9 @@ export function world(on, { team = null, mine = 0 } = {}) {
     });
     S.shots = S.shots.filter((s) => !s.off);
     for (const c of S.cards) { c.t -= dt; c.x += c.vx * dt; c.y += c.vy * dt; if (at((c.x / T) | 0, (c.y / T) | 0) === 2) c.t = 0; for (const p of live()) if (c.t > 0 && hyp(c.x - p.x, c.y - p.y) < 14) { c.t = 0; as(p, () => wound(c.hit, c)); } } S.cards = S.cards.filter((c) => c.t > 0);
+    for (const o of S.pools) { if (o.arm > 0) { o.arm -= dt; if (o.arm <= 0) fire("splash", o); continue; } o.t -= dt; for (const p of live()) if (hyp(p.x - o.x, (p.y + 6 - o.y) * 1.4) < o.r) as(p, () => wound(16, o)); } S.pools = S.pools.filter((o) => o.t > 0);
+    // Las descargas crecen por el suelo: un mueble o una pared en medio te salva
+    for (const o of S.waves) { o.r += 230 * dt; for (const p of live()) if (!o.hit.has(p) && Math.abs(hyp(p.x - o.x, p.y - o.y) - o.r) < 13) { o.hit.add(p); if (sees(o.x, o.y, p.x, p.y, 1)) as(p, () => wound(38, o)); } } S.waves = S.waves.filter((o) => o.r < 290);
     for (const n of S.bombs) { n.t -= dt; const o = { x: n.x, y: n.y }; slide(o, n.vx * dt, n.vy * dt, 5); n.x = o.x; n.y = o.y; if (n.t <= 0) as(n.by, () => blast(n.x, n.y, 96, 260 + hpOf(S.round) * 0.7)); } S.bombs = S.bombs.filter((n) => n.t > 0);
     for (const d of S.drops) { d.t -= dt; for (const p of live()) { const h = hyp(d.x - p.x, d.y - p.y); if (h < 90) { d.x += ((p.x - d.x) / (h || 1)) * 130 * dt; d.y += ((p.y - d.y) / (h || 1)) * 130 * dt; } if (h < 20) { d.t = 0; as(p, () => take(d)); break; } } } S.drops = S.drops.filter((d) => d.t > 0);
     if (S.foes.some((z) => z.dead)) S.foes = S.foes.filter((z) => !z.dead);
@@ -260,14 +288,14 @@ export function world(on, { team = null, mine = 0 } = {}) {
   for (const k in CMD) S[k] = (a) => S.cmd(S.me, k, a);
 
   // ── En equipo: quien crea la sala lleva la partida y manda una foto de ella; los demás la pintan ──
-  const KIND = Object.keys(FOE), ST = ["in", "out", "climb", "rise"], GID = Object.keys(GUNS), DID = Object.keys(DROPS), MODE = [null, "aim", "dash"], I = Math.round;
+  const KIND = Object.keys(FOE), ST = ["in", "out", "climb", "rise"], GID = Object.keys(GUNS), DID = Object.keys(DROPS), MODE = [null, "aim", "dash", "gone", "spin", "zap"], I = Math.round;
   let key = "", keyT = 0;
   S.pack = () => {   // lo común para todos; lo de cada uno, en S.mine
     const o = { p: S.ps.map((p) => [I(p.x), I(p.y), I(p.a * 100), I(p.hp), p.max, p.mv ? 1 : 0, GID.indexOf(G_(p).id), G_(p).up ? 1 : 0, p.load > 0 ? I(p.load * 100) : 0, I((p.loadT || 1) * 100), p.out, I(p.bleed), I(p.help * 100), p.off ? 1 : 0, p.money, p.score, p.kills, p.safe > 0.6 ? 1 : 0, p.jump]),
-      f: S.foes.map((z) => [z.id, KIND.indexOf(z.kind), I(z.x), I(z.y), Math.ceil((z.hp / z.max) * 100), ST.indexOf(z.st), I(z.up || 0), (z.bite > 0 ? 1 : 0) + (z.hit > 0 ? 2 : 0) + (z.banca ? 4 : 0) + (z.spark ? 8 : 0), z.face % 5040, MODE.indexOf(z.mode ?? null), z.w ? S.wins.indexOf(z.w) : -1, z.who ? z.who.n : 0, I(z.t * 100), I((z.cx || 0) * 100), I((z.cy || 0) * 100)]) };
+      f: S.foes.map((z) => [z.id, KIND.indexOf(z.kind), I(z.x), I(z.y), Math.ceil((z.hp / z.max) * 100), ST.indexOf(z.st), I(z.up || 0), (z.bite > 0 ? 1 : 0) + (z.hit > 0 ? 2 : 0) + (z.banca ? 4 : 0) + (z.spark ? 8 : 0), z.face % 5040, MODE.indexOf(z.mode ?? null), z.w ? S.wins.indexOf(z.w) : -1, z.who ? z.who.n : 0, I(z.t * 100), I((z.cx || 0) * 100), I((z.cy || 0) * 100), z.boss ? TURN.indexOf(z.boss) : -1]) };
     const s = S.shots.filter((s) => !s.sent); if (s.length) o.s = s.map((q) => { q.sent = true; return [I(q.x), I(q.y), I(q.vx), I(q.vy), I(q.l * 1000), q.boom || 0, q.card ? 1 : 0, q.up ? 1 : 0, q.t]; });
-    if (S.cards.length) o.c = S.cards.map((c) => [I(c.x), I(c.y), I(c.vx), I(c.vy)]); if (S.bombs.length) o.b = S.bombs.map((c) => [I(c.x), I(c.y), I(c.vx), I(c.vy), I(c.t * 100)]); if (S.drops.length) o.d = S.drops.map((d) => [I(d.x), I(d.y), DID.indexOf(d.k), I(d.t * 10)]);
-    const b = S.box, w = { r: S.round, l: S.left, pw: S.power, dr: S.doors.map((d) => +d.open).join(""), wb: S.wins.map((w) => w.b).join(""), bx: [boxes.indexOf(b.at), b.st, b.gun], fg: S.forge && [S.forge.id, S.forge.t > 0], pt: S.parts, sh: S.shoes, lk: S.lucky, eg: S.egg, bu: S.built, sp: S.special, ov: S.over, tr: S.traps.map((v) => (v.t > 0 ? 1 : v.cd > 0 ? 2 : 0)), ef: Object.keys(S.eff).filter((k) => S.eff[k] > 0), tu: S.tur && [I(S.tur.x), I(S.tur.y)] }, k = JSON.stringify(w);
+    if (S.cards.length) o.c = S.cards.map((c) => [I(c.x), I(c.y), I(c.vx), I(c.vy)]); if (S.bombs.length) o.b = S.bombs.map((c) => [I(c.x), I(c.y), I(c.vx), I(c.vy), I(c.t * 100)]); if (S.pools.length) o.g = S.pools.map((p) => [I(p.x), I(p.y), p.r, I(Math.max(0, p.arm) * 100), I(p.t * 10)]); if (S.waves.length) o.v = S.waves.map((p) => [I(p.x), I(p.y), I(p.r)]); if (S.drops.length) o.d = S.drops.map((d) => [I(d.x), I(d.y), DID.indexOf(d.k), I(d.t * 10)]);
+    const b = S.box, w = { r: S.round, l: S.left, pw: S.power, dr: S.doors.map((d) => +d.open).join(""), wb: S.wins.map((w) => w.b).join(""), bx: [boxes.indexOf(b.at), b.st, b.gun], fg: S.forge && [S.forge.id, S.forge.t > 0], pt: S.parts, sh: S.shoes, lk: S.lucky, eg: S.egg, bu: S.built, sp: S.special, to: S.tonics, ov: S.over, tr: S.traps.map((v) => (v.t > 0 ? 1 : v.cd > 0 ? 2 : 0)), ef: Object.keys(S.eff).filter((k) => S.eff[k] > 0), tu: S.tur && [I(S.tur.x), I(S.tur.y)] }, k = JSON.stringify(w);
     if (S.tur) o.u = I(S.tur.a * 100); if (k !== key || S.t - keyT > 1) { key = k; keyT = S.t; o.w = { ...w, bt: b.t, ft: S.forge?.t, tt: S.traps.map((v) => [v.t, v.cd]), et: S.eff, ut: S.tur?.t }; } return o;
   };
   const G_ = (p) => p.guns[p.i];
@@ -277,11 +305,11 @@ export function world(on, { team = null, mine = 0 } = {}) {
       if (p !== S.me) { p.tx = x; p.ty = y; p.ta = a / 100; p.mv = !!mv; if (p.guns[0].id !== GID[gi] || p.guns[0].up !== !!up) p.guns = [gun(GID[gi], !!up)]; p.i = 0; if (p.jump !== jump || hyp(x - p.x, y - p.y) > 200) { p.x = x; p.y = y; } } else if (p.jump !== jump) { p.x = x; p.y = y; }
       Object.assign(p, { jump, hp, max, load: ld / 100, loadT: lt / 100, out, bleed: bl, help: he / 100, off: !!off, money: mo, score: sc, kills: ki, safe: safe ? 1 : 0 }); });
     const old = new Map(S.foes.map((z) => [z.id, z]));
-    S.foes = o.f.map((q) => { const [id, k, x, y, hp, st, u, fl, face, mode, w, who, t, cx, cy] = q, z = old.get(id) || { id, x, y, wob: R() * 7, dir: 1, vx: 0, vy: 0 }, kind = KIND[k]; return Object.assign(z, { kind, tx: x, ty: y, hp, max: 100, st: ST[st], up: u, bite: fl & 1 ? 0.2 : 0, hit: fl & 2 ? 0.1 : 0, banca: !!(fl & 4), spark: !!(fl & 8), face, mode: MODE[mode], w: S.wins[w], who: S.ps[who], t: t / 100, cx: cx / 100, cy: cy / 100, r: fl & 4 ? 32 : FOE[kind].r }); });
+    S.foes = o.f.map((q) => { const [id, k, x, y, hp, st, u, fl, face, mode, w, who, t, cx, cy, bo] = q, z = old.get(id) || { id, x, y, wob: R() * 7, dir: 1, vx: 0, vy: 0 }, kind = KIND[k]; return Object.assign(z, { kind, tx: x, ty: y, hp, max: 100, st: ST[st], up: u, bite: fl & 1 ? 0.2 : 0, hit: fl & 2 ? 0.1 : 0, banca: !!(fl & 4), spark: !!(fl & 8), face, mode: MODE[mode], w: S.wins[w], who: S.ps[who], t: t / 100, cx: cx / 100, cy: cy / 100, boss: TURN[bo], r: fl & 4 ? 32 : FOE[kind].r }); });
     for (const q of o.s || []) S.shots.push({ x: q[0], y: q[1], vx: q[2], vy: q[3], l: q[4] / 1000, boom: q[5], card: !!q[6], up: !!q[7], t: q[8], seen: null });
-    S.cards = (o.c || []).map(([x, y, vx, vy]) => ({ x, y, vx, vy, t: 1 })); S.bombs = (o.b || []).map(([x, y, vx, vy, t]) => ({ x, y, vx, vy, t: t / 100 })); S.drops = (o.d || []).map(([x, y, k, t]) => ({ x, y, k: DID[k], t: t / 10 }));
+    S.cards = (o.c || []).map(([x, y, vx, vy]) => ({ x, y, vx, vy, t: 1 })); S.bombs = (o.b || []).map(([x, y, vx, vy, t]) => ({ x, y, vx, vy, t: t / 100 })); S.pools = (o.g || []).map(([x, y, r, arm, t]) => ({ x, y, r, arm: arm / 100, t: t / 10 })); S.waves = (o.v || []).map(([x, y, r]) => ({ x, y, r })); S.drops = (o.d || []).map(([x, y, k, t]) => ({ x, y, k: DID[k], t: t / 10 }));
     if (o.u != null && S.tur) S.tur.a = o.u / 100; const w = o.w; if (!w) return;
-    Object.assign(S, { round: w.r, left: w.l, power: w.pw, parts: w.pt, shoes: w.sh, lucky: w.lk, egg: w.eg, built: w.bu, special: w.sp, over: w.ov, eff: w.et }); S.box = { at: boxes[w.bx[0]], st: w.bx[1], gun: w.bx[2], t: w.bt }; S.forge = w.fg && { id: w.fg[0], t: w.ft }; S.traps = w.tt.map(([t, cd]) => ({ t, cd })); S.tur = w.tu && { x: w.tu[0], y: w.tu[1], a: S.tur?.a || 0, t: w.ut, cd: 0 };
+    Object.assign(S, { round: w.r, left: w.l, power: w.pw, parts: w.pt, shoes: w.sh, lucky: w.lk, egg: w.eg, built: w.bu, special: w.sp, tonics: w.to, over: w.ov, eff: w.et }); S.box = { at: boxes[w.bx[0]], st: w.bx[1], gun: w.bx[2], t: w.bt }; S.forge = w.fg && { id: w.fg[0], t: w.ft }; S.traps = w.tt.map(([t, cd]) => ({ t, cd })); S.tur = w.tu && { x: w.tu[0], y: w.tu[1], a: S.tur?.a || 0, t: w.ut, cd: 0 };
     [...w.wb].forEach((b, i) => (S.wins[i].b = +b)); S.doors.forEach((d, i) => { if (d.open || w.dr[i] !== "1") return; d.open = true; S.open.add(d.a).add(d.b); for (const [x, y] of d.t) G[y * COLS + x] = 0; });
   };
   S.unmine = (m) => { const p = S.me; p.guns = m.g.map(([g, u, a, b]) => ({ id: GID[g], up: !!u, m: a, s: b })); p.i = m.i; p.nades = m.n; p.perks = new Set(m.k); p.tur = m.t; p.best = m.b; p.near = m.o; };
@@ -291,7 +319,7 @@ export function world(on, { team = null, mine = 0 } = {}) {
     const k = Math.min(1, dt * 13); for (const o of S.ps) if (o !== p && o.tx != null) { const dx = o.tx - o.x, dy = o.ty - o.y; o.x += dx * k; o.y += dy * k; o.walk += hyp(dx, dy) * k * 0.12; const e = Math.atan2(Math.sin(o.ta - o.a), Math.cos(o.ta - o.a)); o.a += e * k; }
     for (const z of S.foes) { const dx = z.tx - z.x, dy = z.ty - z.y; z.x += dx * k; z.y += dy * k; z.wob += hyp(dx, dy) * k * 0.13; z.t -= dt; z.hit -= dt; } for (const w of S.wins) w.shake = Math.max(0, (w.shake || 0) - dt);
     for (const s of S.shots) { s.x += s.vx * dt; s.y += s.vy * dt; s.l -= dt; if (s.l <= 0 || solid(s)) s.off = true; else if (s.t < 2) for (const z of S.foes) if (z.st !== "rise" && (z.x - s.x) ** 2 + (z.y - 6 - s.y) ** 2 < (z.r + 3) ** 2) { s.off = true; break; } } S.shots = S.shots.filter((s) => !s.off);
-    for (const c of S.cards) { c.x += c.vx * dt; c.y += c.vy * dt; } for (const n of S.bombs) { n.x += n.vx * dt; n.y += n.vy * dt; n.t -= dt; } for (const d of S.drops) d.t -= dt;
+    for (const c of S.cards) { c.x += c.vx * dt; c.y += c.vy * dt; } for (const n of S.bombs) { n.x += n.vx * dt; n.y += n.vy * dt; n.t -= dt; } for (const d of S.drops) d.t -= dt; for (const o of S.pools) o.arm > 0 ? (o.arm -= dt) : (o.t -= dt); for (const o of S.waves) o.r += 230 * dt;
   };
   return S;
 }

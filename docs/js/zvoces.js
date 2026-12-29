@@ -1,10 +1,12 @@
 // La voz del casino en Ztarders: el guion, la reproducción y el panel para doblarla.
 import { rpc, sb } from "./api.js";
 import { $, $$, esc, icon, toast, run, sound, music } from "./ui.js";
+import { level } from "./zsonido.js";
 
 // clave: [cuándo suena, frase]. Lo que no está doblado no suena
 export const GUION = {
-  inicio: ["Al empezar", "Bienvenido al casino. Esta noche no sale nadie."], especial: ["Ronda especial", "Corre."], jefe: ["Llega el jefe", "El Verdugo ha llegado."], jefefin: ["Cae el jefe", "El Verdugo ha caído."], masacre: ["10 bajas seguidas", "Masacre."], poca: ["Con poca vida", "Te queda poco."], pobre: ["Sin puntos para comprar", "No tienes bastante."], muerte: ["Al morir", "La casa siempre gana."],
+  inicio: ["Al empezar", "Bienvenido al casino. Esta noche no sale nadie."], especial: ["Ronda especial", "Corre."], jefe: ["Llega el jefe", "El Verdugo ha llegado."], jefefin: ["Cae el jefe", "El Verdugo ha caído."], viuda: ["Llega La Viuda", "La Viuda viene a por ti."], viudafin: ["Cae La Viuda", "La Viuda descansa."], gloton: ["Llega El Glotón", "El Glotón tiene hambre."], glotonfin: ["Cae El Glotón", "El Glotón ha reventado."], ruletero: ["Llega El Ruletero", "Hagan sus apuestas."], ruleterofin: ["Cae El Ruletero", "No va más."], electrico: ["Llega El Electrocutado", "Alto voltaje."], electricofin: ["Cae El Electrocutado", "Se fue la luz."],
+  masacre: ["10 bajas seguidas", "Masacre."], poca: ["Con poca vida", "Te queda poco."], pobre: ["Sin puntos para comprar", "No tienes bastante."], muerte: ["Al morir", "La casa siempre gana."],
   barra: ["Recoges munición", "Munición máxima."], rojo: ["Recoges muerte instantánea", "Muerte instantánea."], doble: ["Recoges puntos dobles", "Puntos dobles."], jackpot: ["Recoges bomba nuclear", "Bomba nuclear."], rebaja: ["Recoges liquidación", "Liquidación."],
   luz: ["Das la corriente", "Corriente activada."], ventaja: ["Compras una ventaja", "Bebe. Lo vas a necesitar."], mejora: ["Mejoras un arma", "Disfruta de tu nueva arma."], suerte: ["La caja da el arma de rayos", "Hoy es tu día de suerte."], adios: ["La caja se va", "Adiós."], trampa: ["Activas una trampa", "Trampa activada."], torreta: ["Montas la torreta", "Torreta lista."], vuelves: ["Te levantas con Segunda Vida", "Todavía no."],
   radio: ["Entre canciones, en Mi música", "Estás escuchando Comando Nigeria FM."],
@@ -17,11 +19,11 @@ export const loadVoices = (again) => { if (again) asked = null; return (asked ||
 const ready = (p) => +p.split("-").pop() < 1e6; let hall = null;
 const room = (ac) => { if (hall?.ac === ac) return hall.buf; const n = ac.sampleRate * 2, b = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let y = 0; for (let i = 0; i < n; i++) { const t = i / n; y += (Math.random() * 2 - 1 - y) * (0.55 - t * 0.45); d[i] = y * Math.exp(-t * 6); } } hall = { ac, buf: b }; return b; };
 export function playBuf(buf, deep = fx) {
-  const ac = music.context(); hushVoice(); const out = ac.createGain(), list = (cur = []), add = (rate, vol, cut) => { const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); s.buffer = buf; s.playbackRate.value = rate; g.gain.value = vol; f.type = "lowpass"; f.frequency.value = cut; s.connect(f); f.connect(g); g.connect(out); list.push(s); s.start(); }; out.connect(ac.destination);
+  const ac = music.context(); hushVoice(); const out = ac.createGain(), list = (cur = []), add = (rate, vol, cut) => { const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); s.buffer = buf; s.playbackRate.value = rate; g.gain.value = vol; f.type = "lowpass"; f.frequency.value = cut; s.connect(f); f.connect(g); g.connect(out); list.push(s); s.start(); }; out.gain.value = level("voz"); out.connect(ac.destination);
   if (!deep) return add(1, 1, 20000); add(0.78, 0.8, 7000); add(0.54, 0.5, 1100); const w = ac.createConvolver(), q = ac.createGain(); w.buffer = room(ac); q.gain.value = 0.55; out.connect(w); w.connect(q); q.connect(ac.destination);
 }
 const last = {}; export function voice(k, gap = 0) {
-  const n = performance.now(), v = GUION[k]; if (!sound.on || !v || n - (last[k] ?? -1e9) < gap) return; last[k] = n; const b = bufs.get(k); if (b) playBuf(b.buf, !ready(b.path) && fx);
+  const n = performance.now(), v = GUION[k]; if (!sound.on || !v || n - (last[k] ?? -1e9) < gap) return; last[k] = n; const b = bufs.get(k); if (b && level("voz") > 0) { playBuf(b.buf, !ready(b.path) && fx); if (document.querySelector(".play .zt-low")) sound.dip(level("fx"), b.buf.duration); }
 }
 export const hushVoice = () => { cur?.forEach((s) => { try { s.stop(); } catch {} }); cur = null; };
 

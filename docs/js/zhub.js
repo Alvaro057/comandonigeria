@@ -3,6 +3,7 @@ import { rpc } from "./api.js";
 import { $, $$, esc, fmt, icon, ava, loadPhotos, toast, run, sheet, sound } from "./ui.js";
 import { launch } from "./arcade.js";
 import { crear, accept } from "./zsala.js";
+import { mixHTML, mixWire } from "./zsonido.js";
 import { ROPA, TIPO, muestra } from "./zropa.js";
 
 // Un mapa nuevo se añade aquí y en la base de datos (tipo "zmapa"); el casino es gratis para todos
@@ -16,7 +17,7 @@ export async function zhub(app, me, { refresh, route, head, arg }) {
   const mapHave = (k) => k === "casino" || z.items.some((a) => a.kind === "zmapa" && a.style === k && a.mine), sold = z.items.filter((a) => a.kind === "zmapa");
   const views = {
     jugar: () => `<section class="zh-hero">${skyline()}<div><h1>Ztarders</h1><p>${best ? `Tu mejor marca: <b>${fmt(best)}</b>` : "Aún no has entrado al casino"}${top ? `<br>Récord del grupo: <b>${fmt(top.best)}</b>, de ${esc(top.who)}` : ""}</p></div></section>
-      <div class="zh-two"><button class="zh-play" data-play>Jugar solo</button><button class="zh-play team" data-team>En equipo</button></div><div class="zh-open" data-open></div>
+      <div class="zh-two"><button class="zh-play" data-play>Jugar solo</button><button class="zh-play team" data-team>En equipo</button></div><div class="zh-open" data-open></div><details class="zh-mix"><summary>Volumen del juego</summary>${mixHTML()}</details>
       <div class="zh-facts"><div><b>${place >= 0 ? `${place + 1}.º` : "Sin jugar"}</b><span>esta semana</span></div><div><b>${z.eggs}</b><span>${z.eggs === 1 ? "secreto completado" : "secretos completados"}</span></div><div><b>${z.items.filter((a) => a.mine && a.kind in ROPA).length} de ${z.items.filter((a) => a.kind in ROPA).length}</b><span>objetos</span></div></div>
       <a class="zh-tip" href="#/ztarders/equipo"><b>El casino guarda un secreto</b><span>Cada vez que lo completes te llevas un objeto que no se puede comprar.</span></a>`,
     mapas: () => `<div class="zh-maps">${Object.entries(MAPAS).map(([k, m]) => `<article class="on">${skyline()}<div><h2>${m.n}</h2><p>${m.d}</p>${mapHave(k) ? `<button class="btn" data-play="${k}">Jugar</button>` : ""}</div></article>`).join("")}${sold.filter((a) => !a.mine && !MAPAS[a.style]).map((a) => `<article>${skyline()}<div><h2>${esc(a.name)}</h2><button class="btn" data-a="${a.id}">Comprar por ${fmt(a.price)} bits</button></div></article>`).join("")}<article class="soon">${skyline(true)}<div><h2>Próximo mapa</h2><p>Se comprará aquí con bits cuando esté listo.</p></div></article></div>`,
@@ -27,7 +28,7 @@ export async function zhub(app, me, { refresh, route, head, arg }) {
     app.innerHTML = `${head("Ztarders", "#/juegos")}<div class="zhub"><nav class="zh-tabs" aria-label="Ztarders">${[["jugar", "Jugar"], ["mapas", "Mapas"], ["equipo", "Objetos"], ["ranking", "Ranking"]].map(([k, n]) => `<button data-tab="${k}" ${k === tab ? 'aria-current="page"' : ""}>${n}</button>`).join("")}</nav>${views[tab]()}</div>`; loadPhotos(app);
     $$("[data-tab]", app).forEach((b) => (b.onclick = () => { tab = b.dataset.tab; history.replaceState(null, "", `#/ztarders/${tab}`); sound.slide(0.1); paint(); scrollTo(0, 0); }));
     $$("[data-play]", app).forEach((b) => (b.onclick = () => launch("ztarders", { me, refresh, route })));
-    $("[data-team]", app)?.addEventListener("click", (e) => run(e.currentTarget, () => crear(me, { refresh, route }))); rooms();
+    if ($(".zmix", app)) mixWire(app); $("[data-team]", app)?.addEventListener("click", (e) => run(e.currentTarget, () => crear(me, { refresh, route }))); rooms();
     $$("[data-lock]", app).forEach((b) => (b.onclick = () => toast("Se consigue completando el secreto del casino")));
     $$("[data-off]", app).forEach((b) => (b.onclick = () => run(b, async () => { await rpc("equip", { p_kind: b.dataset.off, p_id: null }); const { [b.dataset.off]: _, ...l } = me.look || {}; me.look = l; paint(); refresh().catch(() => {}); })));
     $$("[data-a]", app).forEach((b) => (b.onclick = () => { const a = z.items.find((x) => x.id === b.dataset.a), wear = async () => { if (a.kind in ROPA) await rpc("equip", { p_kind: a.kind, p_id: a.id }); };

@@ -32,6 +32,10 @@ export const sound = {
   set on(v) { try { localStorage.setItem("mute", v ? "0" : "1"); } catch {} },
   ctx() { if (!this.on) return null; if (!ac) boot(); if (ac.state !== "running") ac.resume(); return ac; },
 
+  // Volumen de los efectos, para los juegos que lo regulan (1 = normal). dip: bajan un momento para que se oiga otra cosa
+  trim(v) { if (!this.ctx()) return; const g = bus.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(0.9 * v, t, 0.03); },
+  dip(v, secs) { if (!this.ctx()) return; const g = bus.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(0.9 * v * 0.35, t, 0.05); g.setTargetAtTime(0.9 * v, t + secs, 0.25); },
+
   // ── Piezas ──
   noise(dur = 0.3, freq = 3000, vol = 0.2, { to = freq, at = 0, q = 0.7, send = 0.1, pan = 0, type = "bandpass", attack = 0.004 } = {}) {
     if (!this.ctx()) return;
