@@ -6,9 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzo";
+export const EDITION = "1.1-zzzp";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzp", "todos", "Ztarders cambia de cara: personajes y zombis nuevos que andan, se arrastran y caen, linterna con sombras de verdad y un casino con cada sala a su manera"],
   ["1.1-zzzo", "todos", "Ztarders estrena música propia en cada mapa, que cambia según te aprietan, y todos los sonidos son nuevos: se oye por dónde vienen los zombis"],
   ["1.1-zzzn", "todos", "Ztarders, mapa nuevo: Última Navidad. Los zombis han llegado al Polo Norte y tú solo eras un duende. Se abre con el Pase Premium y te lo quedas para siempre; sin pase, entras si te invitan"],
   ["1.1-zzzn", "todos", "Ztarders: modo pesadilla en cada mapa al llegar a su ronda 15, con su propia clasificación"],
