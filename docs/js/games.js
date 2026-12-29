@@ -18,7 +18,7 @@ function crown(g, x, y, s, fill = "#f0c968", stroke = "#7a4f0c") { g.save(); g.t
 // Las cartas del jugador, con su foto y su marco. La elegida es la protagonista.
 let CARDS = [], HERO = null, frames = {};
 const picture = async (u) => { const i = new Image(); i.src = u; await i.decode(); return i; };
-export async function loadCards(list) {
+export async function loadCards(list, apart = false) {
   const css = getComputedStyle(document.documentElement);
   const out = await Promise.all(list.map(async (c) => {
     const have = CARDS.find((x) => x.id === c.id); if (have) return have;
@@ -32,7 +32,7 @@ export async function loadCards(list) {
       g.drawImage(fr, 0, 0, 180, 240); return { id: c.id, c: k };
     } catch { return null; }
   }));
-  CARDS = out.filter(Boolean); return CARDS.length;
+  if (apart) return out.filter(Boolean); CARDS = out.filter(Boolean); return CARDS.length;
 }
 export const setHero = (id) => (HERO = id);
 // Carta del jugador centrada en el origen. Sin número, la protagonista; con número, otra cualquiera de las suyas
