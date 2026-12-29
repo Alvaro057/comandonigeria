@@ -37,7 +37,7 @@ export async function arcade(app, me, { head, refresh, route }) {
   const s = await rpc("games_state"), fixed = (s.fixed || s.always || []).filter((k) => GAMES[k]).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)), wks = s.weeks || { asedio: s.week }, reto = s.fixed ? ["fusiondia"] : []; setSeed(s.seed); if (![...fixed, ...reto, ...s.games].includes(shown)) shown = fixed[0] || s.games[0];
   const recs = (k) => `${s.best[k] ? `Tu récord: <b>${fmt(s.best[k])}</b>` : "Aún no tienes puntuación"}${s.tops[k] ? `. Del grupo: <b>${fmt(s.tops[k].best)}</b>, de ${esc(s.tops[k].who)}` : ""}`, pop = s.popular || {}, order = byLove(allOf(s, me.tatami?.on), pop, s.seed), most = (w, l) => l.reduce((a, k) => ((pop[k]?.[w] || 0) > (a ? pop[a][w] : 0) ? k : a), null), fav = most("me", order), hit = most("all", order.filter((k) => k !== fav));
   // Cada juego, una casilla: se toca y a jugar
-  const tile = (k, i) => { const day = s.games.includes(k) || k === "fusiondia", p = ["pisa", "tatami"].includes(k) ? -1 : mine(k), tag = k === fav ? "Tu favorito" : k === hit ? "El más jugado" : day ? "Solo hoy" : "", sub = k === "pisa" ? "Canciones y versus" : k === "tatami" ? "Combates con tus cartas" : p >= 0 ? `Vas ${p + 1}.º ${fixed.includes(k) ? "esta semana" : "hoy"}` : s.best[k] ? `Tu récord: ${fmt(s.best[k])}` : "Sin puntuación", art = k === "pisa" ? pisaArt() : k === "tatami" ? tatamiArt() : cover(k === "fusiondia" ? "fusion" : k), name = k === "pisa" ? "Pisa Alpargatas" : k === "tatami" ? "El Tatami" : k === "fusiondia" ? "Reto de Fusión" : GAMES[k].name, inn = `<span class="gt-art">${art}</span>${tag ? `<em class="${tag === "Solo hoy" ? "day" : ""}">${tag}</em>` : ""}<b>${name}</b><small>${sub}</small>`, cls = `gtile ${i < 2 ? "gt-1" : ""}`; return ["pisa", "tatami"].includes(k) ? `<a class="${cls}" href="#/${k}">${inn}</a>` : `<button class="${cls}" data-g="${k}">${inn}</button>`; };
+  const tile = (k, i) => { const day = s.games.includes(k) || k === "fusiondia", p = ["pisa", "tatami"].includes(k) ? -1 : mine(k), tag = k === fav ? "Tu favorito" : k === hit ? "El más jugado" : day ? "Solo hoy" : "", sub = k === "pisa" ? "Canciones y versus" : k === "tatami" ? "Combates con tus cartas" : p >= 0 ? `Vas ${p + 1}.º ${fixed.includes(k) ? "esta semana" : "hoy"}` : s.best[k] ? `Tu récord: ${fmt(s.best[k])}` : "Sin puntuación", art = k === "pisa" ? pisaArt() : k === "tatami" ? tatamiArt() : cover(k === "fusiondia" ? "fusion" : k), name = k === "pisa" ? "Pisa Alpargatas" : k === "tatami" ? "El Tatami" : k === "fusiondia" ? "Reto de Fusión" : GAMES[k].name, inn = `<span class="gt-art">${art}</span>${tag ? `<em class="${tag === "Solo hoy" ? "day" : ""}">${tag}</em>` : ""}<b>${name}</b><small>${sub}</small>`, cls = `gtile ${i < 2 ? "gt-1" : ""}`; return ["pisa", "tatami", "ztarders"].includes(k) ? `<a class="${cls}" href="#/${k}">${inn}</a>` : `<button class="${cls}" data-g="${k}">${inn}</button>`; };
   const mine = (k) => ((fixed.includes(k) ? wks[k] : s.rankings[k]) || []).findIndex((r) => r.me);
   app.innerHTML = `${head("Juegos")}
     <div class="earn"><div class="earn2">${[["dust", "gem", "Polvo de hoy", s.earned, s.cap], ...(s.bits_day ? [["bit", "bitc", "Bits de hoy", s.bits_today, s.bits_day]] : [])].map(([i, c, l, a, b]) => `<div class="e-${i}"><p><span>${icon(i, c)} ${l}</span><b>${a >= b ? "Completo" : `${a} de ${b}`}</b></p><div class="bar" role="progressbar" aria-label="${l}" aria-valuemin="0" aria-valuemax="${b}" aria-valuenow="${Math.min(a, b)}"><i style="width:${Math.min(100, (100 * a) / b)}%"></i></div></div>`).join("")}</div><p class="hint">Cada partida da polvo y bits.${matchMedia("(hover: hover) and (pointer: fine)").matches ? " En el ordenador se juega con el ratón o con el espacio y las flechas." : ""}</p></div>
@@ -58,7 +58,9 @@ export async function arcade(app, me, { head, refresh, route }) {
   $$("[data-g]").forEach((b) => (b.onclick = () => { shown = b.dataset.g; session(b.dataset.g, { refresh, route, fixed: fixed.includes(b.dataset.g), ready, recs: recs(b.dataset.g), me }); }));
 }
 
-function session(key, { refresh, route, fixed, ready, recs, me }) {
+// Abrir un juego desde su propia pantalla, sin portada
+export const launch = (key, x) => session(key, { fixed: true, ready: Promise.resolve(), recs: "", now: true, ...x });
+function session(key, { refresh, route, fixed, ready, recs, me, now }) {
   const g = GAMES[key], el = document.createElement("div"), from = document.activeElement;
   el.className = "play"; el.dataset.game = key; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", g.name);
   $("#overlay").append(el); let run, engine, dirty = false; music.zone(key.startsWith("fusion") ? "calma" : "juego");
@@ -79,7 +81,7 @@ function session(key, { refresh, route, fixed, ready, recs, me }) {
     // Sin conexión se puede jugar igual, pero no se guarda
     run = rpc("start_game", { p_game: key }).catch(() => null);
     el.innerHTML = `<canvas tabindex="0" aria-label="${g.name}"></canvas><div class="hud"><b data-s>0</b></div><button class="x" data-x aria-label="Salir del juego">${icon("close")}</button>`;
-    if (g.own) { el.innerHTML = `<div class="load"></div>`; const m = await import("./ztarders.js"); if (!el.isConnected) return; engine = m.ztarders(el, { who: me.display_name, pet: me.look?.mascota?.s, runId: () => run, onOver: over }); return; }
+    if (g.own) { el.innerHTML = `<div class="load"></div>`; const m = await import("./ztarders.js"); if (!el.isConnected) return; engine = m.ztarders(el, { who: me.display_name, pet: me.look?.mascota?.s, look: me.look, runId: () => run, onOver: over }); return; }
     const n = $("[data-s]", el), cv = $("canvas", el); cv.focus({ preventScroll: true });
     engine = play(cv, key, { onScore(v) { n.textContent = v; n.classList.remove("hit"); void n.offsetWidth; n.classList.add("hit"); }, onOver: over });
     $("[data-x]", el).onclick = close;
@@ -101,5 +103,5 @@ function session(key, { refresh, route, fixed, ready, recs, me }) {
     setTimeout(() => $("[data-again]", box)?.focus({ preventScroll: true }), 250);   // para que un toque de más no reinicie
   }
   el.addEventListener("keydown", (e) => e.key === "Escape" && (!g.own || !$(".zt-top", el) || $(".end:not(.zt-menu)", el)) && close());
-  intro();
+  now ? start() : intro();
 }

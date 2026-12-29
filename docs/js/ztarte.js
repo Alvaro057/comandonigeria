@@ -25,8 +25,7 @@ const BODY = {
   fichas: (g, m, d, w) => { box(g, -13, -3, 13, 7, 2, w); box(g, -1, -7, 28, 11, 3, m); box(g, 26, -6, 8, 9, 2, d); ball(g, 8, 6, 6, d); ball(g, 8, 6, 2.4, m); },
   rayo: (g, m, d) => { box(g, -10, -4, 24, 9, 4, m); g.strokeStyle = "#35f0ff"; g.lineWidth = 2; for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(15 + i * 6, 0, 2.4, 7 - i * 1.4, 0, 0, PI2); g.stroke(); } ball(g, 33, 0, 3.4, "#c8ffff"); box(g, -2, 3, 5, 8, 1, d); },
 };
-export const drawGun = (g, id, up) => BODY[id](g, up ? "#ffd24a" : "#7f8aa3", up ? "#a86a08" : "#39415a", up ? "#fff0b0" : "#8a5428");
-export const gunURL = (id, up) => cv(66, 34, (g) => { g.translate(23, 17); drawGun(g, id, up); }, 3).toDataURL();
+export const drawGun = (g, id, up, c) => BODY[id](g, ...(c || (up ? ["#ffd24a", "#a86a08", "#fff0b0"] : ["#7f8aa3", "#39415a", "#8a5428"])));
 
 // ── Cabezas: un muerto dibujado o, si se elige, la foto de una carta recortada en redondo ──
 const DEAD = [["#7d8768", "#4a5240"], ["#8a8470", "#544c3c"], ["#6f7f78", "#3c4a46"], ["#907a68", "#5a4236"], ["#75806a", "#414a38"]];
