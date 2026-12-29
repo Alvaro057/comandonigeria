@@ -2,7 +2,7 @@
 import { rpc } from "./api.js";
 import { $, $$, esc, icon, loadPhotos, music } from "./ui.js";
 import { disc, previewBtn, wireHear } from "./pisa.js";
-import { cunas, st, start, toggle, skip, seek, setShuffle, setLoop, setArt } from "./reproductor.js";
+import { cunas, vol, st, start, toggle, skip, seek, setShuffle, setLoop, setArt } from "./reproductor.js";
 
 const time = (s) => { const n = Math.max(0, Math.floor(s || 0)); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`; };
 const cov = (s) => (s.cover ? `<img alt="" data-photo="${esc(s.cover)}">` : disc(s.name)); setArt(cov);
@@ -18,7 +18,8 @@ export async function musica(app, me, { head }) {
   const box = $(".mus-now", app); wireHear(app); loadPhotos(app); if (!box) return; let id = null, drag = false;
   const draw = () => {
     if (!box.isConnected) return removeEventListener("reproductor", draw); const cur = st.song, s = cur || mine[0];
-    if (id !== s.id) { id = s.id; box.innerHTML = `<div class="mus-back" aria-hidden="true">${cov(s)}</div><div class="mus-big">${cov(s)}</div><h2>${esc(s.name)}</h2><p>Comando Nigeria</p><input type="range" min="0" max="${Math.round(cur ? st.dur : s.secs)}" step="1" value="0" aria-label="Por dónde va"><div class="mus-t"><span></span><span></span></div><div class="mus-ctl"><button data-m="mix">${icon("shuf")}</button><button data-m="prev" aria-label="Anterior">${icon("rw")}</button><button class="mus-play" data-m="play"></button><button data-m="next" aria-label="Siguiente">${icon("ff")}</button><button data-m="loop"></button></div><small class="mus-say" aria-live="polite"></small>`; loadPhotos(box);
+    if (id !== s.id) { id = s.id; box.innerHTML = `<div class="mus-back" aria-hidden="true">${cov(s)}</div><div class="mus-big">${cov(s)}</div><h2>${esc(s.name)}</h2><p>Comando Nigeria</p><input type="range" min="0" max="${Math.round(cur ? st.dur : s.secs)}" step="1" value="0" aria-label="Por dónde va"><div class="mus-t"><span></span><span></span></div><div class="mus-ctl"><button data-m="mix">${icon("shuf")}</button><button data-m="prev" aria-label="Anterior">${icon("rw")}</button><button class="mus-play" data-m="play"></button><button data-m="next" aria-label="Siguiente">${icon("ff")}</button><button data-m="loop"></button></div><label class="mus-vol">${icon("sound")}<input type="range" min="0" max="100" step="1" value="${Math.round(vol.v * 100)}" aria-label="Volumen"><output>${Math.round(vol.v * 100)} %</output></label><small class="mus-say" aria-live="polite"></small>`; loadPhotos(box);
+      const vr = $(".mus-vol input", box), vp = () => { vr.style.setProperty("--p", `${vr.value}%`); $(".mus-vol output", box).textContent = `${vr.value} %`; }; vp(); vr.oninput = () => { vp(); vol.set(vr.value / 100); }; vr.onchange = () => vol.set(vr.value / 100, true);
       const r = $("input", box); r.oninput = () => { drag = true; $(".mus-t span", box).textContent = time(r.value); r.style.setProperty("--p", `${(100 * r.value) / r.max}%`); }; r.onchange = () => { drag = false; seek(+r.value); };
       const on = (k, f) => ($(`[data-m="${k}"]`, box).onclick = f); on("play", () => (st.song ? toggle() : start(mine))); on("next", () => (st.song ? skip(1) : start(mine))); on("prev", () => (st.song ? skip(-1) : start(mine))); on("mix", () => { setShuffle(); say(st.shuffle ? "Orden aleatorio" : "En orden"); }); on("loop", () => { setLoop(); say(LOOP[st.loop]); }); }
     const p = $(".mus-play", box), live = st.on || st.wait; p.innerHTML = icon(live ? "pause" : "play"); p.setAttribute("aria-label", live ? "Pausar" : "Reproducir"); p.classList.toggle("wait", st.wait); box.classList.toggle("on", st.on);

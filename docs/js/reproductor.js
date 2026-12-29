@@ -12,12 +12,18 @@ const hushClip = (() => { let u; return () => (u ||= URL.createObjectURL(new Blo
 const mode = (t) => { try { navigator.audioSession.type = t; } catch {} };   // con "playback" el iPhone no lo calla al bloquear
 const deal = (first) => { order = list.map((_, i) => i); if (st.shuffle) { for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } if (first >= 0) order = [first, ...order.filter((i) => i !== first)]; } at = first >= 0 ? order.indexOf(first) : 0; };
 
+// Volumen propio del reproductor. El iPhone no deja tocar el de un audio, así que allí se le baja al propio archivo
+const free = (() => { try { const a = new Audio(); a.volume = 0.5; return a.volume === 0.5 && get("mus-duro") !== "1"; } catch { return false; } })(), amp = (v) => v ** 1.700;
+export const vol = { get v() { const x = parseFloat(get("mus-vol", "")); return x >= 0 && x <= 1 ? x : Math.min(1, music.volume / 0.85) ** (1 / 1.700); }, set(v, done) { set("mus-vol", v); if (free) el.volume = amp(v); else if (done) again(); } };
+async function fitted(b) { if (free) { el.volume = amp(vol.v); return b; } if (vol.v > 0.97) return b; try { const { quieter } = await import("./trozo.js"), q = quieter(await b.arrayBuffer(), amp(vol.v)); return q ? new Blob([q], { type: "audio/mpeg" }) : b; } catch { return b; } }
+let whole = null; async function again() { if (!real || radio || !whole) return; const mine = ask, b = await fitted(whole); if (mine !== ask) return; const t = el.currentTime, on = !el.paused, old = url; url = URL.createObjectURL(b); el.src = url; el.currentTime = t; if (on) el.play().catch(() => {}); setTimeout(() => URL.revokeObjectURL(old), 4000); }
+
 // Comando Nigeria FM: tras la primera canción y luego cada tres, suena la cuña entre tema y tema
-const EVERY = 3; let radio = false, since = EVERY - 1, spot = null, asked = null;
+const EVERY = 3; let radio = false, since = EVERY - 1, spot = null, cue = null, asked = null;
 export const cunas = { get on() { return get("mus-radio", "1") === "1"; }, set on(v) { set("mus-radio", v ? "1" : "0"); } };
-const tune = () => (asked ||= rpc("ztarders_voces").then((r) => r?.list?.radio && pull("canciones", r.list.radio)).then((b) => { spot = b ? URL.createObjectURL(new Blob([b], { type: b.type || "audio/mpeg" })) : null; }).catch(() => { asked = null; }));
+const tune = () => (asked ||= rpc("ztarders_voces").then((r) => r?.list?.radio && pull("canciones", r.list.radio)).then((b) => { cue = b; spot = b ? URL.createObjectURL(new Blob([b], { type: b.type || "audio/mpeg" })) : null; }).catch(() => { asked = null; }));
 async function onAir() {
-  const mine = ask; radio = true; tell(); el.src = spot; try { navigator.mediaSession.metadata = new MediaMetadata({ title: "Comando Nigeria FM", artist: "Estás escuchando", artwork: [{ src: new URL("icons/512.png", document.baseURI).href, sizes: "512x512", type: "image/png" }] }); } catch {}
+  const mine = ask; radio = true; tell(); if (!free && cue) { const old = spot; spot = URL.createObjectURL(await fitted(cue)); URL.revokeObjectURL(old); if (mine !== ask) return; } el.src = spot; try { navigator.mediaSession.metadata = new MediaMetadata({ title: "Comando Nigeria FM", artist: "Estás escuchando", artwork: [{ src: new URL("icons/512.png", document.baseURI).href, sizes: "512x512", type: "image/png" }] }); } catch {}
   try { await el.play(); } catch (e) { if (radio && mine === ask && e.name !== "AbortError") { radio = false; skip(1, true); } }
 }
 const get_ = (s) => (s.file ? fetch(s.file).then((r) => (r.ok ? r.blob() : null)) : pull("canciones", s.audio));
@@ -25,7 +31,7 @@ async function load() {
   const s = st.song, mine = ++ask; radio = false; if (!s) return; wait = true; if (cunas.on) tune(); real = false; tell(); mode("playback");
   const b = await get_(s).catch(() => null); if (mine !== ask) return;
   if (!b) { wait = false; el.pause(); tell(); return toast("No se ha podido cargar la canción", true); }
-  const old = url; url = URL.createObjectURL(b.type ? b : new Blob([b], { type: "audio/mpeg" })); real = true; el.src = url; if (old) setTimeout(() => URL.revokeObjectURL(old), 4000); el.volume = Math.max(0.05, Math.min(1, music.volume / 0.85));
+  whole = b.type ? b : new Blob([b], { type: "audio/mpeg" }); const ready = await fitted(whole); if (mine !== ask) return; const old = url; url = URL.createObjectURL(ready); real = true; el.src = url; if (old) setTimeout(() => URL.revokeObjectURL(old), 4000);
   try { await el.play(); bad = 0; } catch (e) { if (mine === ask && e.name !== "AbortError") { wait = false; tell(); } return; } if (mine !== ask) return; wait = false; card(s); tell();
   const n = list[order[(at + 1) % order.length]]; if (n && n !== s) get_(n).catch(() => {});   // la siguiente, ya preparada
 }
