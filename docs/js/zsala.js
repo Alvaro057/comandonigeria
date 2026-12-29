@@ -1,0 +1,30 @@
+// Sala de espera de Ztarders en equipo: invitar, ver quién está listo y empezar
+import { rpc } from "./api.js";
+import { $, $$, esc, icon, ava, loadPhotos, toast, run, sound, music } from "./ui.js";
+import { sala } from "./zred.js";
+import { launch } from "./arcade.js";
+
+const lookOf = (me) => Object.fromEntries(["zpiel", "zarma", "zmuerte", "zluz"].filter((k) => me.look?.[k]?.s).map((k) => [k, { s: me.look[k].s }]));
+export const crear = async (me, ctx) => { sound.ctx(); room(await rpc("zt_crear"), me, ctx); };
+export const accept = async (id, me, ctx) => { sound.ctx(); room(await rpc("zt_responder", { p_room: id, p_ok: true }), me, ctx); };
+
+function room(v, me, ctx) {
+  const el = document.createElement("div"); el.className = "play zroom"; el.dataset.game = "ztarders"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Partida en equipo"); $("#overlay").append(el);
+  let people = [], last = "", game = null, on = true; music.zone("juego"); import("./ztarders.js").catch(() => {});
+  const out = (say) => { if (!on) return; on = false; clearInterval(look); S.leave(); el.remove(); if (say) toast(say, true); if (!game) { music.zone("menu"); ctx.route(); } };
+  const begin = ({ team }) => { const mine = team.findIndex((p) => p.id === S.me); if (mine < 0) return out("La partida ha empezado sin ti"); game?.(); el.hidden = true; game = launch("ztarders", { me, refresh: ctx.refresh, route: () => { game = null; out(); music.zone("menu"); ctx.route(); }, net: { room: S, team, mine } }); };
+  const S = sala(v, lookOf(me), { change: () => paint(), go: begin, gone: () => (game ? null : out("La sala se ha cerrado")) });
+  S.begin = () => begin(S.start());
+  el.innerHTML = `<div class="zr"><h1>Partida en equipo</h1><p class="hint" data-say aria-live="polite"></p><div class="zr-seats" data-seats></div><div data-ask></div><div class="zr-foot"><button class="zh-play" data-go hidden>Empezar</button><button class="link" data-x>Salir de la sala</button></div></div>`;
+  $("[data-x]", el).onclick = () => out(); $("[data-go]", el).onclick = () => S.begin(); el.addEventListener("keydown", (e) => e.key === "Escape" && out());
+  const fetchPeople = async () => { if (!S.host || el.hidden || document.hidden) return; people = await rpc("vs_people").catch(() => people); paint(); }, look = setInterval(fetchPeople, 9000); if (v.host) fetchPeople();
+  function paint() {
+    if (!on || el.hidden) return; const all = S.v.all, here = all.filter((p) => p.state === "in"), ready = here.filter((p) => S.up(p.id)), key = JSON.stringify([all, ready.map((p) => p.id), people.map((p) => [p.id, p.on])]); if (key === last) return; last = key;
+    $("[data-seats]", el).innerHTML = [0, 1, 2, 3].map((i) => { const p = here[i]; return p ? `<div class="on">${ava(p.who)}<b>${esc(p.id === S.me ? "Tú" : p.who)}</b><span>${p.id === S.me || S.up(p.id) || !S.host ? (p.id === S.v.boss ? "Dirige la partida" : "Listo") : "Conectando"}</span></div>` : `<div><i>${icon("plus")}</i><b>Libre</b><span></span></div>`; }).join("");
+    $("[data-say]", el).textContent = S.host ? (ready.length > 1 ? "Podéis empezar cuando quieras." : here.length > 1 ? "Conectando con tu compañero." : "Invita a uno, dos o tres amigos. También pueden entrar desde Ztarders.") : S.up(S.v.boss) ? `Empieza cuando ${S.v.who} quiera.` : `Conectando con ${S.v.who}.`;
+    $("[data-go]", el).hidden = !S.host; $("[data-go]", el).disabled = ready.length < 2;
+    $("[data-ask]", el).innerHTML = S.host && here.length < 4 ? `<h2>Invitar</h2><div class="zr-list">${people.filter((p) => !here.some((h) => h.id === p.id)).map((p) => { const a = all.find((x) => x.id === p.id), st = a?.state; return `<div class="${p.on ? "live" : ""}">${ava(p.who)}<span><b>${esc(p.who)}</b><small>${p.on ? "En línea" : "Le llegará un aviso"}</small></span><button class="btn line" data-u="${p.id}" ${st === "asked" ? "disabled" : ""}>${st === "asked" ? "Invitado" : st === "no" || st === "out" ? "Reintentar" : "Invitar"}</button></div>`; }).join("")}</div>` : "";
+    loadPhotos(el); $$("[data-u]", el).forEach((b) => (b.onclick = () => run(b, async () => { S.v = { ...S.v, all: (await rpc("zt_invitar", { p_room: S.id, p_user: b.dataset.u })).all }; last = ""; paint(); })));
+  }
+  paint();
+}

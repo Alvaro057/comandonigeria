@@ -570,13 +570,13 @@ let again; news.on = () => { clearTimeout(again); again = setTimeout(() => { if 
 let calling = null;
 async function ping() {
   if (!me || document.hidden) return; let p; try { p = await rpc("duel_ping"); } catch { return; } if (p.bought && !p.ask) bought(() => route(true));
-  const box = $("#duelask"), V = !!p.vs, T = !V && !!p.tat, a = p.vs || p.tat || p.ask; if (!a || $("#overlay > .play") || $("#welcome")) { if (!a) calling = null; return box?.remove(); }
+  const box = $("#duelask"), Z = !!p.zt, V = !Z && !!p.vs, T = !Z && !V && !!p.tat, a = p.zt || p.vs || p.tat || p.ask; if (!a || $("#overlay > .play") || $("#welcome")) { if (!a) calling = null; return box?.remove(); }
   if (box?.dataset.id === a.id || calling === a.id) return; box?.remove();
-  const what = V ? `Pisa Alpargatas: «${esc(a.song)}» en ${{ e: "fácil", n: "normal", h: "difícil", x: "experto" }[a.diff]}, ${a.n} jugadores` : T ? `El Tatami ${beltSVG(a.belt, "tag")}` : "Te ha desafiado a un combate";
-  document.body.insertAdjacentHTML("beforeend", `<div id="duelask" data-id="${a.id}" role="alertdialog" aria-label="Te retan">${ava(a.who)}<div><b>${T || V ? `¡${esc(a.who)} te reta!` : `Duelo contra ${esc(a.who)}`}</b><span>${what}</span></div><div class="row"><button class="btn line" data-no>Rechazar</button><button class="btn" data-si>Aceptar</button></div></div>`);
+  const what = Z ? "Sobrevivid juntos en el casino" : V ? `Pisa Alpargatas: «${esc(a.song)}» en ${{ e: "fácil", n: "normal", h: "difícil", x: "experto" }[a.diff]}, ${a.n} jugadores` : T ? `El Tatami ${beltSVG(a.belt, "tag")}` : "Te ha desafiado a un combate";
+  document.body.insertAdjacentHTML("beforeend", `<div id="duelask" data-id="${a.id}" role="alertdialog" aria-label="Te retan">${ava(a.who)}<div><b>${Z ? `${esc(a.who)} te invita a Ztarders` : T || V ? `¡${esc(a.who)} te reta!` : `Duelo contra ${esc(a.who)}`}</b><span>${what}</span></div><div class="row"><button class="btn line" data-no>Rechazar</button><button class="btn" data-si>Aceptar</button></div></div>`);
   const el = $("#duelask"), ctx = { refresh, route, head }; loadPhotos(el); sound.reveal(3); navigator.vibrate?.([60, 60, 60]);
-  $("[data-no]", el).onclick = () => { calling = a.id; el.remove(); rpc(V ? "vs_answer" : T ? "tat_answer" : "duel_answer", { p_id: a.id, p_ok: false }).catch(() => {}); };
-  $("[data-si]", el).onclick = (e) => run(e.currentTarget, async () => { calling = a.id; try { await (await import(V ? "./versus.js" : T ? "./tatami.js" : "./combates.js")).accept(a.id, me, ctx); $$("#overlay > .sheet").forEach((s) => s.close()); } finally { el.remove(); } });
+  $("[data-no]", el).onclick = () => { calling = a.id; el.remove(); (Z ? rpc("zt_responder", { p_room: a.id, p_ok: false }) : rpc(V ? "vs_answer" : T ? "tat_answer" : "duel_answer", { p_id: a.id, p_ok: false })).catch(() => {}); };
+  $("[data-si]", el).onclick = (e) => run(e.currentTarget, async () => { calling = a.id; try { await (await import(Z ? "./zsala.js" : V ? "./versus.js" : T ? "./tatami.js" : "./combates.js")).accept(a.id, me, ctx); $$("#overlay > .sheet").forEach((s) => s.close()); } finally { el.remove(); } });
 }
 setInterval(ping, 7000);
 // Con la app ya en marcha, se adelanta el trabajo de las pestañas
