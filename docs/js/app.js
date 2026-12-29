@@ -447,7 +447,7 @@ export async function route(quiet) {
   if (r === "panel" && me.role !== "admin") return (location.hash = "#/");
   const name = r in screens ? r : "", key = name + (arg || ""), moved = shown !== null && shown !== key, dir = Math.sign(ORDER.indexOf(PLACE[name] ?? name) - ORDER.indexOf(PLACE[shownName] ?? shownName));
   shown = key; shownName = name; document.documentElement.classList.toggle("quiet", !!name && name !== "sobre");
-  music.full = me.role === "admin"; if (!$("#overlay > .play")) music.zone({ tienda: "tienda", vestuario: "tienda", combates: "duelo" }[name] || "menu");   // de momento, los temas nuevos solo los oye el administrador
+  if (!$("#overlay > .play")) music.zone({ tienda: "tienda", vestuario: "tienda", combates: "duelo" }[name] || "menu");
   app.className = `s-${name || "inicio"}`; nav.hidden = false; drawNav(name); const y = quiet === true ? scrollY : 0; if (!y) scrollTo(0, 0);
   try { await screens[name](arg); }
   catch (e) {

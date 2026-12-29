@@ -6,10 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zq";
+export const EDITION = "1.1-zr";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
-  ["1.1-zq", "admin", "Banda sonora nueva, solo para ti hasta que la apruebes: un tema para el menú, la tienda, las partidas y los combates. Están en Mi música"],
+  ["1.1-zr", "todos", "Banda sonora nueva: cada zona tiene su tema, el menú, la tienda, las partidas y los combates. También están en Mi música"],
   ["1.1-zp", "todos", "Mi música: un reproductor para escuchar enteras las canciones que tengas, que sigue sonando mientras usas la app"],
   ["1.1-zo", "todos", "Juego nuevo: Defensa del Garito. Coloca tus cartas junto al camino, mejóralas y aguanta oleadas, con mapa nuevo y clasificación cada semana"],
   ["1.1-zn", "todos", "El cofre de la tienda se abre solo al comprarlo, y su mensaje de compra ya se lee bien"],
