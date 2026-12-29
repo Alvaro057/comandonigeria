@@ -5,6 +5,7 @@ import { tilt } from "./tilt.js";
 import { $, $$, esc, fmt, icon, cardHTML, backHTML, label, packArt, loadPhotos, toast, wait, calm, sound, music } from "./ui.js";
 
 const SEAM = 8.4; // % de altura donde acaba el cierre del sobre
+const GOLD = ["#ffd257", "#fff3c0", "#c98a17", "#ffe9a0", "#8a5208", "#ffffff"];
 const COLORS = { 1: "#dfe4ea", 2: "#3ddc7f", 3: "#4a9bff", 4: "#b56bff", 5: "#ffcf57", 6: "#ff3b3b", 7: "#ff7ae0", 8: "#ff2f55", 9: "#eef3ff" };
 const BLOOD = ["#ff2f55", "#d9a441", "#fff3c0", "#b3122f"];
 const RAINBOW = ["#ff5fd0", "#7a5cff", "#35c8ff", "#4dffb0", "#ffe45c"];
@@ -46,8 +47,8 @@ export function sparks(canvas) {
   const P = (x, y) => [x * dpr, y * dpr];
   return {
     burst(x, y, c, n, force = 1) { [x, y] = P(x, y); for (let i = 0; i < n; i++) { const a = R() * 6.283, v = (2 + R() * 12) * dpr * force; parts.push({ k: "star", x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: (1 + R() * 3.500) * dpr, l: 1, d: 0.008 + R() * 0.014, c: pick(c), a: 0, va: 0, dr: 0.972 }); } go(); },
-    foil(x, y, n) { [x, y] = P(x, y); const c = ["#8a3be0", "#3a1669", "#d59bff", "#1c0f33", "#b267ff", "#e0b95c"]; for (let i = 0; i < n; i++) { const a = R() * 6.283, v = (4 + R() * 15) * dpr; parts.push({ k: "foil", x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 4 * dpr, r: (4 + R() * 13) * dpr, l: 1.300, d: 0.011 + R() * 0.008, c: pick(c), a: R() * 6, va: (R() - 0.5) * 0.4, dr: 0.965 }); } go(); },
-    flecks(x, y, n) { [x, y] = P(x, y); for (let i = 0; i < n; i++) parts.push({ k: "foil", x, y, vx: (R() - 0.3) * 5 * dpr, vy: -(1 + R() * 5) * dpr, r: (1 + R() * 2.500) * dpr, l: 1, d: 0.018 + R() * 0.02, c: pick(["#d59bff", "#f3dcff", "#8a3be0", "#e0b95c"]), a: R() * 6, va: (R() - 0.5) * 0.6, dr: 0.97 }); go(); },
+    foil(x, y, n, gold) { [x, y] = P(x, y); const c = gold ? GOLD : ["#8a3be0", "#3a1669", "#d59bff", "#1c0f33", "#b267ff", "#e0b95c"]; for (let i = 0; i < n; i++) { const a = R() * 6.283, v = (4 + R() * 15) * dpr; parts.push({ k: "foil", x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 4 * dpr, r: (4 + R() * 13) * dpr, l: 1.300, d: 0.011 + R() * 0.008, c: pick(c), a: R() * 6, va: (R() - 0.5) * 0.4, dr: 0.965 }); } go(); },
+    flecks(x, y, n, gold) { [x, y] = P(x, y); for (let i = 0; i < n; i++) parts.push({ k: "foil", x, y, vx: (R() - 0.3) * 5 * dpr, vy: -(1 + R() * 5) * dpr, r: (1 + R() * 2.500) * dpr, l: 1, d: 0.018 + R() * 0.02, c: pick(gold ? GOLD : ["#d59bff", "#f3dcff", "#8a3be0", "#e0b95c"]), a: R() * 6, va: (R() - 0.5) * 0.6, dr: 0.97 }); go(); },
     ring(x, y, c, w = 10) { [x, y] = P(x, y); rings.push({ x, y, r: 20 * dpr, v: 19 * dpr, l: 1, d: 0.022, c, w: w * dpr }); go(); },
     suck(x, y, c, n) { const [tx, ty] = P(x, y); for (let i = 0; i < n; i++) { const a = R() * 6.283, d = (190 + R() * 240) * dpr; parts.push({ k: "star", x: tx + Math.cos(a) * d, y: ty + Math.sin(a) * d, tx, ty, pull: 0.028 + R() * 0.03, r: (1 + R() * 2.500) * dpr, l: 1, d: 0.006, c: pick(c), a: 0, va: 0, dr: 1, vx: 0, vy: 0 }); } go(); },
     rain(c) { rain = c; go(); }, clear() { rain = null; parts = parts.map((q) => ({ ...q, d: q.d + 0.04 })); },
@@ -64,7 +65,7 @@ export function mountPack(host, col, { ready, onOpened, rarities }) {
   const edge = Array.from({ length: 41 }, (_, i) => [i * 2.5, SEAM + (R() - 0.5) * 0.9]);   // borde irregular, distinto cada vez
   const poly = (pts) => `polygon(${pts.map(([x, y]) => `${x}% ${y}%`).join(",")})`;
   const art = packArt(col.cover, col.name, col.hue);
-  host.innerHTML = `<div class="pack ${ready ? "" : "spent"}"><div class="glow"></div>
+  host.innerHTML = `<div class="pack ${ready ? "" : "spent"} ${col.gold ? "oro" : ""}"><div class="glow"></div>
     <div class="lay body">${art}</div><div class="lay rest">${art}</div><div class="leak"></div><div class="lay torn">${art}</div>
     <div class="slit"></div><i class="shine"></i></div>`;
   loadPhotos(host);
@@ -96,13 +97,13 @@ export function mountPack(host, col, { ready, onOpened, rarities }) {
 
   async function open() {
     if (busy) return;
-    if (!ready) return toast(col.id ? "Sin sobres de colección. Consíguelos con coronas." : `Próximo sobre gratis en ${col.wait()}`, true);
+    if (!ready && col.gold) return toast("No tienes sobres dorados. Están en la tienda y en el Pase Premium.", true); if (!ready) return toast(col.id ? "Sin sobres de colección. Consíguelos con coronas." : `Próximo sobre gratis en ${col.wait()}`, true);
     busy = true; el.classList.add("opening"); el.style.transform = "";
     rasp?.stop(); rasp = null; if (p < 0.9) sound.rip(p); buzz([12, 30, 12, 30, 20]);
     let shards = []; const after = () => (shards.length ? import("./reliquias.js").then((m) => m.gotFrags(shards, onOpened)) : onOpened());   // el fragmento, al final
-    const request = rpc("open_pack", { p_collection: col.id }).then(async (r) => {
+    const request = (col.gold ? rpc("open_gold") : rpc("open_pack", { p_collection: col.id })).then(async (r) => {
       await Promise.race([Promise.all(r.cards.map((c) => photo(c.photo_path))), wait(8000)]);   // fotos listas antes de girar
-      shards = r.frags || []; return r;
+      shards = r.frags || []; if (r.crowns) setTimeout(() => toast(`+${r.crowns} coronas por las cartas que ya tienes todas`), 2500); return r;
     });
     request.catch(() => {});
     await glide(1, 340);
@@ -126,7 +127,7 @@ export function mountPack(host, col, { ready, onOpened, rarities }) {
     p = Math.max(0, Math.min(1, (e.clientX - start) / (el.offsetWidth * 0.75))); draw();
     if (Math.abs(p - last) > 0.012) {
       const b = el.getBoundingClientRect(), v = Math.abs(p - last) / Math.max(6, e.timeStamp - when) * 160;
-      if (p > last) { rasp?.move(p, v); dust?.flecks(b.left + b.width * p, b.top + b.height * SEAM / 100, 1 + Math.min(4, v * 5) | 0); buzz(5 + Math.round(p * 9)); }
+      if (p > last) { rasp?.move(p, v); dust?.flecks(b.left + b.width * p, b.top + b.height * SEAM / 100, (1 + Math.min(4, v * 5)) * (col.gold ? 2 : 1) | 0, col.gold); buzz(5 + Math.round(p * 9)); }
       last = p; when = e.timeStamp;
     }
     if (p >= 0.98) { start = null; dust?.end(); open(); }
@@ -140,7 +141,7 @@ export function mountPack(host, col, { ready, onOpened, rarities }) {
 async function cinema(pack, request, rarities, done, back) {
   const box = pack.getBoundingClientRect(), copy = pack.cloneNode(true), el = document.createElement("div");
   const cx = innerWidth / 2, cy = innerHeight * 0.45;
-  el.className = "reveal cine"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Abriendo sobre");
+  const oro = pack.classList.contains("oro"); el.className = `reveal cine ${oro ? "oro" : ""}`; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Abriendo sobre");
   el.innerHTML = `<div class="veil"></div><div class="beam"></div><div class="core"></div><canvas></canvas><div class="flash"></div>`;
   copy.style.cssText = `position:absolute;left:${box.left}px;top:${box.top}px;width:${box.width}px;min-width:0;z-index:3;transform:none`;
   $("#toast").className = ""; $(".glow", copy)?.remove();
@@ -154,14 +155,14 @@ async function cinema(pack, request, rarities, done, back) {
   torn.style.transition = "none";
   torn.animate([{ transform: torn.style.transform, opacity: 1 }, { transform: `translate(${60}%, -90%) rotate(140deg)`, opacity: 0 }], { duration: 560, easing: "cubic-bezier(.2,.7,.4,1)", fill: "forwards" });
   copy.animate([{ transform: "none" }, { transform: `translate(${dx}px, ${dy}px) scale(1.060)` }], { duration: 480, easing: "cubic-bezier(.3,1.300,.5,1)", fill: "forwards" });
-  fx.burst(box.left + box.width / 2, box.top + box.height * 0.085, "#d29bff", 60, 0.7); sound.whoosh(0.4);
+  fx.burst(box.left + box.width / 2, box.top + box.height * 0.085, oro ? GOLD : "#d29bff", oro ? 130 : 60, 0.7); if (oro) sound.reveal(5); sound.whoosh(0.4);
   const drone = sound.drone(); music.fade(0, 0.25); music.ready();
   await beatOr(430);
 
   // 2. Late mientras llega el resultado
   const at = `translate(${dx}px, ${dy}px)`;
   const rumble = setInterval(() => {
-    fx.suck(cx, cy, "#c98bff", 9);
+    fx.suck(cx, cy, oro ? GOLD : "#c98bff", oro ? 16 : 9);
     copy.animate(Array.from({ length: 4 }, () => ({ transform: `${at} translate(${(R() - 0.5) * 3}px, ${(R() - 0.5) * 3}px) scale(1.060)` })), { duration: 130, fill: "forwards" });
   }, 130);
   let result;
@@ -187,7 +188,7 @@ async function cinema(pack, request, rarities, done, back) {
   if (!fast) { el.classList.add("hush"); await wait(110); }   // un instante de silencio antes del golpe
   copy.remove(); el.classList.remove("hush"); el.classList.remove("lit"); el.classList.add("boom");
   sound.boom(top / 4); buzz(top >= 5 ? [90, 40, 200] : [70, 30, 60]);
-  fx.foil(cx, cy, 85); fx.burst(cx, cy, top === 7 ? RAINBOW : COLORS[top], 90 + top * 22, 1.200); fx.ring(cx, cy, "#ffffff", 14); setTimeout(() => fx.ring(cx, cy, COLORS[top], 10), 110);
+  fx.foil(cx, cy, oro ? 170 : 85, oro); if (oro) { fx.ring(cx, cy, "#ffd257", 22); setTimeout(() => { fx.foil(cx, cy, 70, true); sound.boom(1); }, 260); } fx.burst(cx, cy, top === 7 ? RAINBOW : COLORS[top], 90 + top * 22, 1.200); fx.ring(cx, cy, "#ffffff", 14); setTimeout(() => fx.ring(cx, cy, COLORS[top], 10), 110);
   el.onclick = null;
   reveal(result, rarities, done, { host: el, fx, fly: !fast });
 }

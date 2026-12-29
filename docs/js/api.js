@@ -26,7 +26,7 @@ const MSG = {
   NO_SONG: "Canción no disponible.", SONG_LOCKED: "Canción bloqueada.",
   BAD_DECK: "Mazo no válido: 5 cartas distintas y máximo 2 altas.", FEW_CARDS: "Cartas insuficientes para formar un mazo.", FIGHT_LIMIT: "Límite diario de combates alcanzado.", FIGHT_SAME: "A esa persona ya la has retado dos veces hoy.", NO_DUEL: "El combate ha terminado.", DUEL_BUSY: "Ya tienes un combate en curso.", RIVAL_BUSY: "El jugador está en otro combate.", BAD_MOVE: "Acción no disponible.",
   NO_RELIC: "Reliquia no disponible.", HAVE_FRAG: "Fragmento ya obtenido.", FEW_FRAGS: "Fragmentos insuficientes.",
-  NO_BITS: "Bits insuficientes.", HAVE_IT: "Artículo ya obtenido.", BOX_LIMIT: "Caja agotada por hoy.", NO_MIX: "Caja no disponible: solo hay una colección en rotación.",
+  NO_BITS: "Bits insuficientes.", HAVE_IT: "Artículo ya obtenido.", BOX_LIMIT: "Caja agotada por hoy.", GOLD_LIMIT: "Máximo 3 sobres dorados por semana.", GOLD_PAID: "Los sobres dorados solo pueden ir en la parte de pago del pase.", NO_MIX: "Caja no disponible: solo hay una colección en rotación.",
   MANY_ORDERS: "Máximo de 3 pedidos en curso.", ORDER_DONE: "Ese pedido ya estaba resuelto.", NO_PRODUCT: "Artículo no disponible.", BAD_GOAL: "Revisa las metas: cada una tiene que ser mayor que la anterior.",
   NOT_DONE: "Objetivo sin completar.",
   NO_CROWNS: "Coronas insuficientes.",

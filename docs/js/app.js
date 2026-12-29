@@ -30,7 +30,7 @@ export const refresh = async () => { [me] = await Promise.all([rpc("my_state"), 
   const own = me.collections.filter((k) => !k.base && !k.secret); own.forEach((k, i) => colHue.set(k.id, HUES[(own.length - 1 - i) % HUES.length]));
   me.collections.forEach((k) => colNames.set(k.id, k.name)); setTimeout(() => me && flow(me), 420); return me; };
 const level = () => { const l = me.level; return { lv: l.lv, pct: Math.min(100, Math.round((100 * l.at) / l.need)) }; };
-const generalLeft = () => (me.free_ready ? 1 : 0) + me.bonus_packs, packsLeft = () => generalLeft() + me.special_packs + Object.values(me.held || {}).reduce((a, b) => a + b, 0);
+const generalLeft = () => (me.free_ready ? 1 : 0) + me.bonus_packs, packsLeft = () => generalLeft() + (me.gold || 0) + me.special_packs + Object.values(me.held || {}).reduce((a, b) => a + b, 0);
 const timeLeft = (to = me.reset_at) => {
   const s = Math.max(0, (new Date(to) - Date.now()) / 1000); if (s > 172800) return `${Math.floor(s / 86400)} días`;
   return `${Math.floor(s / 3600)} h ${String(Math.floor((s % 3600) / 60)).padStart(2, "0")} min`;
@@ -45,6 +45,10 @@ const packs = () => {
 // Los sobres de reliquia van en la misma estantería, a la izquierda del general
 const relicPacks = () => { const R = me.relic; if (!R.open) return []; const mk = (k, name, txt, left, price) => ({ id: k, relic: k, hue: k === "mix" ? 42 : 225, name, txt, cover: R.covers?.[k], cards: 1, left, price, ready: left > 0 });
   return [...(R.open > 1 || R.mix ? [mk("mix", "Reliquia al azar", "3 fragmentos al azar de cualquier reliquia", R.mix, R.price)] : []), mk("relic", R.open > 1 ? "Reliquia a elegir" : "Sobre de reliquia", R.open > 1 ? "2 fragmentos de la reliquia que elijas" : "2 fragmentos", R.packs, R.open > 1 ? R.pick : R.price)].reverse(); };
+export const seeGold = () => { picked = "oro"; if (location.hash === "#/sobre") route(); else location.hash = "#/sobre"; };
+// El dorado, el primero de la estantería. Solo se consigue pagando
+const goldPack = () => ({ id: "oro", gold: true, hue: 45, name: "Sobre dorado", cover: "oro", cards: 1, left: me.gold || 0, ready: (me.gold || 0) > 0 });
+export const GOLD_IN = `<ul class="goldin"><li>${icon("check")}<span><b>3 cartas nuevas</b> seguras</span></li><li>${icon("check")}<span><b>1 épica o mejor</b> segura</span></li><li>${icon("check")}<span><b>1 carta más</b> al azar</span></li></ul>`;
 const relicLeft = () => (me.relic.open ? me.relic.packs + me.relic.mix : 0);
 const hours = () => { const h = +me.free_hours; return h === 1 ? "hora" : `${h.toLocaleString("es-ES")} horas`; };
 const until = (d) => { const h = Math.max(0, (new Date(d) - Date.now()) / 36e5); return h >= 48 ? `${Math.floor(h / 24)} días` : h >= 1 ? `${Math.floor(h)} h` : `${Math.ceil(h * 60)} min`; };
@@ -217,7 +221,7 @@ function codeSheet() {
 
 // ── Abrir sobre ──
 function packScreen(from = 0) {
-  const all = [...relicPacks(), ...packs().filter((p, i, a) => p.cards || a.every((x) => !x.cards))], k = all.find((p) => p.id === picked) || all.find((p) => !p.id) || all[0], at = all.indexOf(k);
+  const all = [goldPack(), ...relicPacks(), ...packs().filter((p, i, a) => p.cards || a.every((x) => !x.cards))], k = all.find((p) => p.id === picked) || (me.gold > 0 && all[0]) || all.find((p) => !p.id) || all[0], at = all.indexOf(k);
   if (!k.cards) {
     app.innerHTML = `${head("Abrir sobre")}<div class="empty">${crown()}<h2>Aún no hay cartas</h2><p>${me.role === "admin" ? "Sube y publica las primeras fotos para que se puedan abrir sobres." : "El administrador todavía no ha publicado fotos. Tu sobre gratis sigue esperándote."}</p>${me.role === "admin" ? `<a class="btn" href="#/panel">Subir fotos</a>` : ""}</div>`;
     return;
@@ -239,6 +243,13 @@ function packScreen(from = 0) {
     if ($("[data-buy]")) $("[data-buy]").onclick = (e) => { const b = e.currentTarget; rel.then((m) => m.buyRelic(me, k.relic, b, async () => { await refresh(); route(); }, { refresh, route })); };
     return;
   }
+  if (k.gold) {
+    app.innerHTML = `${head("Abrir sobre")}<div class="packname"><h2 tabindex="-1">Sobre dorado</h2><p>5 cartas de cualquier colección</p></div>
+      <div class="shelf gold">${peeks()}<div class="packhost"></div></div><p class="tip">${n ? "Desliza para abrir" : "En la tienda y en el Pase Premium"}</p>
+      ${n ? `<button class="btn big" data-open>${icon("pack")} Abrir sobre (${k.left})</button>` : `<a class="btn big" href="#/tienda/ofertas">Conseguir en la tienda</a>`}${GOLD_IN}<button class="link center" data-odds>Ver probabilidades</button>`;
+    tint(app, k); hopOn(); loadPhotos($(".shelf")); const pack = mountPack($(".packhost"), k, { ready: n, rarities: me.rarities, onOpened: async () => { await run(null, refresh); if (!me.gold) picked = undefined; route(); } }); slideIn();
+    $("[data-open]")?.addEventListener("click", () => pack.open()); $("[data-odds]").onclick = goldOdds; return;
+  }
   app.innerHTML = `${head("Abrir sobre")}
     <div class="packname"><h2 tabindex="-1">${esc(k.name)}</h2>${k.ends ? `<em class="ends">${ends(k)}</em>` : ""}<p>${`${k.id ? me.col_cards : me.pack_cards} cartas ${k.id ? "de esta colección" : "de cualquier colección"}`}</p></div>
     <div class="shelf">${peeks()}<div class="packhost"></div></div>
@@ -259,6 +270,9 @@ function packScreen(from = 0) {
   $("[data-code]").onclick = codeSheet;
   $("[data-odds]").onclick = () => sheet(`<h2>Probabilidades por carta</h2><table class="odds">${me.rarities.filter((r) => +r.weight).map((r) => `<tr><td class="rar t${r.tier}">${esc(r.name)}</td><td>${Number(r.weight).toLocaleString("es-ES")} %</td></tr>`).join("")}</table>${!k.id ? `<p>El ${Number(me.base_pct).toLocaleString("es-ES")} % de las cartas de este sobre son de El Comando, si hay de la rareza que toca.</p>` : ""}${me.market_pct > 0 ? `<p>Además, cada carta tiene un ${Number(me.market_pct).toLocaleString("es-ES")} % de salir en su versión del Mercado Negro.</p>` : ""}<p>${left > 0 ? `Legendaria o superior garantizada en ${left} ${left === 1 ? "sobre" : "sobres"} como máximo.` : "Legendaria o superior garantizada en tu próximo sobre."}</p><p class="hint">Si en la colección no hay cartas de la rareza que toca, sale una de la más cercana.</p>`);
 }
+
+// Lo que trae el dorado, con sus probabilidades de verdad
+export const goldOdds = () => sheet(`<h2>Qué trae el sobre dorado</h2><h3>3 cartas nuevas y 1 al azar</h3><p class="hint">Cada una sigue las probabilidades de siempre. Las 3 primeras son siempre cartas que no tienes: si de esa rareza ya las tienes todas, sale la más cercana.</p><table class="odds">${me.rarities.filter((r) => +r.weight).map((r) => `<tr><td class="rar t${r.tier}">${esc(r.name)}</td><td>${Number(r.weight).toLocaleString("es-ES")} %</td></tr>`).join("")}</table><h3>1 épica o mejor</h3><table class="odds"><tr><td class="rar t4">Épica</td><td>95 %</td></tr><tr><td class="rar t5">Legendaria</td><td>5 %</td></tr></table><p class="hint">Si puede ser, una que te falte. Si ya no te quedan cartas nuevas, cada una que no pueda salir se cambia por 40 coronas.</p>`);
 
 // Qué puede tocar en un sobre de colección: las tuyas a la vista y las que faltan en silueta
 async function inside(el, k) {

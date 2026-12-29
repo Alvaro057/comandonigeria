@@ -2,7 +2,7 @@
 import { rpc } from "./api.js";
 import { $, esc, ask, run, icon, sound, toast } from "./ui.js";
 import { sample } from "./looks.js";
-import { splash, packTiles, pile, eur } from "./tienda.js";
+import { splash, packTiles, pile, eur, orderGold } from "./tienda.js";
 
 const KEY = "oferta", read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, save = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); return true; } catch { return false; } };
 const free = () => !$("#overlay").children.length && !$("body > [role=dialog], body > [role=alertdialog], #story, #welcome, #alerta") && /^#?\/?$/.test(location.hash) && !document.hidden;
@@ -20,7 +20,7 @@ export async function offer(me, again) {
     splash({ hue: "pass", title: esc(me.pass.name), art: `<div class="sptick">${icon("ticket")}</div>`, badge: packs ? `${packs}<small>sobres</small>` : "", tiles: looks.map((g) => ({ art: sample(g, me), n: "", name: esc(g.name) })), text: "Más sobres gratis y el doble de coronas diarias toda la temporada.", go: "Ver el pase", price: eur(pass.cents) }, away("#/pase")); };
   const all = [
     s.first && coins.length && { id: "first", show: () => splash({ hue: "crowns", title: "¡Oferta de bienvenida!", art: pile("crowns", 4), badge: "x2", tiles: [["crowns", "Coronas"], ["dust", "Polvo"]].filter(([k]) => of(k).length).map(([k, name]) => ({ art: pile(k, 3), n: "x2", name })), text: "Tu primer pack trae <b>el doble de monedas</b>. Solo una vez.", go: "Ver los packs", price: `desde ${eur(Math.min(...coins.map((p) => p.cents)))}` }, away("#/tienda")) },
-    pass && { id: "pass", show: season }, pack("crowns"), pack("dust")].filter(Boolean);
+    pass && { id: "pass", show: season }, s.golds?.length && s.gold_left > 0 && { id: "gold", show: () => orderGold(s.golds[0], again) }, pack("crowns"), pack("dust")].filter(Boolean);
   if (!all.length || !free()) return;
   const o = all[(all.findIndex((x) => x.id === was.id) + 1) % all.length]; if (save({ at: Date.now(), id: o.id })) o.show();   // si el móvil no lo recuerda, mejor no insistir
 }

@@ -1,3 +1,4 @@
+import { goldArt } from "./oro.js";
 import { photo } from "./api.js";
 import { FX, FOILS, startFx } from "./fx.js";
 import "./foil.js";
@@ -169,6 +170,7 @@ export const bondCover = (name) => `<div class="bondcover">${bondMark()}<b>${esc
 
 // ── Sobre ──
 export function packArt(cover, title, hue = null) {
+  if (cover === "oro") return goldArt();
   if (cover) return `<img class="art" alt="" draggable="false" data-photo="${esc(cover)}"${hue === null ? "" : ` data-hue="${hue}"`}>`;
   const teeth = (y) => Array.from({ length: 27 }, (_, i) => `<rect x="${64 + i * 32.8}" y="${y}" width="15" height="92" fill="url(#pt)"/>`).join("");
   return `<svg class="art" viewBox="0 0 1024 1536" aria-hidden="true"${hue === null ? "" : ` style="filter:hue-rotate(${hue - 275}deg)"`}><defs><linearGradient id="pb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b1a80"/><stop offset=".3" stop-color="#150b24"/><stop offset=".7" stop-color="#0d0817"/><stop offset="1" stop-color="#5a2199"/></linearGradient><linearGradient id="pt" x1="0" x2="1"><stop offset="0" stop-color="#2a0f49"/><stop offset=".5" stop-color="#d59bff"/><stop offset="1" stop-color="#2a0f49"/></linearGradient></defs>
@@ -251,8 +253,8 @@ export async function shareText(text, url) {
 export { sound, music, autoplay } from "./sound.js";
 
 // Premios del juego: nombre e icono
-const GIFT = { dust: ["de polvo", "de polvo", "dust", "gem"], crowns: ["corona", "coronas", "crown2", "coin"], bits: ["bit", "bits", "bit", "bitc"], pack: ["sobre del Comando", "sobres del Comando", "pack", "gold"], special: ["sobre de colección", "sobres de colección", "pack", "gem"], chest: ["cofre", "cofres", "chest", "gold"], relic: ["sobre de reliquia", "sobres de reliquia", "relic", "gem"], mix: ["sobre de reliquia al azar", "sobres de reliquia al azar", "relic", "gem"] };
-export const gift = (k, n) => `${fmt(n)} ${GIFT[k][n === 1 ? 0 : 1]}`, giftIcon = (k) => icon(GIFT[k][2], GIFT[k][3]), GIFTS = Object.keys(GIFT).filter((k) => k !== "mix");
+const GIFT = { dust: ["de polvo", "de polvo", "dust", "gem"], crowns: ["corona", "coronas", "crown2", "coin"], bits: ["bit", "bits", "bit", "bitc"], pack: ["sobre del Comando", "sobres del Comando", "pack", "gold"], special: ["sobre de colección", "sobres de colección", "pack", "gem"], chest: ["cofre", "cofres", "chest", "gold"], relic: ["sobre de reliquia", "sobres de reliquia", "relic", "gem"], gold: ["sobre dorado", "sobres dorados", "pack", "coin"], mix: ["sobre de reliquia al azar", "sobres de reliquia al azar", "relic", "gem"] };
+export const gift = (k, n) => `${fmt(n)} ${GIFT[k][n === 1 ? 0 : 1]}`, giftIcon = (k) => icon(GIFT[k][2], GIFT[k][3]), GIFTS = Object.keys(GIFT).filter((k) => k !== "mix" && k !== "gold");   // el dorado no se regala: se compra o sale en la parte de pago del pase
 // Botón para elegir un archivo dentro de un formulario; enseña cuál se ha elegido
 export const filePick = (name, text, accept = "image/*") => `<label class="btn line pickf">${icon("camera")}<span>${text}</span><input name="${name}" type="file" accept="${accept}"></label>`;
 document.addEventListener("change", (e) => { const l = e.target.closest?.(".pickf"); if (l) $("span", l).textContent = e.target.files[0]?.name || "Elegir imagen"; });
