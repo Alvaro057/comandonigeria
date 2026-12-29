@@ -366,14 +366,14 @@ let preparing = null;
 export const prepareAll = () => (preparing ||= (async () => { let n = 0; try { await redo(); for (const s of (await rpc("admin_songs")).filter((x) => x.active && (!x.x || !x.preview))) { toast(`Preparando «${s.name}»`); if (await complete(s)) n++; } } finally { preparing = null; } if (n) toast(n === 1 ? "Canción preparada" : `${n} canciones preparadas`); return n; })());
 // Canciones con los ritmos de antes: se vuelven a sacar con el oído nuevo, una a una y en segundo plano
 async function redo() {
-  const l = (await rpc("admin_songs")).filter((s) => s.active && s.ear < 4); if (!l.length) return; const { listen } = await import("./chart.js"), w = new Worker(new URL("./oido.js", import.meta.url), { type: "module" }); let n = 0;
+  const l = (await rpc("admin_songs")).filter((s) => s.active && s.ear < 5); if (!l.length) return; const { listen } = await import("./chart.js?5"), w = new Worker(new URL("./oido.js?5", import.meta.url), { type: "module" }); let n = 0;
   try { for (const s of l) { if (!n) toast(`Rehaciendo los ritmos de ${l.length === 1 ? "1 canción" : `${l.length} canciones`}. Deja la app abierta`); while (document.querySelector(".play.pisa")) await new Promise((r) => setTimeout(r, 4000));
     const b = await pull("canciones", s.audio); if (!b) continue; const buf = await music.context().decodeAudioData(await b.arrayBuffer()), x = await listen(buf, 0, +s.secs), r = await new Promise((ok, no) => { w.onmessage = (e) => ok(e.data); w.onerror = (e) => no(new Error(e.message)); w.postMessage(x, [x.buffer]); });
     await rpc("redo_song", { p_song: s.id, p_bpm: r.bpm, p_charts: r.charts }); n++; if (n % 5 === 0 && n < l.length) toast(`Ritmos: ${n} de ${l.length}`); } } finally { w.terminate(); }
   if (n) toast(n === l.length ? "Ritmos de todas las canciones rehechos" : `Ritmos rehechos: ${n} de ${l.length}`);
 }
 async function complete(s, from = null) {
-  const blob = await pull("canciones", s.audio); if (!blob) return false; const data = await blob.arrayBuffer(), buf = await music.context().decodeAudioData(data.slice(0)), { listen, chart, chorus } = await import("./chart.js"), l = Math.floor(buf.duration * 10) / 10, x = s.x && from !== null ? null : await listen(buf, 0, l);
+  const blob = await pull("canciones", s.audio); if (!blob) return false; const data = await blob.arrayBuffer(), buf = await music.context().decodeAudioData(data.slice(0)), { listen, chart, chorus } = await import("./chart.js?5"), l = Math.floor(buf.duration * 10) / 10, x = s.x && from !== null ? null : await listen(buf, 0, l);
   return extra(s.id, data, buf, x && !s.x ? chart(x).charts.x.filter(([ms]) => ms < s.secs * 1000) : null, from ?? s.chorus ?? chorus(x));
 }
 async function extra(id, data, buf, x, at) {
@@ -401,13 +401,13 @@ const cover = async (f) => { const file = f.im.files[0]; if (!file) return null;
 export async function addSong(file, done, start) {
   if (file.size > 15e6) return toast("Pesa demasiado. Máximo 15 MB: prueba en MP3.", true); toast("Escuchando la canción");
   let buf; try { buf = await music.context().decodeAudioData(await file.arrayBuffer()); } catch { return toast("Ese audio no se ha podido leer. Prueba en MP3.", true); }
-  const { listen, chart, chorus } = await import("./chart.js"), max = Math.floor(buf.duration); if (max < 15 || max > 600) return toast(max < 15 ? "Es muy corta: hacen falta 15 segundos" : "Es muy larga: 10 minutos como mucho", true);
+  const { listen, chart, chorus } = await import("./chart.js?5"), max = Math.floor(buf.duration); if (max < 15 || max > 600) return toast(max < 15 ? "Es muy corta: hacen falta 15 segundos" : "Es muy larga: 10 minutos como mucho", true);
   const h = sheet(`<h2>Canción nueva</h2><form><button type="button" class="btn line" data-try>${icon("play")} Probarla</button><p class="hint" data-info>Dura ${time(buf.duration)}. Se juega entera.</p>${fields(start)}<button class="btn big">Publicar canción</button></form>`), f = $("form", h); f.nm.value = file.name.replace(/\.[^.]+$/, "").slice(0, 40); bind(f); let made = null;
   const make = async () => { if (!made) { const l = Math.floor(buf.duration * 10) / 10; const wave = await listen(buf, 0, l); made = { secs: l, at: chorus(wave), ...chart(wave) }; const c = made.charts; $("[data-info]", h).textContent = `Dura ${time(l)}. ${c.e.length}, ${c.n.length}, ${c.h.length} y ${c.x.length} notas en fácil, normal, difícil y experto. Estribillo en ${time(made.at)}.`; } return made; };
   $("[data-try]", h).onclick = (e) => run(e.currentTarget, async () => { const m = await make(), el2 = stage(); await stomp(el2, { buf, secs: Math.min(25, m.secs), notes: m.charts.n.filter((x) => x[0] < 24000), diff: "n", bpm: m.bpm }); drop(el2); });
   f.onsubmit = (e) => { e.preventDefault(); run($(".btn.big", f), async () => {
     const m = await make(), path = crypto.randomUUID(), type = /wav/.test(file.type) ? "audio/wav" : /mp4|m4a|aac/.test(file.type) ? "audio/mp4" : /ogg/.test(file.type) ? "audio/ogg" : /webm/.test(file.type) ? "audio/webm" : "audio/mpeg"; const { error } = await sb.storage.from("canciones").upload(path, file, { contentType: type, cacheControl: "31536000" }); if (error) throw new Error("No se ha podido subir la canción.");
-    const cov = await cover(f); let sid; try { sid = await rpc("save_song", { p_song: { name: f.nm.value.trim(), audio: path, cover: cov, secs: m.secs, bpm: m.bpm, ear: 4, charts: m.charts, unlock: f.un.value, price: +f.pr.value, skin: f.sk.value } }); } catch (er) { await sb.storage.from("canciones").remove([path]); if (cov) await removeFiles([cov]).catch(() => {}); throw er; }
+    const cov = await cover(f); let sid; try { sid = await rpc("save_song", { p_song: { name: f.nm.value.trim(), audio: path, cover: cov, secs: m.secs, bpm: m.bpm, ear: 5, charts: m.charts, unlock: f.un.value, price: +f.pr.value, skin: f.sk.value } }); } catch (er) { await sb.storage.from("canciones").remove([path]); if (cov) await removeFiles([cov]).catch(() => {}); throw er; }
     await extra(sid, await file.arrayBuffer(), buf, null, m.at).catch((e) => toast(e.message, true)); h.close(); toast("Canción publicada"); await done(sid);
   }); };
 }

@@ -6,9 +6,11 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzi";
+export const EDITION = "1.1-zzzj";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzj", "todos", "Pisa Alpargatas: vuelven las escaleras y las eses, con más variedad de combinaciones y menos notas dobles en todas las canciones"],
+  ["1.1-zzzj", "todos", "Ztarders: notas escondidas por el casino que cuentan lo que pasó allí. Se leen cuando quieras, desde el menú o desde la pantalla de Ztarders"],
   ["1.1-zzzi", "todos", "Pisa Alpargatas: todas las canciones acaban a ritmo con las cuatro notas a la vez, las notas que coinciden son barras y hay más efectos a los lados"],
   ["1.1-zzzi", "todos", "Ztarders: cinco jefes con sus propias habilidades, una bebida para revivir a tus compañeros y volumen ajustable"],
   ["1.1-zzzh", "todos", "Ztarders en equipo: de 2 a 4 jugadores en el mismo casino. Crea una sala, invita a tus amigos y levantaos cuando alguien caiga"],

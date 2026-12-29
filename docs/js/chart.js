@@ -77,18 +77,34 @@ export function chart(x, SR = 22050) {
     got.sort((a, b) => a.t - b.t); for (let i = got.length - 1; i > 0; i--) if (got[i].t - got[i - 1].t < 0.06) got.splice(got[i].f > got[i - 1].f ? i - 1 : i, 1);
     // Ningún hueco largo mientras suena música: se rellena, siempre a pulso
     const add = [], lim = Math.max(1.500, (60 / bpm) * 3); for (let i = 0; i <= got.length; i++) { const a = got[i - 1]?.t ?? 0.4, b = got[i]?.t ?? fin; if (b - a < lim) continue; let last = a; for (const s of S) if (s.beat && s.t > last + (60 / bpm) * 1.700 && s.t < b - Math.max(gap, (60 / bpm) * 0.9) && s.r > 0.06) { add.push(s); last = s.t; } } if (add.length) { got.push(...add); got.sort((a, b) => a.t - b.t); }
-    // Carriles: por lo agudo que suena; rápidas, a dos manos; y si el compás se repite, se repite el dibujo
-    const out = [], pair = [], byBar = new Map(); for (const s of got) (byBar.get(s.bar) || byBar.set(s.bar, []).get(s.bar)).push(s); const memo = new Map(); let last = -1, lt = -9, same = 0, k = 7;
-    for (const [, l] of byBar) { const key = l.map((s) => s.pos).join(), old = memo.get(key), mine = [];
-      l.forEach((s, i) => { k = (k * 73 + 41) % 997; const quick = s.t - lt < 0.215, very = s.t - lt < 0.15; let g = old && old.n < 3 ? old.l[i] : Math.min(3, Math.floor(rank(s.cen) * 4)); const alt = (v) => ((last >> 1) ^ 1) * 2 + (v & 1); if (g === last && (quick || ++same > 1)) { g = quick ? alt(k) : (g + 1 + (k % 3)) % 4; same = 0; } else if (g !== last) same = 0; if (very && last >= 0 && g >> 1 === last >> 1) g = alt(g); last = g; lt = s.t; mine.push(g); out.push([Math.round(s.t * 1000), g]); });
-      l.forEach((s, i) => { const o = l[i + 1]?.t - s.t || 1, p = i ? s.t - l[i - 1].t : 1; if (twin && (s.beat || (twin > 0.2 && s.half)) && (twin > 0.2 || s.pos === 0 || s.pos === DIV * 2) && Math.min(o, p) > (twin > 0.2 ? 0.11 : 0.16)) pair.push([s.f, Math.round(s.t * 1000), (mine[i] + 2) % 4]); });
-      if (!old || old.n >= 3) memo.set(key, { l: mine, n: 0 }); else old.n++; }
-    // A dos pies, solo en los acentos más fuertes
-    if (twin) pair.sort((a, b) => b[0] - a[0]).slice(0, Math.round(out.length * twin * (twin > 0.2 ? 0.8 : 1))).forEach(([, t, l]) => out.push([t, l]));
+    // Carriles: cada frase lleva un dibujo (escalera, S, cruce, vaivén o la melodía) y si el ritmo se repite, el dibujo también
+    const out = [], pair = [], beatT = 60 / bpm, long = rate < 3 ? 2 : 1, parts = []; for (const s of got) { const f = Math.floor(s.bar / long), l = parts.at(-1), p = l?.l.at(-1); if (l && l.f === f && s.t - p.t < beatT * 2.600) l.l.push(s); else parts.push({ f, l: [s] }); }
+    const DRAW = { sube: [0, 1, 2, 3], baja: [3, 2, 1, 0], ese: [0, 1, 2, 3, 2, 1], ese2: [3, 2, 1, 0, 1, 2], cruce: [0, 2, 1, 3], cruce2: [3, 1, 2, 0], abre: [1, 2, 0, 3], cierra: [0, 3, 1, 2], vaiven: [0, 2, 0, 2, 1, 3, 1, 3] };
+    // Por turnos, para que salga de todo; las muy rápidas, siempre cambiando de mano
+    const ORDER = ["escalera", "melodia", "ese", "cruce", "escalera", "abre", "ese", "vaiven", "melodia", "escalera", "cierra", "ese"], FAST = ["cruce", "escalera", "vaiven", "ese", "cierra", "escalera", "cruce2", "abre"], memo = new Map(); let turn = 0, quickTurn = 0, last = -1, lt = -9, flip = 0;
+    for (const { l } of parts) {
+      const gaps = l.slice(1).map((s, i) => s.t - l[i].t).sort((a, b) => a - b), med = gaps[gaps.length >> 1] || 9, key = l.map((s) => `${s.bar % long}.${s.pos}`).join(), old = memo.get(key), mine = [];
+      if (old && old.n < 2) { old.n++; mine.push(...old.l); if (mine[0] === last && l[0].t - lt < 0.25) for (let i = 0; i < mine.length; i++) mine[i] = 3 - mine[i]; }
+      else {
+        // Trozos de 4 a 8 notas: uno por dibujo
+        for (let i = 0; i < l.length; ) {
+          let n = l.length - i <= 9 ? l.length - i : 8, kind = med < 0.105 ? FAST[quickTurn++ % FAST.length] : n < 3 ? "melodia" : ORDER[turn++ % ORDER.length]; const cut = l.slice(i, i + n), hi = (q) => q.reduce((a, s) => a + rank(s.cen), 0) / Math.max(1, q.length), up = hi(cut.slice(cut.length >> 1)) - hi(cut.slice(0, cut.length >> 1));
+          const goUp = Math.abs(up) > 0.12 ? up > 0 : (flip ^= 1) === 1; if (kind === "escalera") kind = goUp ? "sube" : "baja"; if (kind === "ese" && !goUp) kind = "ese2"; const p = DRAW[kind], prev = i ? mine[i - 1] : last, near = (i ? l[i].t - l[i - 1].t : l[0].t - lt) < 0.3;
+          if (!p) for (const [j, s] of cut.entries()) { const w = j ? mine[i + j - 1] : prev; let g = Math.min(3, Math.floor(rank(s.cen) * 4)); if (g === w) { const w2 = (j > 1 ? mine[i + j - 2] : -1); const quick = (j ? s.t - cut[j - 1].t : 1) < 0.24; if (quick || w2 === w) g = g === 0 ? 1 : g === 3 ? 2 : (turn + j) % 2 ? g + 1 : g - 1; } mine.push(g); }
+          else { let from = 0; if (near && p[0] === prev) from = p.length === 6 ? 1 : kind === "sube" || kind === "baja" ? 1 : 2; for (let j = 0; j < n; j++) mine.push(p[(j + from) % p.length]); }
+          i += n;
+        }
+        memo.set(key, { l: [...mine], n: 0 });
+      }
+      l.forEach((s, i) => { let g = mine[i]; const d = s.t - lt; if (g === last && d < 0.15) g = ((last >> 1) ^ 1) * 2 + (g & 1); mine[i] = g; last = g; lt = s.t; out.push([Math.round(s.t * 1000), g]); });
+      // A dos pies: solo en los acentos que abren compás o cierran un dibujo, para no romper las escaleras
+      if (twin) l.forEach((s, i) => { const o = (l[i + 1]?.t ?? 1e9) - s.t, p = i ? s.t - l[i - 1].t : 1, edge = i === 0 || i === l.length - 1 || i % 8 === 0 || i % 8 === 7; if (s.beat && (s.pos === 0 || s.pos === DIV * 2 || edge) && edge && Math.min(o, p) > (twin > 0.08 ? 0.11 : 0.16)) pair.push([s.f, Math.round(s.t * 1000), (mine[i] + 2) % 4]); });
+    }
+    if (twin) pair.sort((a, b) => b[0] - a[0]).slice(0, Math.round(out.length * twin)).forEach(([, t, l]) => out.push([t, l]));
     for (let l = 0; l < 4; l++) out.push([Math.round(fin * 1000), l]);
     return out.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   };
-  const slow = bpm < 96; return { bpm: Math.round(bpm * 100) / 100, div: DIV, beats: beats.map(sec), fin, charts: { e: level(0.42, 1.500, (s) => (bpm > 138 ? s.pos % (DIV * 2) === 0 : s.beat || (slow && s.half)), 0.35), n: level(0.24, 2.700, (s) => s.beat || s.half || (DIV === 3 && s.k), 0.55), h: level(0.135, 4.100, () => true, 0.7, 0.07), x: level(0.08, 9.4, () => true, 0.12, 0.24) } };
+  const slow = bpm < 96; return { bpm: Math.round(bpm * 100) / 100, div: DIV, beats: beats.map(sec), fin, charts: { e: level(0.42, 1.500, (s) => (bpm > 138 ? s.pos % (DIV * 2) === 0 : s.beat || (slow && s.half)), 0.35), n: level(0.24, 2.700, (s) => s.beat || s.half || (DIV === 3 && s.k), 0.55), h: level(0.135, 4.100, () => true, 0.7, 0.05), x: level(0.08, 9.4, () => true, 0.12, 0.09) } };
 }
 
 // El estribillo: el trozo que más se repite a lo largo de la canción y suena con más fuerza. Devuelve el segundo en el que empieza
