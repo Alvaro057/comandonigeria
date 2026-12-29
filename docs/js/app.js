@@ -549,7 +549,7 @@ async function ping() {
 }
 setInterval(ping, 7000);
 // Con la app ya en marcha, se adelanta el trabajo de las pestañas
-const warm = () => { if (!me) return; ["tienda", "social", "inspect", "trade", "arcade", "pase"].forEach((m) => import(`./${m}.js`).catch(() => {})); rpc("album").catch(() => {}); rpc("shop").catch(() => {}); ping(); };
+const warm = () => { if (!me) return; ["tienda", "social", "inspect", "trade", "arcade", "pase"].forEach((m) => import(`./${m}.js`).catch(() => {})); rpc("album").catch(() => {}); rpc("shop").catch(() => {}); ping(); if (me.role === "admin") setTimeout(() => import("./pisa.js").then((m) => m.prepareAll()).catch(console.error), 9000); };
 decorate();
 autoplay(() => !!me);
 document.addEventListener("touchstart", () => {}, { passive: true });   // sin esto iOS no aplica :active

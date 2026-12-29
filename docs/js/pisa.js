@@ -58,10 +58,13 @@ export function stomp(host, { buf, secs, notes, diff, bpm }) {
     const beat = 60 / bpm, first = list.slice(0, 400), ph = first.slice(0, 60).map((n) => n.t % beat).map((p) => [first.reduce((k, n) => { const d = (((n.t - p) % beat) + beat) % beat; return k + (Math.min(d, beat - d) < 0.025); }, 0), p]).sort((a, b) => b[0] - a[0])[0]?.[1] || 0;
     const say = (w, c) => (word = { w, c, l: 1 }), nS = $("[data-s]", host), bar = $(".pline i", host), light = (im, x, y, r, a = 1) => { g.globalAlpha = a; g.drawImage(im, x - r, y - r, r * 2, r * 2); };
     const burst = (l, q, ci = l) => { lit[l] = q === 1 ? 1 : 0.7; const x = mid(l); waves.push({ x, l: 1, c: ci, k: q === 1 ? 1.25 : 0.9 }); if (q === 1) waves.push({ x, l: 1.25, c: 5, k: 0.8 }); if (still) return; const n = q === 1 ? 20 : 10; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.3, v = 3 + Math.random() * (q === 1 ? 10 : 6); sparks.push({ x, y: LINE, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: NEON[ci] || UP, l: 1, w: 1 + Math.random() * 2 }); } if (sparks.length > 220) sparks.splice(0, sparks.length - 220); };
-    const miss = (l) => { if (combo >= 10) shake = still ? 0 : 1; combo = 0; run2 = 0; bad[l] = 1; say("Fallo", "#ff5a6a"); };
+    // Fallar resta: 40 si se te pasa una nota y 15 si pisas donde no hay nada. Nunca se baja de 0
+    const lose = (n) => { const was = sum; sum = Math.max(0, sum - n); nS.textContent = fmt(Math.round(sum)); nS.classList.remove("down"); void nS.offsetWidth; nS.classList.add("down"); return Math.round(was - sum); };
+    const miss = (l) => { if (combo >= 10) shake = still ? 0 : 1; combo = 0; run2 = 0; bad[l] = 1; const n = lose(40); say(n ? `Fallo  -${n}` : "Fallo", "#ff5a6a"); }, hitAt = [-9, -9, -9, -9];
+    const air = (l, t) => { if (t < (list[0]?.t ?? 0) - 0.6 || t > (list.at(-1)?.t ?? 0) + 0.3 || t - hitAt[l] < 0.16) return; hitAt[l] = t; run2 = 0; bad[l] = 1; const n = lose(15); say(n ? `Al aire  -${n}` : "Al aire", "#ff9a5c"); };
     function tap(l) {
       if (!alive) return; press[l] = 1; const t = now(); let hit = null; for (let i = i0; i < list.length && list[i].t < t + 0.16; i++) { const n = list[i]; if (!n.s && n.l === l && Math.abs(n.t - t) <= 0.145 && (!hit || Math.abs(n.t - t) < Math.abs(hit.t - t))) hit = n; }
-      if (!hit) return; const d = Math.abs(hit.t - t), q = d <= 0.05 ? 1 : d <= 0.095 ? 0.65 : 0.35; hit.s = 1; hits++; combo++; top = Math.max(top, combo); pulse = 1; const x2 = t < hot; sum += Math.round(100 * q) * (x2 ? 2 : 1); nS.textContent = fmt(Math.round(sum)); if (combo % 50 === 0) big = 1; burst(l, q, x2 ? 4 : l);
+      if (!hit) return air(l, t); hitAt[l] = t; const d = Math.abs(hit.t - t), q = d <= 0.05 ? 1 : d <= 0.095 ? 0.65 : 0.35; hit.s = 1; hits++; combo++; top = Math.max(top, combo); pulse = 1; const x2 = t < hot; sum += Math.round(100 * q) * (x2 ? 2 : 1); nS.textContent = fmt(Math.round(sum)); if (combo % 50 === 0) big = 1; burst(l, q, x2 ? 4 : l);
       if (!x2 && t >= cold && ++run2 >= STREAK) { run2 = 0; hot = t + BOOST; cold = hot + REST; say("¡Puntos x2!", UP); navigator.vibrate?.([30, 40, 30]); for (let k = 0; k < 4; k++) burst(k, 1, 4); return; }
       say(q === 1 ? "¡Perfecto!" : q > 0.5 ? "Bien" : "Regular", q < 0.5 ? "#9a9aa8" : x2 ? UP : NEON[l]); navigator.vibrate?.(q === 1 ? 12 : 6);
     }
@@ -130,7 +133,7 @@ export function tune() {
   $("[data-z]", s).onclick = () => { offset.set(0); r.textContent = "Ajuste actual: 0 ms"; }; $("[data-ok]", s).onclick = () => s.close();
 }
 function tutorial(go) {
-  const s = sheet(`<h2>Tutorial</h2><ol class="how"><li>Las notas caen por cuatro carriles al ritmo de la canción.</li><li>Toca el carril justo cuando la nota llegue a la alpargata. Un acierto perfecto da 100 puntos.</li><li>15 aciertos seguidos activan el multiplicador x2 durante 8 segundos. Recarga: 12 segundos.</li></ol>${desk() ? `<div class="kbd4"><span>${keysHTML()}</span><p>Una tecla por carril. También valen las flechas o del 1 al 4. Esc para salir.</p></div>` : ""}<p class="hint">Juega con sonido. Si las notas van a destiempo, usa «Calibrar sonido».</p><button class="btn big">Jugar</button>`); $(".btn", s).onclick = () => { s.close(); setTimeout(go, 300); };
+  const s = sheet(`<h2>Tutorial</h2><ol class="how"><li>Las notas caen por cuatro carriles al ritmo de la canción.</li><li>Toca el carril justo cuando la nota llegue a la alpargata. Un acierto perfecto da 100 puntos.</li><li>Fallar resta: 40 puntos si se te pasa una nota y 15 si pisas donde no hay ninguna.</li><li>15 aciertos seguidos activan el multiplicador x2 durante 8 segundos. Recarga: 12 segundos.</li></ol>${desk() ? `<div class="kbd4"><span>${keysHTML()}</span><p>Una tecla por carril. También valen las flechas o del 1 al 4. Esc para salir.</p></div>` : ""}<p class="hint">Juega con sonido. Si las notas van a destiempo, usa «Calibrar sonido».</p><button class="btn big">Jugar</button>`); $(".btn", s).onclick = () => { s.close(); setTimeout(go, 300); };
 }
 
 // Escuchar el estribillo: quince segundos, con entrada y salida suaves. Solo suena uno a la vez
@@ -194,7 +197,15 @@ export async function pisa(app, me, { refresh, route, head }) {
 }
 // Escucha la canción y le añade las notas de experto y el trozo del estribillo. Devuelve cuántas ha tocado
 let preparing = null;
-export const prepareAll = () => (preparing ||= (async () => { let n = 0; try { for (const s of (await rpc("admin_songs")).filter((x) => x.active && (!x.x || !x.preview))) { toast(`Preparando «${s.name}»`); if (await complete(s)) n++; } } finally { preparing = null; } if (n) toast(n === 1 ? "Canción preparada" : `${n} canciones preparadas`); return n; })());
+export const prepareAll = () => (preparing ||= (async () => { let n = 0; try { await redo(); for (const s of (await rpc("admin_songs")).filter((x) => x.active && (!x.x || !x.preview))) { toast(`Preparando «${s.name}»`); if (await complete(s)) n++; } } finally { preparing = null; } if (n) toast(n === 1 ? "Canción preparada" : `${n} canciones preparadas`); return n; })());
+// Canciones con los ritmos de antes: se vuelven a sacar con el oído nuevo, una a una y en segundo plano
+async function redo() {
+  const l = (await rpc("admin_songs")).filter((s) => s.active && s.ear < 2); if (!l.length) return; const { listen } = await import("./chart.js"), w = new Worker(new URL("./oido.js", import.meta.url), { type: "module" }); let n = 0;
+  try { for (const s of l) { if (!n) toast(`Rehaciendo los ritmos de ${l.length === 1 ? "1 canción" : `${l.length} canciones`}. Deja la app abierta`); while (document.querySelector(".play.pisa")) await new Promise((r) => setTimeout(r, 4000));
+    const b = await pull("canciones", s.audio); if (!b) continue; const buf = await music.context().decodeAudioData(await b.arrayBuffer()), x = await listen(buf, 0, +s.secs), r = await new Promise((ok, no) => { w.onmessage = (e) => ok(e.data); w.onerror = (e) => no(new Error(e.message)); w.postMessage(x, [x.buffer]); });
+    await rpc("redo_song", { p_song: s.id, p_bpm: r.bpm, p_charts: r.charts }); n++; if (n % 5 === 0 && n < l.length) toast(`Ritmos: ${n} de ${l.length}`); } } finally { w.terminate(); }
+  if (n) toast(n === l.length ? "Ritmos de todas las canciones rehechos" : `Ritmos rehechos: ${n} de ${l.length}`);
+}
 async function complete(s, from = null) {
   const blob = await pull("canciones", s.audio); if (!blob) return false; const data = await blob.arrayBuffer(), buf = await music.context().decodeAudioData(data.slice(0)), { listen, chart, chorus } = await import("./chart.js"), l = Math.floor(buf.duration * 10) / 10, x = s.x && from !== null ? null : await listen(buf, 0, l);
   return extra(s.id, data, buf, x && !s.x ? chart(x).charts.x.filter(([ms]) => ms < s.secs * 1000) : null, from ?? s.chorus ?? chorus(x));
@@ -218,7 +229,7 @@ export const pisaArt = () => { const C = NEON, N = (n, f) => Array.from({ length
 // ── Panel ──
 const HOW = { free: "Gratis para todos", shop: "Se compra con bits en la tienda", prize: "Solo como premio" };
 export async function admin(el) {
-  el.innerHTML = `<div class="load"></div>`; const list = await rpc("admin_songs"), again = () => admin(el); if (list.some((s) => s.active && (!s.x || !s.preview))) prepareAll().then((n) => n && el.isConnected && !$("#overlay").children.length && again()).catch((e) => toast(e.message, true));
+  el.innerHTML = `<div class="load"></div>`; const list = await rpc("admin_songs"), again = () => admin(el); if (list.some((s) => s.active && (!s.x || !s.preview || s.ear < 2))) prepareAll().then((n) => n && el.isConnected && !$("#overlay").children.length && again()).catch((e) => toast(e.message, true));
   el.innerHTML = `<label class="btn big">${icon("plus")} Añadir canción<input type="file" accept="audio/*" data-new></label><p class="hint">Eliges el audio y la app saca las notas sola. Puedes ponerlas gratis, a la venta por bits o solo como premio. Se juega la canción entera. En el juego y en la tienda solo salen las que añadas aquí. Usa solo música que podáis usar.</p>${list.length ? `<label>Canción de serie, la que tienen todos<select data-base>${list.filter((s) => s.active).map((s) => `<option value="${s.id}" ${s.base ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select></label>` : ""}
     ${list.map((s) => `<div class="line" data-s="${s.id}"><div class="scov sm">${s.cover ? `<img alt="" data-photo="${esc(s.cover)}">` : disc(s.name)}</div><div><b>${esc(s.name)}</b><span>${s.base ? "De serie para todos" : s.active ? HOW[s.unlock] : "Escondida"}. ${time(s.secs)}, ${s.plays} ${s.plays === 1 ? "partida" : "partidas"}</span></div><button class="link">Cambiar</button></div>`).join("")}`;
   loadPhotos(el);
@@ -240,7 +251,7 @@ export async function admin(el) {
     $("[data-try]", h).onclick = (e) => run(e.currentTarget, async () => { const m = await make(), el2 = stage(); await stomp(el2, { buf, secs: Math.min(25, m.secs), notes: m.charts.n.filter((x) => x[0] < 24000), diff: "n", bpm: m.bpm }); drop(el2); });
     f.onsubmit = (e) => { e.preventDefault(); run($(".btn.big", f), async () => {
       const m = await make(), path = crypto.randomUUID(), type = /wav/.test(file.type) ? "audio/wav" : /mp4|m4a|aac/.test(file.type) ? "audio/mp4" : /ogg/.test(file.type) ? "audio/ogg" : /webm/.test(file.type) ? "audio/webm" : "audio/mpeg"; const { error } = await sb.storage.from("canciones").upload(path, file, { contentType: type, cacheControl: "31536000" }); if (error) throw new Error("No se ha podido subir la canción.");
-      const cov = await cover(f); let sid; try { sid = await rpc("save_song", { p_song: { name: f.nm.value.trim(), audio: path, cover: cov, secs: m.secs, bpm: m.bpm, charts: m.charts, unlock: f.un.value, price: +f.pr.value } }); } catch (er) { await sb.storage.from("canciones").remove([path]); if (cov) await removeFiles([cov]).catch(() => {}); throw er; }
+      const cov = await cover(f); let sid; try { sid = await rpc("save_song", { p_song: { name: f.nm.value.trim(), audio: path, cover: cov, secs: m.secs, bpm: m.bpm, ear: 2, charts: m.charts, unlock: f.un.value, price: +f.pr.value } }); } catch (er) { await sb.storage.from("canciones").remove([path]); if (cov) await removeFiles([cov]).catch(() => {}); throw er; }
       await extra(sid, await file.arrayBuffer(), buf, null, m.at).catch((e) => toast(e.message, true)); h.close(); toast("Canción publicada"); await again();
     }); };
   }

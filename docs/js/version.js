@@ -6,9 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zu";
+export const EDITION = "1.1-zv";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zv", "todos", "Pisa Alpargatas: ahora fallar resta puntos, 40 por nota perdida y 15 por pisar al aire"],
   ["1.1-zu", "todos", "Pisa Alpargatas: ritmos rehechos en todas las canciones. Las notas caen justo en el golpe, el fácil va a pulso y los récords se han ajustado"],
   ["1.1-zu", "todos", "Defensa del Garito: velocidad ×5"],
   ["1.1-zt", "todos", "Cumpleaños: pon el tuyo y ese día tendrás un regalo, con la app de fiesta para todo el grupo"],

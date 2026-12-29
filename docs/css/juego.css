@@ -113,3 +113,4 @@ body.mus-on #app { padding-bottom: 210px; } #app.auth ~ #mus-bar { display: none
 @media (prefers-reduced-motion: reduce) { .mus-eq i, .mus-play .i { animation: none !important; } }
 .cakeart { display: grid; place-items: center; } .cakeart svg { width: 132px; } .cflame { transform-box: fill-box; transform-origin: 50% 100%; animation: cflame .5s ease-in-out infinite alternate; } @keyframes cflame { to { transform: scale(.86, 1.12) rotate(3deg); } } .menu [data-cumv] { margin-left: auto; }
 .splash .sptiles figure > div > .i { width: 46px; height: 46px; }
+.phud [data-s].down { animation: pdown .4s; } @keyframes pdown { 20% { color: #ff5a6a; transform: translateX(-4px); } 50% { transform: translateX(3px); } }
