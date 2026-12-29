@@ -24,6 +24,7 @@ const MSG = {
   NO_EVENT: "Este evento ha terminado.",
   NO_PASS: "Ahora mismo no hay ningún pase en marcha, o ya lo tienes pedido.", PASS_OVERLAP: "Ya hay otro pase publicado en esas fechas.", BAD_DATES: "Tiene que terminar después de empezar.", BAD_REWARD: "Hay un premio sin elegir o con una cantidad rara.",
   NO_SONG: "Canción no disponible.", SONG_LOCKED: "Canción bloqueada.",
+  LIVE_GONE: "Esa partida ya ha terminado.",
   VS_GONE: "Ese versus ya no está disponible.", VS_ALONE: "Hace falta al menos otro jugador listo.", VS_MANY: "Elige de 1 a 4 rivales.", VS_FAST: "Demasiados retos seguidos. Espera un minuto.",
   BAD_DECK: "Mazo no válido: 5 cartas distintas y máximo 2 altas.", FEW_CARDS: "Cartas insuficientes para formar un mazo.", FIGHT_LIMIT: "Límite diario de combates alcanzado.", FIGHT_SAME: "A esa persona ya la has retado dos veces hoy.", NO_DUEL: "El combate ha terminado.", DUEL_BUSY: "Ya tienes un combate en curso.", RIVAL_BUSY: "El jugador está en otro combate.", BAD_MOVE: "Acción no disponible.",
   NO_RELIC: "Reliquia no disponible.", HAVE_FRAG: "Fragmento ya obtenido.", FEW_FRAGS: "Fragmentos insuficientes.",
@@ -78,7 +79,7 @@ const ok = ({ data, error }) => { if (error) throw new AppError(error.message); 
 
 // Lo que ya se ha pedido se enseña al momento y se vuelve a pedir por detrás; si ha cambiado, la pantalla se repinta.
 // Cualquier acción que cambie algo vacía la memoria, para no enseñar nunca datos viejos.
-const READ = new Set(["shop", "wardrobe", "pass_view", "songs_home", "group_members", "get_feed", "achievements", "relics", "my_trades", "trade_people", "get_news", "wishes", "games_state"]), QUIET = /^(my_state|avatars|looks|see_|duel_ping|duel_state|tat_state|tat_act|card_info|bond_people|admin_|game_|trade_view)/, kept = new Map();
+const READ = new Set(["shop", "wardrobe", "pass_view", "songs_home", "group_members", "get_feed", "achievements", "relics", "my_trades", "trade_people", "get_news", "wishes", "games_state"]), QUIET = /^(live_|vs_(beat|people|load)|my_state|avatars|looks|see_|duel_ping|duel_state|tat_state|tat_act|card_info|bond_people|admin_|game_|trade_view)/, kept = new Map();
 export const fresh = { on: null };
 export const forget = () => { kept.clear(); asked = null; };
 async function ask(fn, args) { return ok(await sb.rpc(fn, args)); }

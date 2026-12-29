@@ -41,7 +41,7 @@ export async function arcade(app, me, { head, refresh, route }) {
   const mine = (k) => ((fixed.includes(k) ? wks[k] : s.rankings[k]) || []).findIndex((r) => r.me);
   app.innerHTML = `${head("Juegos")}
     <div class="earn"><div class="earn2">${[["dust", "gem", "Polvo de hoy", s.earned, s.cap], ...(s.bits_day ? [["bit", "bitc", "Bits de hoy", s.bits_today, s.bits_day]] : [])].map(([i, c, l, a, b]) => `<div class="e-${i}"><p><span>${icon(i, c)} ${l}</span><b>${a >= b ? "Completo" : `${a} de ${b}`}</b></p><div class="bar" role="progressbar" aria-label="${l}" aria-valuemin="0" aria-valuemax="${b}" aria-valuenow="${Math.min(a, b)}"><i style="width:${Math.min(100, (100 * a) / b)}%"></i></div></div>`).join("")}</div><p class="hint">Cada partida da polvo y bits.${matchMedia("(hover: hover) and (pointer: fine)").matches ? " En el ordenador se juega con el ratón o con el espacio y las flechas." : ""}</p></div>
-    <div class="gtiles" id="hoy">${order.map(tile).join("")}</div><p class="hint mid">Los «Solo hoy» cambian en <span data-left="${s.reset_at}">${left(s.reset_at)}</span>.</p>
+    <div data-live></div><div class="gtiles" id="hoy">${order.map(tile).join("")}</div><p class="hint mid">Los «Solo hoy» cambian en <span data-left="${s.reset_at}">${left(s.reset_at)}</span>.</p>
     ${me.tatami?.on ? "" : `<a class="fightcard" href="#/combates"><div class="vs" aria-hidden="true">${[4, 5].map((t) => `<div class="card t${t}"><div class="ph">${icon("swords")}</div><i class="fr"></i></div>`).join("")}</div><div><p class="hero-t">Siempre disponible</p><h2>Combates de cartas</h2><p>Duelos en tiempo real con mazos de 5 cartas.</p></div>${icon("next")}</a>`}
     <section class="rank"></section>`;
   if (location.hash === "#/juegos/hoy") { history.replaceState(null, "", "#/juegos"); setTimeout(() => $("#hoy")?.scrollIntoView({ block: "start" }), 60); }
@@ -54,7 +54,7 @@ export async function arcade(app, me, { head, refresh, route }) {
       <p class="hint prize">${icon("crown2")} ${wk ? `Recompensa del primer puesto: 1 sobre de colección (mínimo 2 jugadores).${won7 ? ` La pasada: ${esc(won7.who)}, con ${fmt(won7.score)}.` : ""}</p>` : `Recompensa del primer puesto en cada juego: 25 de polvo (mínimo 2 jugadores).${s.winners.length ? ` Ayer: ${s.winners.map((w) => `${esc(w.who)} en ${GAMES[w.game]?.short || "un juego"}`).join(", ")}.` : ""}</p>`}`;
     loadPhotos($(".rank")); $$("[data-k]").forEach((b) => (b.onclick = () => { shown = b.dataset.k; paint(); }));
   };
-  paint();
+  paint(); import("./directo.js").then((m) => m.liveRow($("[data-live]", app), me, { refresh, route })).catch(() => {});
   $$("[data-g]").forEach((b) => (b.onclick = () => { shown = b.dataset.g; session(b.dataset.g, { refresh, route, fixed: fixed.includes(b.dataset.g), ready, recs: recs(b.dataset.g) }); }));
 }
 
