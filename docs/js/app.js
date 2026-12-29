@@ -235,7 +235,7 @@ function packScreen(from = 0) {
     tint(app, k); hopOn(); loadPhotos($(".shelf")); slideIn();
     const rel = import("./reliquias.js"), open = () => rel.then((m) => m.openPack(k.relic, me, { refresh, route }, $("[data-open]")));
     $("[data-open]").onclick = open; if (n) $(".packhost .pack").onclick = open;
-    if ($("[data-buy]")) $("[data-buy]").onclick = (e) => { const b = e.currentTarget; rel.then((m) => m.buyRelic(me, k.relic, b, async () => { await refresh(); route(); })); };
+    if ($("[data-buy]")) $("[data-buy]").onclick = (e) => { const b = e.currentTarget; rel.then((m) => m.buyRelic(me, k.relic, b, async () => { await refresh(); route(); }, { refresh, route })); };
     return;
   }
   app.innerHTML = `${head("Abrir sobre")}

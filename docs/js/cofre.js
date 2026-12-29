@@ -26,7 +26,7 @@ const relicArt = (list) => `<div class="art rcov ${list.length > 1 ? "many" : ""
 export const boxArt = (kind, path, id) => (kind === "relic" && !path && shows.length ? relicArt(id ? shows.filter((r) => r.id === id).concat(shows).slice(0, 1) : shows) : path ? `<img class="art" alt="" data-photo="${esc(path)}" ${kind === "sol" ? 'data-hue="46"' : ""}>` : kind === "chest" ? chestSVG() : packSVG(kind));
 
 // Sale a escena, espera tu toque, tiembla y revienta. ask() pide lo que toca y next(res) lo enseña. Hasta el toque no se gasta nada
-export function unseal(kind, path, ask, next, left, id) {
+export function unseal(kind, path, ask, next, left, id, now) {
   const el = document.createElement("div"), chest = kind === "chest", art = boxArt(kind, path, id), still = calm(); el.id = "unseal"; el.className = chest ? "chest" : `pk ${kind === "relic" ? "" : kind}`; el.tabIndex = -1; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", NAMES[kind]);
   el.innerHTML = `<div class="uzrays"></div><canvas></canvas><button class="link uzlater">Luego</button><div class="uzbox"><div class="uzlow">${art}</div><div class="uztop">${art}</div><div class="uzcut"></div></div><button class="btn big">${chest ? "Abrir cofre" : "Abrir sobre"}</button><div class="uzflash"></div>`;
   document.body.append(el); loadPhotos(el); el.focus({ preventScroll: true }); const fx = sparks($("canvas", el)), box = $(".uzbox", el), top = $(".uztop", el), low = $(".uzlow", el), go = $(".btn", el), later = $(".uzlater", el); let busy = false; music.fade(0.35, 0.3); sound.thud();
@@ -43,5 +43,5 @@ export function unseal(kind, path, ask, next, left, id) {
       next(res); document.removeEventListener("keydown", key); music.fade(1); el.classList.add("bye"); setTimeout(() => el.remove(), 320);
     } catch (e) { drone?.stop(0.05); shut(); toast(e.message, true); }
   };
-  go.onclick = open; box.onclick = open;
+  go.onclick = open; box.onclick = open; if (now) { gems.forEach((x) => (x.style.visibility = "hidden")); setTimeout(open, still ? 0 : 450); }   // recién comprado: se abre solo
 }

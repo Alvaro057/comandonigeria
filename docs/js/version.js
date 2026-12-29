@@ -6,9 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zm";
+export const EDITION = "1.1-zn";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zn", "todos", "El cofre de la tienda se abre solo al comprarlo, y su mensaje de compra ya se lee bien"],
   ["1.1-zm", "todos", "Pisa Alpargatas: fuera las notas de mantener. Ahora todas se pisan una vez"],
   ["1.1-zl", "todos", "En el ordenador, el cofre de la tienda ya no se ve cortado"],
   ["1.1-zl", "admin", "Si añades fotos mientras se suben otras, ya no da error: se quedan esperando a que elijas su rareza"],
