@@ -6,9 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzx";
+export const EDITION = "1.1-zzy";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzy", "admin", "Pase: hueco propio para añadir una canción de Pisa Alpargatas, en el nivel que quieras y de pago o para todos"],
   ["1.1-zzx", "todos", "Ztarders: ronda de cobradores, trampas eléctricas en las puertas y una torreta que se monta con 3 piezas"],
   ["1.1-zzw", "todos", "Juego nuevo: Ztarders. Rondas de zombis en un casino con salas que se compran, armas, bebidas, máquina sorpresa y jefes"],
   ["1.1-zzv", "todos", "Tienda: las mascotas van rotando, con 6 distintas cada 2 días"],
