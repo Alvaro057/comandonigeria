@@ -5,8 +5,8 @@ import { reveal } from "./pack.js";
 import { fragHTML } from "./reliquias.js";
 import { busco } from "./busco.js";
 
-const mini = (c) => `<figure>${cardHTML(c)}<figcaption>${esc(c.name)}<small>${esc(`${c.no || ""} ${colNames.get(c.collection_id) || ""}`.trim())}</small></figcaption></figure>`;
-const fr = (f) => `<figure>${fragHTML(f)}<figcaption>${esc(f.name)}<small>Pieza ${f.i + 1}${f.rare ? " rara" : ""}${f.mine ? "" : ", te falta"}</small></figcaption></figure>`;
+const mini = (c, only) => `<figure class="${only === true ? "only" : ""}">${cardHTML(c)}${only === true ? `<em>La única</em>` : ""}<figcaption>${esc(c.name)}<small>${esc(`${c.no || ""} ${colNames.get(c.collection_id) || ""}`.trim())}</small></figcaption></figure>`;
+const fr = (f, only) => `<figure class="${only === true ? "only" : ""}">${fragHTML(f)}${only === true ? `<em>La única</em>` : ""}<figcaption>${esc(f.name)}<small>Pieza ${f.i + 1}${f.rare ? " rara" : ""}${f.mine ? "" : ", te falta"}</small></figcaption></figure>`;
 const list = (a) => new Intl.ListFormat("es").format(a.map((c) => c.name));
 
 export default async function trades(app, me, { refresh, route, head, arg, drawNav }) {
@@ -15,12 +15,14 @@ export default async function trades(app, me, { refresh, route, head, arg, drawN
   const all = await rpc("my_trades");
   if (me.trades_news) { await refresh(); drawNav(""); }
   const inn = all.filter((t) => t.pending && !t.mine), out = all.filter((t) => t.pending && t.mine), old = all.filter((t) => !t.pending).slice(0, 12);
-  const deal = (t) => `<div class="deal"><div><h3>${t.pending ? "Recibes" : t.status === "accepted" ? "Recibiste" : "Recibías"}</h3><div class="minis">${t.you_get.map(mini).join("") + t.get_f.map(fr).join("") || "<p>Ya no disponible</p>"}</div></div><div><h3>${t.pending ? "Das" : t.status === "accepted" ? "Diste" : "Dabas"}</h3><div class="minis">${t.you_give.map(mini).join("") + t.give_f.map(fr).join("") || "<p>Ya no disponible</p>"}</div></div></div>`;
+  const deal = (t) => `<div class="deal"><div><h3>${t.pending ? "Recibes" : t.status === "accepted" ? "Recibiste" : "Recibías"}</h3><div class="minis">${t.you_get.map((c) => mini(c)).join("") + t.get_f.map((f) => fr(f)).join("") || "<p>Ya no disponible</p>"}</div></div><div><h3>${t.pending ? "Das" : t.status === "accepted" ? "Diste" : "Dabas"}</h3><div class="minis">${t.you_give.map((c) => mini(c, t.pending && c.copies === 1)).join("") + t.give_f.map((f) => fr(f, t.pending && f.mine === 1)).join("") || "<p>Ya no disponible</p>"}</div></div></div>`;
+  // Lo que se perdería del todo: cartas o piezas de las que no hay otra
+  const last1 = (t) => [...t.you_give.filter((c) => c.copies === 1), ...t.give_f.filter((f) => f.mine === 1).map((f) => ({ name: `la pieza ${f.i + 1} de ${f.name}` }))], warn = (t) => { const l = last1(t); return l.length ? `<p class="onlywarn">${icon("bell")}<span>Ojo: ${esc(list(l))} ${l.length === 1 ? "no la tienes repetida. Si aceptas, te quedas sin ella" : "no las tienes repetidas. Si aceptas, te quedas sin ellas"}.</span></p>` : ""; };
   const said = { accepted: ["Aceptado", "ok"], declined: ["Rechazado", ""], expired: ["Caducado: alguien ya no tenía una carta", ""] };
   app.innerHTML = `${head("Intercambiar")}
     <a class="btn big" href="#/intercambiar/nuevo">${icon("swap")} Proponer intercambio</a>
     <section class="busco"><div class="load"></div></section>
-    ${inn.length ? `<h2>Te proponen</h2>${inn.map((t) => `<article class="trade" data-id="${t.id}"><b>${esc(t.who)}</b>${deal(t)}<div class="row"><button class="btn line" data-no>Rechazar</button><button class="btn" data-yes>Aceptar</button></div></article>`).join("")}` : ""}
+    ${inn.length ? `<h2>Te proponen</h2>${inn.map((t) => `<article class="trade" data-id="${t.id}"><b>${esc(t.who)}</b>${deal(t)}${warn(t)}<div class="row"><button class="btn line" data-no>Rechazar</button><button class="btn" data-yes>Aceptar</button></div></article>`).join("")}` : ""}
     ${out.length ? `<h2>Esperando respuesta</h2>${out.map((t) => `<article class="trade" data-id="${t.id}"><b>${esc(t.who)}</b>${deal(t)}<button class="link" data-x>Cancelar propuesta</button></article>`).join("")}` : ""}
     ${old.length ? `<h2>Anteriores</h2>${old.map((t) => `<article class="trade ${t.fresh ? "fresh" : ""}"><b>${esc(t.who)}</b><p class="${said[t.status][1]}">${said[t.status][0]}</p>${deal(t)}</article>`).join("")}` : ""}
     ${all.length ? "" : `<div class="empty">${crown()}<h2>Sin intercambios</h2><p>Elige un jugador, revisa su colección y envíale una oferta.</p></div>`}`;
@@ -31,8 +33,8 @@ export default async function trades(app, me, { refresh, route, head, arg, drawN
     $("[data-x]", el)?.addEventListener("click", (e) => run(e.target, async () => { await rpc("cancel_trade", { p_trade: t.id }); toast("Propuesta cancelada"); route(); }));
     $("[data-no]", el)?.addEventListener("click", (e) => run(e.target, async () => { await rpc("answer_trade", { p_trade: t.id, p_accept: false }); await refresh(); route(); }));
     $("[data-yes]", el)?.addEventListener("click", async (e) => {
-      const lose = t.you_give.filter((c) => c.copies === 1);
-      if (lose.length && !(await ask("¿Aceptar el intercambio?", `Es tu única copia de ${list(lose)}. ${lose.length === 1 ? "Desaparecerá" : "Desaparecerán"} de tu álbum.`, "Aceptar"))) return;
+const lose = last1(t);
+      if (lose.length && !(await ask("¡Es la única que tienes!", `No tienes repetida ${list(lose)}. Si aceptas, ${lose.length === 1 ? "desaparecerá" : "desaparecerán"} de tu álbum.`, "Aceptar igualmente"))) return;
       run(e.target, async () => {
         const r = await rpc("answer_trade", { p_trade: t.id, p_accept: true });
         await refresh();

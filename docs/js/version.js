@@ -6,9 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzq";
+export const EDITION = "1.1-zzr";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzr", "todos", "Intercambios: si te piden una carta que no tienes repetida, te lo avisa bien claro antes de aceptar"],
   ["1.1-zzq", "todos", "En el pase puedes ver en marcha el fondo y los colores de Pisa Alpargatas: toca el premio"],
   ["1.1-zzq", "todos", "Pisa Alpargatas: escenario nuevo, Fiesta en yate, en lugar de la Avenida de neón"],
   ["1.1-zzq", "todos", "Pisa Alpargatas va mucho más fluido"],
