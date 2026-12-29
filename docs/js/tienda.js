@@ -7,7 +7,6 @@ import { previewBtn, wireHear, hush } from "./pisa.js";
 import { KIND, KINDS, sample, ready, dress } from "./looks.js";
 import { pisaArt } from "./pisa.js";
 import { pistaHTML } from "./pistas.js";
-import { GUASA } from "./mascotas.js";
 import { fondoHTML } from "./fondos.js";
 import { tatamiArt } from "./iconos.js";
 import { GOLD_IN, goldOdds, seeGold } from "./app.js";
@@ -57,7 +56,7 @@ export async function short(me, k, miss, done) {
   const s = sheet(`<div class="bigpile">${pile(k, 2)}</div><h2>${k === "crowns" ? "Coronas insuficientes" : "Polvo insuficiente"}</h2><p>Necesitas <b>${fmt(miss)}</b> más</p><p class="hint">${k === "crowns" ? "Gana coronas con misiones, la recompensa diaria y el pase." : "Gana polvo jugando y convirtiendo cartas repetidas."}</p><a class="btn ${p ? "line" : "big"}" href="${k === "crowns" ? "#/" : "#/juegos"}" data-go>${k === "crowns" ? "Ir a misiones" : "Ir a jugar"}</a>${p ? `<button class="btn big" data-buy>Conseguir ${fmt(amount(p) * (sh.first ? 2 : 1))} por ${eur(p.cents)}</button>` : ""}`, { cls: "buy coins" });
   $("[data-go]", s).onclick = () => s.close(); $("[data-buy]", s)?.addEventListener("click", () => { s.close(); setTimeout(() => order(me, p, Math.min(4, list.indexOf(p) + 1), done, sh.first), 240); });
 }
-const VIVO = (a) => a.kind === "frame" && a.style.startsWith("vivo"), GROUPS = [["Mascotas con guasa", ["mascota"], (a) => GUASA.has(a.style)], ["Más mascotas", ["mascota"], (a) => !GUASA.has(a.style)], ["Nombres", ["nombre"]], ["Marcos animados", ["frame"], VIVO], ["Rotación: cartas", ["glow", "cardframe", "back", "mat"]], ["Rotación: perfil", ["frame", "title", "fx", "banner"], (a) => !VIVO(a)]];
+const VIVO = (a) => a.kind === "frame" && a.style.startsWith("vivo"), GROUPS = [["Mascotas", ["mascota"]], ["Nombres", ["nombre"]], ["Marcos animados", ["frame"], VIVO], ["Rotación: cartas", ["glow", "cardframe", "back", "mat"]], ["Rotación: perfil", ["frame", "title", "fx", "banner"], (a) => !VIVO(a)]];
 let ticker = 0;
 // Compra aceptada por el administrador: se dice una sola vez, estés donde estés
 export function thanks(list, me, done) {
@@ -95,7 +94,7 @@ export async function shop(app, me, { refresh, route, head, drawNav, arg }) {
       <p class="until">Nueva rotación en <b data-until></b></p></div>
     <section id="t-para-ti"><div class="sec"><h2>Para ti</h2><span>${aff ? `${aff} a tu alcance` : ""}</span></div><p class="hint">Selección exclusiva para ti. Bits ganados hoy: ${me.bits_today} de ${me.bits_day}.</p>
       <nav class="gjump" aria-label="Ir a">${GROUPS.map(([t], i) => `<button data-jump="${i}">${t.replace("Rotación: ", "").replace(/^./, (c) => c.toUpperCase())}</button>`).join("")}<button data-jump="juegos">De los juegos</button></nav>
-      ${GROUPS.map(([t, ks, ok = () => true], gi) => { const l = rest.filter((a) => ks.includes(a.kind) && ok(a)).sort((x, y) => x.mine - y.mine || ks.indexOf(x.kind) - ks.indexOf(y.kind) || y.price - x.price); return l.length ? `<h3 class="wgroup" id="g-${gi}">${t}</h3><div class="wares ${gi < 4 ? "three" : ""}">${l.map(ware).join("")}</div>` : ""; }).join("")}</section>
+      ${GROUPS.map(([t, ks, ok = () => true], gi) => { const l = rest.filter((a) => ks.includes(a.kind) && ok(a)).sort((x, y) => x.mine - y.mine || ks.indexOf(x.kind) - ks.indexOf(y.kind) || y.price - x.price); return l.length ? `<h3 class="wgroup" id="g-${gi}">${t}</h3>${ks[0] === "mascota" ? `<p class="hint">Cambian con cada rotación. Las que compres son tuyas para siempre.</p>` : ""}<div class="wares ${gi < 3 ? "three" : ""}">${l.map(ware).join("")}</div>` : ""; }).join("")}</section>
     ${doors()}`,
   };
   const tabs = [["ofertas", "Ofertas"], ["sobres", "Sobres"], ["adornos", "Adornos"]]; let tab = tabs.some(([k]) => k === arg) ? arg : "ofertas";
