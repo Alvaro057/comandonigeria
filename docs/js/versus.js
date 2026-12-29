@@ -1,6 +1,7 @@
 // Versus de Pisa Alpargatas: de 2 a 5 jugadores con la misma canción, a la vez y viendo los puntos de los demás
 import { rpc } from "./api.js";
 import { $, $$, esc, fmt, icon, ava, loadPhotos, toast, run, ask, sheet, sound, music } from "./ui.js";
+import { paint as paintBack } from "./fondos.js";
 import { DIFF, segs, covOf, stomp, tape, stage, drop, grade, gcls, gem2, tally, markOf, hitsHTML } from "./pisa.js";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), MAX = 4;
@@ -26,7 +27,7 @@ async function room(v, me, ctx) {
     const ready = all.filter((x) => x.state === "ready").length, slow = all.filter((x) => ["asked", "in"].includes(x.state)).length; $("[data-say]", el).textContent = slow ? (v.host ? "Empieza sola cuando estén todos. Si alguien no contesta, puedes empezar sin él." : `Empieza cuando estén todos o cuando ${v.boss} quiera.`) : "";
     const b = $("[data-btn]", el); b.innerHTML = v.host && slow ? `<button class="btn big" data-go ${ready < 2 ? "disabled" : ""}>Empezar ya</button>` : ""; $("[data-go]", b)?.addEventListener("click", (e) => run(e.currentTarget, async () => { v = await rpc("vs_go", { p_id: id }); })); };
   paint(); sound.reveal(2);
-  (async () => { try { data = await rpc("vs_load", { p_id: id }); buf = await tape(data.audio); } catch (e) { if (on && el.isConnected) { toast(e.message, true); close(true); } } })();
+  (async () => { try { data = await rpc("vs_load", { p_id: id }); [buf] = await Promise.all([tape(data.audio), Promise.race([paintBack(me.look?.fondo?.s), wait(2500)]).catch(() => {})]); } catch (e) { if (on && el.isConnected) { toast(e.message, true); close(true); } } })();
   // Sala de espera. Se descuenta lo que tarda en llegar la respuesta para que todos empiecen a la vez
   let at = 0; while (on) {
     if (!el.isConnected) { rpc("vs_leave", { p_id: id }).catch(() => {}); return void (on = false); }
@@ -36,7 +37,7 @@ async function room(v, me, ctx) {
   if (!on) return; if (!buf || v.all.find((x) => x.me)?.state !== "play") { toast("El versus ha empezado sin ti", true); return close(true); }
   // A jugar: cada segundo se mandan los puntos y vuelven los de los demás
   const others = () => v.all.filter((x) => !x.me && x.state !== "no" && !(x.state === "out" && !x.score)), live = { score: 0, combo: 0 }; let playing = true;
-  const game = stomp(el, { buf, secs: +data.secs, notes: data.notes, diff: v.diff, bpm: +data.bpm, who: me.display_name, skin: me.look?.pista?.s, lead: (at - performance.now()) / 1000, live }); live.set(others());
+  const game = stomp(el, { buf, secs: +data.secs, notes: data.notes, diff: v.diff, bpm: +data.bpm, who: me.display_name, skin: me.look?.pista?.s, back: me.look?.fondo?.s, lead: (at - performance.now()) / 1000, live }); live.set(others());
   (async () => { while (playing && on) { await wait(900); if (!playing) break; try { v = await rpc("vs_beat", { p_id: id, p_ready: true, p_score: live.score, p_combo: live.combo }); if (playing) live.set(others()); } catch {} } })();
   const res = await game; playing = false; if (!res) return close(true);
   let k = null, why = ""; try { k = await rpc("vs_done", { p_id: id, p_score: res.score, p_combo: res.combo, p_stats: tally(res) }); v = k.vs; dirty = true; } catch (e) { why = e.message; rpc("vs_leave", { p_id: id }).catch(() => {}); }

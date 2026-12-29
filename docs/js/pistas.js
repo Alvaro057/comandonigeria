@@ -1,4 +1,5 @@
 // Colores de la pista de Pisa Alpargatas: [cuatro carriles, líneas, túnel del x2]
+import { SEASONS } from "./temporadas.js";
 export const BASE = [["#a94bff", "#ffc21f", "#ff2f7d", "#1fffa0"], "#a94bff", "#5cf2ff"];
 export const PISTAS = {
   glaciar: [["#e8fbff", "#5cc8ff", "#2f7bff", "#8f8cff"], "#7fdcff", "#ffffff"],
@@ -9,6 +10,9 @@ export const PISTAS = {
   verdiblanca: [["#1fd35e", "#ffffff", "#ffffff", "#1fd35e"], "#1fd35e", "#b8ffce"],
   oro: [["#ffd45c", "#fff0b0", "#ffb01f", "#ffe58a"], "#ffc93c", "#fff3c0"],
 };
+// Las de cada temporada salen de sus propios colores, aclarados si hace falta para que se vean bien sobre negro
+const clear = (c) => { let v = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); for (let n = 0; n < 12 && 0.3 * v[0] + 0.59 * v[1] + 0.11 * v[2] < 105; n++) v = v.map((x) => Math.min(255, Math.round(x * 1.1 + 9))); return `#${v.map((x) => x.toString(16).padStart(2, "0")).join("")}`; };
+for (const [k, s] of Object.entries(SEASONS)) { const p = s.pal.map((c) => clear(c.length === 4 ? `#${[...c.slice(1)].map((x) => x + x).join("")}` : c)); PISTAS[k] = [p, p[0], p[1] === "#ffffff" ? p[3] : p[1]]; }
 const KEY = "pisa-colores", hex = (x) => typeof x === "string" && /^#[0-9a-f]{6}$/i.test(x);
 export const mine = () => { try { const c = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(c) && c.length === 6 && c.every(hex)) return c; } catch {} return [...BASE[0], BASE[1], BASE[2]]; };
 export const keep = (c) => { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch {} };
