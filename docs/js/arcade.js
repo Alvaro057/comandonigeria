@@ -9,12 +9,19 @@ import { setOwn } from "./fusion.js";
 const left = (d) => { const s = Math.max(0, (new Date(d) - Date.now()) / 1000); if (s > 172800) return `${Math.floor(s / 86400)} días`; return `${Math.floor(s / 3600)} h ${String(Math.floor((s % 3600) / 60)).padStart(2, "0")} min`; };
 const pts = (n) => `${fmt(n)} ${n === 1 ? "punto" : "puntos"}`;
 
+// De más a menos jugado, contando el doble lo que juega cada uno. Se decide una vez al día para que no bailen de sitio
+export function byLove(keys, pop, day) {
+  let o = {}; try { o = JSON.parse(localStorage.getItem("orden")) || {}; } catch {} if (o.day !== day || keys.some((k) => !(k in o.w))) { const top = Math.max(1, ...keys.map((k) => pop[k]?.all || 0)), my = Math.max(1, ...keys.map((k) => pop[k]?.me || 0)); o = { day, w: Object.fromEntries(keys.map((k) => [k, Math.round(((pop[k]?.all || 0) / top + (2 * (pop[k]?.me || 0)) / my) * 1000)])) }; try { localStorage.setItem("orden", JSON.stringify(o)); } catch {} }
+  return [...keys].sort((a, b) => o.w[b] - o.w[a]);
+}
 // Tarjeta de Inicio
 export async function homeCard() {
   const put = (k, html) => document.querySelector(`[data-po="${k}"]`)?.insertAdjacentHTML("afterbegin", html); put("asedio", cover("asedio")); put("fusion", cover("fusion")); put("defensa", cover("defensa")); put("pisa", pisaArt()); if (document.querySelector('[data-po="tatami"]')) put("tatami", tatamiArt());
-  const s = await rpc("games_state"); put("dia", `<div class="po3">${s.games.map((k) => cover(k)).join("")}</div>`); const b = document.querySelector('[data-po="dia"] b'); if (b) b.insertAdjacentHTML("beforeend", `<small>${s.earned >= s.cap ? "Polvo de hoy completo" : `${s.earned} de ${s.cap} de polvo`}</small>`);
+  const s = await rpc("games_state"); put("dia", `<div class="po3">${s.games.map((k) => cover(k)).join("")}</div>`); const b = document.querySelector('[data-po="dia"] b'); byLove(allOf(s, true), s.popular || {}, s.seed).forEach((k, i) => { const x = document.querySelector(`[data-po="${k}"]`); if (x) x.style.order = i + 1; });
+  if (b) b.insertAdjacentHTML("beforeend", `<small>${s.earned >= s.cap ? "Polvo de hoy completo" : `${s.earned} de ${s.cap} de polvo`}</small>`);
 }
 
+const allOf = (s, tat) => [...(s.fixed || []), ...(s.fixed ? ["fusiondia"] : []), ...s.games, "pisa", ...(tat ? ["tatami"] : [])];
 let shown = null, deck = [], hero = null;   // deck = tus mejores cartas; hero = con la que juegas
 try { hero = localStorage.getItem("micarta"); } catch {}
 const ORDER = ["defensa", "fusion", "asedio"];
@@ -28,18 +35,17 @@ export async function arcade(app, me, { head, refresh, route }) {
   app.innerHTML = `${head("Juegos")}<div class="load"></div>`;
   const ready = myDeck().catch(console.error);
   const s = await rpc("games_state"), fixed = (s.fixed || s.always || []).filter((k) => GAMES[k]).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)), wks = s.weeks || { asedio: s.week }, reto = s.fixed ? ["fusiondia"] : []; setSeed(s.seed); if (![...fixed, ...reto, ...s.games].includes(shown)) shown = fixed[0] || s.games[0];
-  const best = (k) => `${s.best[k] ? `Tu récord: <b>${fmt(s.best[k])}</b>` : "Sin puntuación"}${s.tops[k] ? `. Del grupo: <b>${fmt(s.tops[k].best)}</b>, de ${esc(s.tops[k].who)}` : ""}`;
+  const recs = (k) => `${s.best[k] ? `Tu récord: <b>${fmt(s.best[k])}</b>` : "Aún no tienes puntuación"}${s.tops[k] ? `. Del grupo: <b>${fmt(s.tops[k].best)}</b>, de ${esc(s.tops[k].who)}` : ""}`, pop = s.popular || {}, order = byLove(allOf(s, me.tatami?.on), pop, s.seed), most = (w, l) => l.reduce((a, k) => ((pop[k]?.[w] || 0) > (a ? pop[a][w] : 0) ? k : a), null), fav = most("me", order), hit = most("all", order.filter((k) => k !== fav));
+  // Cada juego, una casilla: se toca y a jugar
+  const tile = (k, i) => { const day = s.games.includes(k) || k === "fusiondia", p = ["pisa", "tatami"].includes(k) ? -1 : mine(k), tag = k === fav ? "Tu favorito" : k === hit ? "El más jugado" : day ? "Solo hoy" : "", sub = k === "pisa" ? "Canciones y versus" : k === "tatami" ? "Combates con tus cartas" : p >= 0 ? `Vas ${p + 1}.º ${fixed.includes(k) ? "esta semana" : "hoy"}` : s.best[k] ? `Tu récord: ${fmt(s.best[k])}` : "Sin puntuación", art = k === "pisa" ? pisaArt() : k === "tatami" ? tatamiArt() : cover(k === "fusiondia" ? "fusion" : k), name = k === "pisa" ? "Pisa Alpargatas" : k === "tatami" ? "El Tatami" : k === "fusiondia" ? "Reto de Fusión" : GAMES[k].name, inn = `<span class="gt-art">${art}</span>${tag ? `<em class="${tag === "Solo hoy" ? "day" : ""}">${tag}</em>` : ""}<b>${name}</b><small>${sub}</small>`, cls = `gtile ${i < 2 ? "gt-1" : ""}`; return ["pisa", "tatami"].includes(k) ? `<a class="${cls}" href="#/${k}">${inn}</a>` : `<button class="${cls}" data-g="${k}">${inn}</button>`; };
   const mine = (k) => ((fixed.includes(k) ? wks[k] : s.rankings[k]) || []).findIndex((r) => r.me);
   app.innerHTML = `${head("Juegos")}
-    <div class="earn"><div class="earn2">${[["dust", "gem", "Polvo de hoy", s.earned, s.cap], ...(s.bits_day ? [["bit", "bitc", "Bits de hoy", s.bits_today, s.bits_day]] : [])].map(([i, c, l, a, b]) => `<div class="e-${i}"><p><span>${icon(i, c)} ${l}</span><b>${a >= b ? "Completo" : `${a} de ${b}`}</b></p><div class="bar" role="progressbar" aria-label="${l}" aria-valuemin="0" aria-valuemax="${b}" aria-valuenow="${Math.min(a, b)}"><i style="width:${Math.min(100, (100 * a) / b)}%"></i></div></div>`).join("")}</div><p class="hint">Cada partida otorga polvo según tu puntuación, y bits.${matchMedia("(hover: hover) and (pointer: fine)").matches ? " En el ordenador se juega con el ratón o con el espacio y las flechas." : ""}</p></div>
-    ${fixed.map((k) => { const g = GAMES[k], p = mine(k); return `<article class="hero"><div class="hero-art">${cover(k)}</div><div class="hero-in"><p class="hero-t">Siempre disponible</p><h2>${g.name}</h2><p>${g.how}</p><p class="recs">${best(k)}</p><button class="btn big" data-g="${k}">${icon("play")} Jugar${p >= 0 ? `<em>${p + 1}.º esta semana</em>` : ""}</button>${k === "fusion" && reto.length ? `<button class="btn line" data-g="fusiondia">${icon("target")} Reto de hoy${mine("fusiondia") >= 0 ? `<em>${mine("fusiondia") + 1}.º</em>` : ""}</button>` : ""}</div></article>`; }).join("")}
-    ${me.tatami?.on ? `<a class="pzcard" href="#/tatami">${tatamiArt()}<div><p class="hero-t">Siempre disponible</p><h2>El Tatami</h2><p>Fuego, planta y agua. Sube hasta el cinturón negro.</p></div>${icon("next")}</a>` : `<a class="fightcard" href="#/combates"><div class="vs" aria-hidden="true">${[4, 5].map((t) => `<div class="card t${t}"><div class="ph">${icon("swords")}</div><i class="fr"></i></div>`).join("")}</div><div><p class="hero-t">Siempre disponible</p><h2>Combates de cartas</h2><p>Duelos en tiempo real con mazos de 5 cartas.</p></div>${icon("next")}</a>`}
-    <a class="pzcard" href="#/pisa">${pisaArt()}<div><p class="hero-t">Siempre disponible</p><h2>Pisa Alpargatas</h2><p>Pisa las notas al ritmo de la canción.</p></div>${icon("next")}</a>
-    <div class="sec" id="hoy"><h2>Juegos del día</h2><span>Nueva rotación en <span data-left="${s.reset_at}">${left(s.reset_at)}</span></span></div>
-    ${s.games.map((k) => { const g = GAMES[k], p = mine(k); return `<article class="gm3"><div class="gm3-art">${cover(k)}</div><div class="gm3-in"><h2>${g.name}</h2><p>${g.how}</p><p class="recs">${best(k)}</p><button class="btn" data-g="${k}">${icon("play")} Jugar${p >= 0 ? `<em>${p + 1}.º hoy</em>` : ""}</button></div></article>`; }).join("")}
+    <div class="earn"><div class="earn2">${[["dust", "gem", "Polvo de hoy", s.earned, s.cap], ...(s.bits_day ? [["bit", "bitc", "Bits de hoy", s.bits_today, s.bits_day]] : [])].map(([i, c, l, a, b]) => `<div class="e-${i}"><p><span>${icon(i, c)} ${l}</span><b>${a >= b ? "Completo" : `${a} de ${b}`}</b></p><div class="bar" role="progressbar" aria-label="${l}" aria-valuemin="0" aria-valuemax="${b}" aria-valuenow="${Math.min(a, b)}"><i style="width:${Math.min(100, (100 * a) / b)}%"></i></div></div>`).join("")}</div><p class="hint">Cada partida da polvo y bits.${matchMedia("(hover: hover) and (pointer: fine)").matches ? " En el ordenador se juega con el ratón o con el espacio y las flechas." : ""}</p></div>
+    <div class="gtiles" id="hoy">${order.map(tile).join("")}</div><p class="hint mid">Los «Solo hoy» cambian en <span data-left="${s.reset_at}">${left(s.reset_at)}</span>.</p>
+    ${me.tatami?.on ? "" : `<a class="fightcard" href="#/combates"><div class="vs" aria-hidden="true">${[4, 5].map((t) => `<div class="card t${t}"><div class="ph">${icon("swords")}</div><i class="fr"></i></div>`).join("")}</div><div><p class="hero-t">Siempre disponible</p><h2>Combates de cartas</h2><p>Duelos en tiempo real con mazos de 5 cartas.</p></div>${icon("next")}</a>`}
     <section class="rank"></section>`;
   if (location.hash === "#/juegos/hoy") { history.replaceState(null, "", "#/juegos"); setTimeout(() => $("#hoy")?.scrollIntoView({ block: "start" }), 60); }
-  const straight = /^#\/juegos\/(\w+)$/.exec(location.hash)?.[1]; if (fixed.includes(straight)) { history.replaceState(null, "", "#/juegos"); shown = straight; session(straight, { refresh, route, fixed: true, ready }); }
+  const straight = /^#\/juegos\/(\w+)$/.exec(location.hash)?.[1]; if (fixed.includes(straight) || s.games.includes(straight)) { history.replaceState(null, "", "#/juegos"); shown = straight; session(straight, { refresh, route, fixed: fixed.includes(straight), ready, recs: recs(straight) }); }
   const paint = () => {
     const wk = fixed.includes(shown), all = (wk ? wks[shown] : s.rankings[shown]) || [], top = all.slice(0, 3), rest = all.slice(3, 12), won7 = (s.weeks_won || { asedio: s.week_won })[shown];
     const pod = [top[1], top[0], top[2]].map((r, i) => (r ? `<div class="pod p${[2, 1, 3][i]}">${ava(r.who)}<b>${esc(r.me ? "Tú" : r.who)}</b><span>${fmt(r.score)}</span><i>${[2, 1, 3][i]}</i></div>` : "<div></div>")).join("");
@@ -49,17 +55,17 @@ export async function arcade(app, me, { head, refresh, route }) {
     loadPhotos($(".rank")); $$("[data-k]").forEach((b) => (b.onclick = () => { shown = b.dataset.k; paint(); }));
   };
   paint();
-  $$("[data-g]").forEach((b) => (b.onclick = () => { shown = b.dataset.g; session(b.dataset.g, { refresh, route, fixed: fixed.includes(b.dataset.g), ready }); }));
+  $$("[data-g]").forEach((b) => (b.onclick = () => { shown = b.dataset.g; session(b.dataset.g, { refresh, route, fixed: fixed.includes(b.dataset.g), ready, recs: recs(b.dataset.g) }); }));
 }
 
-function session(key, { refresh, route, fixed, ready }) {
+function session(key, { refresh, route, fixed, ready, recs }) {
   const g = GAMES[key], el = document.createElement("div"), from = document.activeElement;
   el.className = "play"; el.dataset.game = key; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", g.name);
   $("#overlay").append(el); let run, engine, dirty = false; music.zone(key.startsWith("fusion") ? "calma" : "juego");
   const close = async () => { engine?.stop(); el.remove(); music.zone("menu"); if (dirty) await refresh().catch(() => {}); from?.focus?.(); route(); };
 
   function intro() {
-    el.innerHTML = `<div class="gm"><div class="gm-art">${cover(key)}</div><h1>${g.name}</h1><p>${g.how}</p><p class="gm-tag">${fixed ? "Otorga polvo y puntúa en la clasificación semanal" : "Otorga polvo y puntúa en la clasificación diaria"}</p>${STARS.has(key) ? `<div class="heropick" hidden></div>` : ""}<button class="btn big" data-go>${icon("play")} Empezar</button><button class="link" data-x>Volver</button></div>`;
+    el.innerHTML = `<div class="gm"><div class="gm-art">${cover(key)}</div><h1>${g.name}</h1><p>${g.how}</p><p class="gm-tag">${fixed ? "Otorga polvo y puntúa en la clasificación semanal" : "Otorga polvo y puntúa en la clasificación diaria"}</p>${recs ? `<p class="recs">${recs}</p>` : ""}${STARS.has(key) ? `<div class="heropick" hidden></div>` : ""}<button class="btn big" data-go>${icon("play")} Empezar</button><button class="link" data-x>Volver</button></div>`;
     $("[data-go]", el).onclick = start; $("[data-x]", el).onclick = close; $("[data-go]", el).focus({ preventScroll: true });
     ready.then(() => {
       const h = $(".heropick", el); if (!h || deck.length < 2) return;
