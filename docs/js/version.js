@@ -6,9 +6,12 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzp";
+export const EDITION = "1.1-zzq";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzq", "todos", "En el pase puedes ver en marcha el fondo y los colores de Pisa Alpargatas: toca el premio"],
+  ["1.1-zzq", "todos", "Pisa Alpargatas: escenario nuevo, Fiesta en yate, en lugar de la Avenida de neón"],
+  ["1.1-zzq", "todos", "Pisa Alpargatas va mucho más fluido"],
   ["1.1-zzp", "todos", "Pisa Alpargatas: escenarios nuevos hechos solo para el juego, con público, altavoces y personajes que bailan a compás"],
   ["1.1-zzo", "todos", "Pisa Alpargatas: la pista está ahora en una fiesta en la ciudad, y hay ocho fondos animados más en su tienda"],
   ["1.1-zzo", "todos", "El Pase de Reyes trae ahora un fondo y unos colores exclusivos de Pisa Alpargatas"],
