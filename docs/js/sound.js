@@ -43,6 +43,10 @@ export const sound = {
     s.buffer = hiss; s.loop = true; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(to, t + dur);
     s.connect(f).connect(g); out(g, send, pan); s.start(t, R() * 1.5); s.stop(t + dur + 0.05);
   },
+  // Un trozo de un audio ya cargado
+  play(buf, from, dur, { vol = 1, rate = 1, pan = 0, send = 0.1, cut = 0, at = 0 } = {}) {
+    if (!this.ctx()) return; const t = ac.currentTime + at, s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; s.playbackRate.value = rate; g.gain.value = vol; let n = s; if (cut) { n = filter("lowpass", cut); s.connect(n); } n.connect(g); out(g, send, pan); s.start(t, from, dur);
+  },
   tone(freq, at = 0, dur = 0.5, vol = 0.1, type = "triangle") {
     if (!this.ctx()) return;
     const t = ac.currentTime + at, g = env(t, vol, 0.012, dur), f = filter("lowpass", Math.min(9000, freq * 5));

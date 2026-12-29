@@ -1,5 +1,6 @@
 // Cada arma de Ztarders, con su carácter: retroceso, fogonazo, casquillo, sacudida y sonido
 import { sound } from "./ui.js";
+import { suena } from "./zaudio.js";
 const LATON = "#d8a83a", ROJO = "#b82a1a", R = Math.random;
 // k retroceso, fl fogonazo, c casquillo (cr grosor, cl largo), hu humo, sh sacudida
 export const ARMAS = {
@@ -15,4 +16,6 @@ const S = {
   as() { n(0.34, 2200, 0.44, { to: 120, ...low }); s(210, 34, 0.26, 0.34); n(0.5, 500, 0.12, { to: 120, at: 0.08, ...low }); n(0.03, 2800, 0.16, { at: 0.45 }); }, baraja() { n(0.07, 3800, 0.2, { to: 7000 }); sound.bell(2400 + R() * 500, 0, 0.14, 0.03); }, fichas() { s(240, 66, 0.2, 0.34); n(0.1, 800, 0.24, { to: 200 }); n(0.03, 1500, 0.14, { at: 0.22 }); },
   rayo() { s(1800, 300, 0.22, 0.16, "sawtooth"); n(0.16, 4200, 0.16, { to: 900 }); }, carbon() { n(0.3, 800, 0.5, { to: 1900 }); s(130, 36, 0.24, 0.36); n(0.35, 2600, 0.1, { to: 600, at: 0.08 }); }, ballesta() { s(520, 170, 0.08, 0.2, "triangle"); n(0.05, 2000, 0.16, { to: 5200 }); sound.bell(1244, 0.03, 0.3, 0.04); }, bolas() { s(420, 900, 0.08, 0.16, "sine"); n(0.12, 1400, 0.24, { to: 3600 }); sound.bell(2093, 0.02, 0.35, 0.03); },
 };
-export const disparo = (id, up) => { S[id]?.(); if (up) sound.bell(1500 + R() * 500, 0, 0.12, 0.03); };
+// Volumen de cada una: las que disparan sin parar, más bajas
+const VOL = { subfusil: 0.6, ases: 0.62, casa: 0.7, fusil: 0.75, pistola: 0.85, as: 1.1 };
+export const disparo = (id, up, oye, x, y) => { if (!oye(id, x, y, { v: VOL[id] || 0.95, far: 700, vary: 0.05 })) S[id]?.(); if (up) sound.bell(1500 + R() * 500, 0, 0.12, 0.03); };
