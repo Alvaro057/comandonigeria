@@ -16,7 +16,7 @@ export function byLove(keys, pop, day) {
 }
 // Tarjeta de Inicio
 export async function homeCard() {
-  const put = (k, html) => document.querySelector(`[data-po="${k}"]`)?.insertAdjacentHTML("afterbegin", html); put("asedio", cover("asedio")); put("fusion", cover("fusion")); put("defensa", cover("defensa")); put("pisa", pisaArt()); if (document.querySelector('[data-po="tatami"]')) put("tatami", tatamiArt());
+  const put = (k, html) => document.querySelector(`[data-po="${k}"]`)?.insertAdjacentHTML("afterbegin", html); put("asedio", cover("asedio")); put("fusion", cover("fusion")); put("defensa", cover("defensa")); put("ztarders", cover("ztarders")); put("pisa", pisaArt()); if (document.querySelector('[data-po="tatami"]')) put("tatami", tatamiArt());
   const s = await rpc("games_state"); put("dia", `<div class="po3">${s.games.map((k) => cover(k)).join("")}</div>`); const b = document.querySelector('[data-po="dia"] b'); byLove(allOf(s, true), s.popular || {}, s.seed).forEach((k, i) => { const x = document.querySelector(`[data-po="${k}"]`); if (x) x.style.order = i + 1; });
   if (b) b.insertAdjacentHTML("beforeend", `<small>${s.earned >= s.cap ? "Polvo de hoy completo" : `${s.earned} de ${s.cap} de polvo`}</small>`);
 }
@@ -24,7 +24,7 @@ export async function homeCard() {
 const allOf = (s, tat) => [...(s.fixed || []), ...(s.fixed ? ["fusiondia"] : []), ...s.games, "pisa", ...(tat ? ["tatami"] : [])];
 let shown = null, deck = [], hero = null;   // deck = tus mejores cartas; hero = con la que juegas
 try { hero = localStorage.getItem("micarta"); } catch {}
-const ORDER = ["defensa", "fusion", "asedio"];
+const ORDER = ["ztarders", "defensa", "fusion", "asedio"];
 const STARS = new Set(["asedio", "carril", "salto", "trilero"]);
 const rank = (c) => (c.market ? Math.max(5, c.tier) + 0.5 : c.tier);
 async function myDeck() {
@@ -45,7 +45,7 @@ export async function arcade(app, me, { head, refresh, route }) {
     ${me.tatami?.on ? "" : `<a class="fightcard" href="#/combates"><div class="vs" aria-hidden="true">${[4, 5].map((t) => `<div class="card t${t}"><div class="ph">${icon("swords")}</div><i class="fr"></i></div>`).join("")}</div><div><p class="hero-t">Siempre disponible</p><h2>Combates de cartas</h2><p>Duelos en tiempo real con mazos de 5 cartas.</p></div>${icon("next")}</a>`}
     <section class="rank"></section>`;
   if (location.hash === "#/juegos/hoy") { history.replaceState(null, "", "#/juegos"); setTimeout(() => $("#hoy")?.scrollIntoView({ block: "start" }), 60); }
-  const straight = /^#\/juegos\/(\w+)$/.exec(location.hash)?.[1]; if (fixed.includes(straight) || s.games.includes(straight)) { history.replaceState(null, "", "#/juegos"); shown = straight; session(straight, { refresh, route, fixed: fixed.includes(straight), ready, recs: recs(straight) }); }
+  const straight = /^#\/juegos\/(\w+)$/.exec(location.hash)?.[1]; if (fixed.includes(straight) || s.games.includes(straight)) { history.replaceState(null, "", "#/juegos"); shown = straight; session(straight, { refresh, route, fixed: fixed.includes(straight), ready, recs: recs(straight), me }); }
   const paint = () => {
     const wk = fixed.includes(shown), all = (wk ? wks[shown] : s.rankings[shown]) || [], top = all.slice(0, 3), rest = all.slice(3, 12), won7 = (s.weeks_won || { asedio: s.week_won })[shown];
     const pod = [top[1], top[0], top[2]].map((r, i) => (r ? `<div class="pod p${[2, 1, 3][i]}">${ava(r.who)}<b>${esc(r.me ? "Tú" : r.who)}</b><span>${fmt(r.score)}</span><i>${[2, 1, 3][i]}</i></div>` : "<div></div>")).join("");
@@ -55,10 +55,10 @@ export async function arcade(app, me, { head, refresh, route }) {
     loadPhotos($(".rank")); $$("[data-k]").forEach((b) => (b.onclick = () => { shown = b.dataset.k; paint(); }));
   };
   paint(); import("./directo.js").then((m) => m.liveRow($("[data-live]", app), me, { refresh, route })).catch(() => {});
-  $$("[data-g]").forEach((b) => (b.onclick = () => { shown = b.dataset.g; session(b.dataset.g, { refresh, route, fixed: fixed.includes(b.dataset.g), ready, recs: recs(b.dataset.g) }); }));
+  $$("[data-g]").forEach((b) => (b.onclick = () => { shown = b.dataset.g; session(b.dataset.g, { refresh, route, fixed: fixed.includes(b.dataset.g), ready, recs: recs(b.dataset.g), me }); }));
 }
 
-function session(key, { refresh, route, fixed, ready, recs }) {
+function session(key, { refresh, route, fixed, ready, recs, me }) {
   const g = GAMES[key], el = document.createElement("div"), from = document.activeElement;
   el.className = "play"; el.dataset.game = key; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", g.name);
   $("#overlay").append(el); let run, engine, dirty = false; music.zone(key.startsWith("fusion") ? "calma" : "juego");
@@ -66,7 +66,7 @@ function session(key, { refresh, route, fixed, ready, recs }) {
 
   function intro() {
     el.innerHTML = `<div class="gm"><div class="gm-art">${cover(key)}</div><h1>${g.name}</h1><p>${g.how}</p><p class="gm-tag">${fixed ? "Otorga polvo y puntúa en la clasificación semanal" : "Otorga polvo y puntúa en la clasificación diaria"}</p>${recs ? `<p class="recs">${recs}</p>` : ""}${STARS.has(key) ? `<div class="heropick" hidden></div>` : ""}<button class="btn big" data-go>${icon("play")} Empezar</button><button class="link" data-x>Volver</button></div>`;
-    $("[data-go]", el).onclick = start; $("[data-x]", el).onclick = close; $("[data-go]", el).focus({ preventScroll: true });
+    if (g.own) import("./ztarders.js").then((m) => m.loadHeads()).catch(() => {}); $("[data-go]", el).onclick = start; $("[data-x]", el).onclick = close; $("[data-go]", el).focus({ preventScroll: true });
     ready.then(() => {
       const h = $(".heropick", el); if (!h || deck.length < 2) return;
       h.innerHTML = `<p>Juegas con</p><div role="group" aria-label="Elige tu carta">${deck.map((c) => `<button data-h="${c.id}" aria-label="${esc(c.name)}" aria-pressed="${c.id === hero}">${cardHTML(c)}</button>`).join("")}</div>`; h.hidden = false; loadPhotos(h);
@@ -79,13 +79,14 @@ function session(key, { refresh, route, fixed, ready, recs }) {
     // Sin conexión se puede jugar igual, pero no se guarda
     run = rpc("start_game", { p_game: key }).catch(() => null);
     el.innerHTML = `<canvas tabindex="0" aria-label="${g.name}"></canvas><div class="hud"><b data-s>0</b></div><button class="x" data-x aria-label="Salir del juego">${icon("close")}</button>`;
+    if (g.own) { el.innerHTML = `<div class="load"></div>`; const m = await import("./ztarders.js"); if (!el.isConnected) return; engine = m.ztarders(el, { who: me.display_name, onOver: over }); return; }
     const n = $("[data-s]", el), cv = $("canvas", el); cv.focus({ preventScroll: true });
     engine = play(cv, key, { onScore(v) { n.textContent = v; n.classList.remove("hit"); void n.offsetWidth; n.classList.add("hit"); }, onOver: over });
     $("[data-x]", el).onclick = close;
   }
-  async function over(score) {
+  async function over(score, note) {
     const box = document.createElement("div"); box.className = "end";
-    box.innerHTML = `<div class="gm"><p class="gm-tag" data-r aria-live="polite">Guardando partida</p><b class="total">0</b><p data-b></p><div class="load"></div></div>`;
+    box.innerHTML = `<div class="gm"><p class="gm-tag" data-r aria-live="polite">Guardando partida</p><b class="total">0</b>${note ? `<p class="znote">${esc(note)}</p>` : ""}<p data-b></p><div class="load"></div></div>`;
     $(".hud", el)?.remove(); $("[data-x]", el)?.remove(); el.append(box);
     const t = $(".total", box), t0 = performance.now(); (function up(now) { const q = Math.min(1, (now - t0) / 550); t.textContent = fmt(Math.round(score * (1 - (1 - q) ** 3))); if (q < 1 && t.isConnected) requestAnimationFrame(up); })(t0);
     let r = null, why = "";
@@ -99,6 +100,6 @@ function session(key, { refresh, route, fixed, ready, recs }) {
     $("[data-again]", box).onclick = start; $("[data-x]", box).onclick = close;
     setTimeout(() => $("[data-again]", box)?.focus({ preventScroll: true }), 250);   // para que un toque de más no reinicie
   }
-  el.addEventListener("keydown", (e) => e.key === "Escape" && close());
+  el.addEventListener("keydown", (e) => e.key === "Escape" && (!g.own || !$(".zt-top", el) || $(".end:not(.zt-menu)", el)) && close());
   intro();
 }

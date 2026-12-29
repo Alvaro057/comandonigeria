@@ -1,0 +1,210 @@
+// Ztarders: las reglas. Aquí no se dibuja nada; el dibujo y los controles están en ztarders.js.
+export const T = 32, COLS = 50, ROWS = 46;
+const R = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hyp = Math.hypot;
+
+// ── El casino ──
+export const ROOMS = [
+  { name: "Recepción", x: 17, y: 33, w: 16, h: 11 }, { name: "Tragaperras", x: 1, y: 27, w: 15, h: 17 }, { name: "Mesas de ruleta", x: 34, y: 27, w: 15, h: 17 },
+  { name: "Gran Salón", x: 17, y: 17, w: 16, h: 15 }, { name: "El bar", x: 1, y: 9, w: 15, h: 17 }, { name: "Sala VIP", x: 34, y: 9, w: 15, h: 17 }, { name: "Cámara acorazada", x: 17, y: 3, w: 16, h: 13 },
+];
+export const DOORS = [
+  { a: 0, b: 1, cost: 750, t: [[16, 38], [16, 39]] }, { a: 0, b: 2, cost: 750, t: [[33, 38], [33, 39]] }, { a: 0, b: 3, cost: 1000, t: [[24, 32], [25, 32]] },
+  { a: 1, b: 4, cost: 1000, t: [[7, 26], [8, 26]] }, { a: 2, b: 5, cost: 1000, t: [[41, 26], [42, 26]] }, { a: 1, b: 3, cost: 1000, t: [[16, 29], [16, 30]] }, { a: 2, b: 3, cost: 1000, t: [[33, 29], [33, 30]] },
+  { a: 3, b: 4, cost: 1250, t: [[16, 22], [16, 23]] }, { a: 3, b: 5, cost: 1250, t: [[33, 22], [33, 23]] }, { a: 3, b: 6, cost: 2000, power: true, t: [[24, 16], [25, 16]] },
+];
+// Ventanas: por dónde entran. [sala, x, y, hacia fuera]
+export const WINDOWS = [[0, 20, 44, 0, 1], [0, 29, 44, 0, 1], [1, 0, 31, -1, 0], [1, 0, 41, -1, 0], [1, 8, 44, 0, 1], [2, 49, 31, 1, 0], [2, 49, 41, 1, 0], [2, 41, 44, 0, 1], [4, 0, 14, -1, 0], [4, 0, 22, -1, 0], [4, 13, 8, 0, -1], [5, 49, 13, 1, 0], [5, 49, 22, 1, 0], [5, 41, 8, 0, -1], [6, 20, 2, 0, -1], [6, 29, 2, 0, -1]].map(([room, x, y, dx, dy]) => ({ room, x, y, dx, dy }));
+export const HOLES = [[3, 19, 25], [3, 30, 25]].map(([room, x, y]) => ({ room, x, y }));   // el Gran Salón no tiene ventanas: salen del suelo
+// Muebles: [tipo, x, y, ancho, alto, tapa las balas]
+export const FURN = [
+  ["mostrador", 18, 35, 4, 1], ["mostrador", 28, 35, 4, 1], ["sofa", 18, 40, 3, 1], ["sofa", 29, 40, 3, 1], ["planta", 17, 43, 1, 1], ["planta", 32, 43, 1, 1],
+  ...[30, 34, 38].flatMap((y) => [["tragaperras", 3, y, 4, 1, 1], ["tragaperras", 9, y, 4, 1, 1]]),
+  ["ruleta", 37, 30, 4, 2], ["ruleta", 43, 30, 4, 2], ["blackjack", 37, 35, 4, 2], ["blackjack", 43, 35, 4, 2], ["ruleta", 40, 40, 4, 2],
+  ["fuente", 23, 23, 4, 3], ["columna", 20, 20, 1, 1, 1], ["columna", 29, 20, 1, 1, 1], ["columna", 20, 28, 1, 1, 1], ["columna", 29, 28, 1, 1, 1],
+  ["estante", 4, 9, 8, 1, 1], ["barra", 4, 12, 8, 1], ["mesa", 4, 16, 2, 2], ["mesa", 10, 16, 2, 2], ["mesa", 4, 21, 2, 2], ["mesa", 10, 21, 2, 2],
+  ["poker", 37, 12, 3, 2], ["poker", 43, 12, 3, 2], ["billar", 39, 18, 5, 2], ["sofa", 36, 23, 3, 1], ["sofa", 44, 23, 3, 1],
+  ["oro", 19, 6, 2, 2], ["oro", 29, 6, 2, 2], ["caja", 18, 11, 3, 1, 1], ["caja", 29, 11, 3, 1, 1],
+].map(([k, x, y, w, h, tall]) => ({ k, x, y, w, h, tall: !!tall }));
+
+// ── Armas ── d daño, r segundos entre tiros, m cargador, s reserva, l recarga, p perdigones, a abanico, g alcance, t atraviesa
+export const GUNS = {
+  pistola: { n: "Pistola", up: "Doña Pistola", d: 30, r: 0.21, m: 10, s: 90, l: 1, p: 1, a: 0.04, g: 380 },
+  recortada: { n: "La Repartidora", up: "La Repartehostias", d: 32, r: 0.68, m: 6, s: 48, l: 1.5, p: 7, a: 0.3, g: 210, cost: 500 },
+  subfusil: { n: "El Crupier", up: "El Crupier Mayor", d: 25, r: 0.08, m: 32, s: 224, l: 1.4, p: 1, a: 0.09, g: 340, cost: 1000 },
+  fusil: { n: "El Farol", up: "Farol del Bueno", d: 44, r: 0.12, m: 30, s: 210, l: 1.7, p: 1, a: 0.045, g: 430, cost: 1200 },
+  barredora: { n: "La Barredora", up: "La Desahuciadora", d: 30, r: 0.3, m: 10, s: 70, l: 2, p: 7, a: 0.28, g: 230, cost: 1500 },
+  as: { n: "El As", up: "As en la Manga", d: 340, r: 0.72, m: 6, s: 54, l: 1.9, p: 1, a: 0.01, g: 620, t: 5, cost: 1500 },
+  ases: { n: "Pareja de Ases", up: "Póker de Ases", d: 48, r: 0.1, m: 24, s: 192, l: 1.6, p: 1, a: 0.07, g: 360, box: 3 },
+  casa: { n: "La Casa Gana", up: "La Banca Siempre Gana", d: 46, r: 0.075, m: 100, s: 300, l: 3.2, p: 1, a: 0.08, g: 420, box: 2 },
+  baraja: { n: "Baraja Afilada", up: "Baraja Marcada", d: 85, r: 0.2, m: 40, s: 200, l: 1.5, p: 3, a: 0.2, g: 360, t: 3, card: true, box: 2 },
+  fichas: { n: "Lanzafichas", up: "Lluvia de Millones", d: 330, r: 0.62, m: 6, s: 42, l: 2.2, p: 1, a: 0.03, g: 380, boom: 78, box: 2 },
+  rayo: { n: "Rayo de Neón", up: "Apagón General", d: 520, r: 0.5, m: 16, s: 96, l: 2, p: 1, a: 0, g: 330, chain: 6, box: 1 },
+};
+export const PERKS = {
+  vida: { n: "Tinto de verano", x: "Más vida", cost: 2500, c: "#ff4a6a" }, recarga: { n: "Café doble", x: "Recargas el doble de rápido", cost: 2000, c: "#ff9a3c" }, correr: { n: "Bebida energética", x: "Corres más", cost: 2000, c: "#5cff8a" },
+  gatillo: { n: "Carajillo", x: "Disparas más rápido", cost: 2500, c: "#ffd24a" }, caldo: { n: "Caldo de la abuela", x: "Te levantas una vez", cost: 1500, c: "#5cc8ff" },
+};
+// Lo que se puede tocar en el casino
+export const SPOTS = [
+  { k: "gun", id: "recortada", x: 17, y: 32, room: 0 }, { k: "gun", id: "subfusil", x: 0, y: 36, room: 1 }, { k: "gun", id: "fusil", x: 49, y: 36, room: 2 }, { k: "gun", id: "barredora", x: 28, y: 16, room: 3 }, { k: "gun", id: "as", x: 49, y: 17, room: 5 },
+  { k: "perk", id: "caldo", x: 31, y: 33, room: 0, solid: 1 }, { k: "perk", id: "recarga", x: 1, y: 27, room: 1, solid: 1 }, { k: "perk", id: "correr", x: 48, y: 27, room: 2, solid: 1 }, { k: "perk", id: "vida", x: 31, y: 17, room: 3, solid: 1 }, { k: "perk", id: "gatillo", x: 1, y: 9, room: 4, solid: 1 },
+  { k: "power", x: 18, y: 16, room: 3 }, { k: "up", x: 24, y: 7, w: 2, room: 6, solid: 1 },
+  { k: "box", x: 13, y: 43, w: 2, room: 1, solid: 1 }, { k: "box", x: 35, y: 43, w: 2, room: 2, solid: 1 }, { k: "box", x: 13, y: 25, w: 2, room: 4, solid: 1 }, { k: "box", x: 35, y: 25, w: 2, room: 5, solid: 1 }, { k: "box", x: 24, y: 31, w: 2, room: 3, off: 1 },
+].filter((s) => !s.off);
+export const BOX = 950, UP = 5000, BOARDS = 5;
+export const DROPS = { rojo: ["Todo al rojo", "Cada tiro elimina", 20], doble: ["Doble o nada", "Puntos dobles", 25], jackpot: ["¡Jackpot!", "Todos fuera", 0], barra: ["Barra libre", "Munición al máximo", 0], rebaja: ["Invita la casa", "La máquina cuesta 10", 25] };
+export const HANDS = [[10, "Escalera real"], [8, "Repóker"], [7, "Póker"], [6, "Full"], [5, "Color"], [4, "Escalera"], [3, "Trío"], [2, "Pareja"]];
+export const FOE = { normal: { hp: 1, sp: 1, r: 12, pts: 10, pay: 60, hit: 30 }, portero: { hp: 3.4, sp: 0.72, r: 17, pts: 30, pay: 120, hit: 45 }, crupier: { hp: 1.3, sp: 0.8, r: 12, pts: 20, pay: 90, hit: 28 }, jefe: { hp: 9, sp: 0.78, r: 26, pts: 250, pay: 500, hit: 45 } };
+export const hpOf = (r) => (r < 10 ? 80 + (r - 1) * 58 : 544 * 1.1 ** (r - 9)), countOf = (r) => Math.min(80, Math.round(5 + r * 2.4 + r * r * 0.13));
+
+export function world(on) {
+  const fire = (k, ...a) => on[k]?.(...a);
+  const G = new Uint8Array(COLS * ROWS).fill(2), at = (x, y) => (x < 0 || y < 0 || x >= COLS || y >= ROWS ? 2 : G[y * COLS + x]);   // 0 suelo, 1 mueble bajo, 2 pared
+  for (const r of ROOMS) for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) G[y * COLS + x] = 0;
+  for (const f of FURN) for (let y = f.y; y < f.y + f.h; y++) for (let x = f.x; x < f.x + f.w; x++) G[y * COLS + x] = f.tall ? 2 : 1;
+  for (const s of SPOTS) if (s.solid) for (let i = 0; i < (s.w || 1); i++) G[s.y * COLS + s.x + i] = 1;
+  const boxes = SPOTS.filter((s) => s.k === "box");
+  const S = {
+    G, t: 0, round: 0, left: 0, wait: 2.2, next: 0, money: 500, score: 0, kills: 0, open: new Set([0]), doors: DOORS.map((d) => ({ ...d, open: false })), wins: WINDOWS.map((w) => ({ ...w, b: BOARDS, cd: 0 })), power: false, foes: [], shots: [], drops: [], bombs: [], cards: [], eff: {}, near: null,
+    box: { at: boxes[R() < 0.5 ? 0 : 1], st: "idle", t: 0, uses: 0, gun: null }, forge: null, dropN: 0, combo: 0, comboT: 0, best: 0, over: false, down: 0, fixed: 0,
+    me: { x: 25 * T, y: 38 * T, vx: 0, vy: 0, a: -Math.PI / 2, hp: 100, max: 100, hurt: 99, safe: 0, guns: [gun("pistola")], i: 0, cd: 0, load: 0, nades: 2, nadeCd: 0, perks: new Set(), fist: 0, walk: 0 },
+  };
+  const me = S.me; function gun(id, up) { const q = GUNS[id], k = up ? 1.5 : 1; return { id, up: !!up, m: Math.round(q.m * k), s: Math.round(q.s * k) }; }
+  const full = (g) => ({ m: Math.round(GUNS[g.id].m * (g.up ? 1.5 : 1)), s: Math.round(GUNS[g.id].s * (g.up ? 1.5 : 1)) });
+  S.full = full; S.gun = () => me.guns[me.i];
+
+  // ── Camino hasta el jugador: se llena desde su casilla ──
+  const D = new Int16Array(COLS * ROWS), Q = new Int16Array(COLS * ROWS); let from = -1, stale = true;
+  function flow() {
+    const cx = (me.x / T) | 0, cy = (me.y / T) | 0, s = cy * COLS + cx; if (s === from && !stale) return; from = s; stale = false; D.fill(-1); let h = 0, n = 0; Q[n++] = s; D[s] = 0;
+    while (h < n) { const c = Q[h++], x = c % COLS, d = D[c] + 1; if (x > 0 && !G[c - 1] && D[c - 1] < 0) (D[c - 1] = d), (Q[n++] = c - 1); if (x < COLS - 1 && !G[c + 1] && D[c + 1] < 0) (D[c + 1] = d), (Q[n++] = c + 1); if (c >= COLS && !G[c - COLS] && D[c - COLS] < 0) (D[c - COLS] = d), (Q[n++] = c - COLS); if (c < COLS * (ROWS - 1) && !G[c + COLS] && D[c + COLS] < 0) (D[c + COLS] = d), (Q[n++] = c + COLS); }
+  }
+  const dist = (x, y) => D[y * COLS + x];
+  // ¿Se ven? min = 1 cuenta también los muebles bajos (para andar); 2, solo lo alto (para disparar)
+  function sees(x0, y0, x1, y1, min = 2) { const d = hyp(x1 - x0, y1 - y0), n = Math.ceil(d / 11); for (let i = 1; i < n; i++) { const q = i / n; if (at(((x0 + (x1 - x0) * q) / T) | 0, ((y0 + (y1 - y0) * q) / T) | 0) >= min) return false; } return true; }
+  S.sees = sees;
+  function slide(o, dx, dy, r) {   // choca con las casillas y resbala por ellas
+    o.x += dx; o.y += dy; const cx = (o.x / T) | 0, cy = (o.y / T) | 0;
+    for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++) { if (!at(x, y)) continue; const px = clamp(o.x, x * T, x * T + T), py = clamp(o.y, y * T, y * T + T), ex = o.x - px, ey = o.y - py, d = hyp(ex, ey); if (d >= r) continue; if (d > 0.01) { o.x = px + (ex / d) * r; o.y = py + (ey / d) * r; } else { const l = o.x - x * T, rr = x * T + T - o.x, u = o.y - y * T, b = y * T + T - o.y, m = Math.min(l, rr, u, b); if (m === l) o.x = x * T - r; else if (m === rr) o.x = x * T + T + r; else if (m === u) o.y = y * T - r; else o.y = y * T + T + r; } }
+  }
+
+  // ── Zombis ──
+  const speed = () => Math.min(88, 32 + S.round * 3.6) * (0.82 + R() * 0.36);
+  function spawn(kind) {
+    const near = (o) => hyp((o.x + 0.5) * T - me.x, (o.y + 0.5) * T - me.y), ws = [...S.wins.map((w) => ({ w })), ...HOLES.map((h) => ({ h }))].filter((o) => S.open.has((o.w || o.h).room)).map((o) => ({ ...o, d: near(o.w || o.h) })).sort((a, b) => a.d - b.d).slice(0, 5);
+    const o = ws[(R() * Math.min(ws.length, kind === "jefe" ? 2 : 5)) | 0], q = FOE[kind], hp = Math.round(hpOf(S.round) * q.hp * (kind === "jefe" ? 1 + S.round * 0.05 : 1)), w = o.w, p = w || o.h;
+    const z = { kind, x: (p.x + 0.5) * T, y: (p.y + 0.5) * T, hp, max: hp, sp: speed() * q.sp, r: q.r, st: w ? "out" : "rise", w, t: 0, cd: 0, hit: 0, face: (R() * 1e6) | 0, wob: R() * 7, dir: 1, act: 3 + R() * 2, vx: 0, vy: 0 };
+    if (w) { z.x += w.dx * T * 1.6; z.y += w.dy * T * 1.6; z.t = 0.5; } S.foes.push(z); fire("spawn", z);
+  }
+  function pay(n, x, y, big) { const v = n * (S.eff.doble > 0 ? 2 : 1); S.money += v; fire("pay", v, x, y, big); }
+  function hurtFoe(z, d, o = {}) {
+    if (z.dead) return; const crit = !o.area && R() < 0.12, dmg = (S.eff.rojo > 0 && z.kind !== "jefe" ? 1e9 : d * (S.eff.rojo > 0 ? 3 : 1)) * (crit ? 2 : 1); z.hp -= dmg; z.hit = 0.12; if (o.push) { z.vx += o.push[0]; z.vy += o.push[1]; }
+    fire("hit", z, Math.min(dmg, z.max), crit, o); if (!o.quiet && z.hp > 0) pay(10, z.x, z.y);
+    if (z.hp <= 0) kill(z, crit, o);
+  }
+  function kill(z, crit, o) {
+    const q = FOE[z.kind]; z.dead = true; S.kills++; S.score += q.pts; pay(q.pay + (crit ? 40 : 0), z.x, z.y, true); S.combo = S.comboT > 0 ? S.combo + 1 : 1; S.comboT = 1.5; fire("kill", z, crit, o);
+    const h = HANDS.find(([n]) => n === S.combo) || (S.combo > 10 && S.combo % 5 === 0 ? [S.combo, `Escalera real ×${S.combo}`] : null); if (h) { S.best = Math.max(S.best, S.combo); if (S.combo > 2) S.score += 10; pay(15 * S.combo, z.x, z.y - 20); fire("combo", S.combo, h[1]); }
+    if (z.kind === "jefe") drop(z.x, z.y, "barra"); else if (z.st === "in" && S.dropN < 4 && R() < 0.032 + (S.kills % 40 === 39 ? 1 : 0)) { S.dropN++; const l = Object.keys(DROPS).filter((k) => k !== "rebaja" || S.round > 3); drop(z.x, z.y, l[(R() * l.length) | 0]); }
+  }
+  const drop = (x, y, k) => { S.drops.push({ x, y, k, t: 22 }); fire("drop", k, x, y); };
+  function blast(x, y, r, d, o = {}) { fire("boom", x, y, r, o); for (const z of S.foes) { const l = hyp(z.x - x, z.y - y); if (l < r + z.r) hurtFoe(z, d * (1 - 0.5 * Math.min(1, l / r)), { area: true, push: [((z.x - x) / (l || 1)) * 120, ((z.y - y) / (l || 1)) * 120] }); } }
+  function wound(n, z) {
+    if (S.over || S.down || me.safe > 0) return; me.hp -= n; me.hurt = 0; me.safe = 0.6; fire("wound", n, z); if (me.hp > 0) return;
+    if (me.perks.has("caldo")) { me.perks.clear(); me.max = 100; me.hp = 100; me.safe = 3; fire("revive"); blast(me.x, me.y, 190, 1e5, { nova: true }); return; }
+    me.hp = 0; S.over = true; fire("dead");
+  }
+  S.wound = wound;
+
+  function foe(z, dt) {
+    const q = FOE[z.kind]; z.t -= dt; z.cd -= dt; z.hit -= dt; const w = z.w;
+    if (z.st === "rise") { if (z.t < -0.9) z.st = "in"; return; }
+    if (z.st === "out") {   // llega a la ventana, arranca los tablones y se cuela
+      const tx = (w.x + 0.5 + w.dx * 0.9) * T, ty = (w.y + 0.5 + w.dy * 0.9) * T, d = hyp(tx - z.x, ty - z.y), side = ((z.face % 3) - 1) * 9; if (d > 3) { const v = Math.max(40, z.sp) * dt; z.x += ((tx + (w.dy ? side : 0) - z.x) / (d + 9)) * v; z.y += ((ty + (w.dx ? side : 0) - z.y) / (d + 9)) * v; if (d > 14) return; }
+      if (w.b > 0) { if (z.cd <= 0) { z.cd = z.kind === "jefe" ? 0.25 : Math.max(0.55, 1.25 - S.round * 0.05); w.b--; w.shake = 0.25; fire("board", w, false); } return; }
+      z.st = "climb"; z.t = 0.55; z.fx = z.x; z.fy = z.y; return;
+    }
+    if (z.st === "climb") { const p = clamp(1 - z.t / 0.55, 0, 1), tx = (w.x + 0.5 - w.dx) * T, ty = (w.y + 0.5 - w.dy) * T; z.x = z.fx + (tx - z.fx) * p; z.y = z.fy + (ty - z.fy) * p; z.up = Math.sin(p * Math.PI) * 10; if (p >= 1) { z.st = "in"; z.up = 0; } return; }
+    const dx = me.x - z.x, dy = me.y - z.y, d = hyp(dx, dy) || 1; let sp = z.sp, mx = 0, my = 0;
+    if (z.kind === "jefe") {   // carga en línea recta después de avisar
+      z.act -= dt; if (z.mode === "aim") { if (z.act <= 0) { z.mode = "dash"; z.act = 0.75; fire("charge", z); } sp = 0; } else if (z.mode === "dash") { slide(z, z.cx * 330 * dt, z.cy * 330 * dt, z.r - 8); if (hyp(me.x - z.x, me.y - z.y) < z.r + 14) wound(q.hit, z); if (z.act <= 0) { z.mode = null; z.act = 4.5 + R() * 2; } return; } else if (z.act <= 0 && d < 330 && sees(z.x, z.y, me.x, me.y, 1)) { z.mode = "aim"; z.act = 1; z.cx = dx / d; z.cy = dy / d; fire("aim", z); }
+    }
+    if (z.kind === "crupier") { z.act -= dt; if (d < 270 && d > 70 && sees(z.x, z.y, me.x, me.y)) { if (d < 170) sp *= 0.25; if (z.act <= 0) { z.act = 2.6; S.cards.push({ x: z.x, y: z.y - 6, vx: (dx / d) * 165, vy: (dy / d) * 165, t: 2.6, hit: q.hit }); fire("throw", z); } } }
+    if ((z.look = (z.look || 0) - dt) <= 0) { z.look = 0.2 + R() * 0.15; z.clear = d < 420 && sees(z.x, z.y, me.x, me.y, 1); }
+    if (z.clear) { mx = dx / d; my = dy / d; }
+    else { const cx = (z.x / T) | 0, cy = (z.y / T) | 0; let b = dist(cx, cy), bx = cx, by = cy; if (b < 0) b = 1e4; for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) { if ((!x && !y) || at(cx + x, cy + y)) continue; if (x && y && (at(cx + x, cy) || at(cx, cy + y))) continue; const v = dist(cx + x, cy + y); if (v >= 0 && v + (x && y ? 0.4 : 0) < b) { b = v + (x && y ? 0.4 : 0); bx = cx + x; by = cy + y; } } const ex = (bx + 0.5) * T - z.x, ey = (by + 0.5) * T - z.y, l = hyp(ex, ey) || 1; mx = ex / l; my = ey / l; }
+    for (const o of S.foes) { if (o === z || o.st !== "in") continue; const ex = z.x - o.x, ey = z.y - o.y, l = hyp(ex, ey), m = (z.r + o.r) * 0.86; if (l < m && l > 0.01) { mx += (ex / l) * (1 - l / m) * 1.5; my += (ey / l) * (1 - l / m) * 1.5; } }
+    const reach = z.r + 15; if (d < reach) { sp = 0; if (z.cd <= 0) { z.cd = 0.95; z.bite = 0.28; wound(q.hit, z); } }
+    z.bite = Math.max(0, (z.bite || 0) - dt); z.vx *= 0.86; z.vy *= 0.86; if (Math.abs(mx) > 0.15) z.dir = mx < 0 ? -1 : 1; slide(z, (mx * sp + z.vx) * dt, (my * sp + z.vy) * dt, Math.min(z.r, 13)); z.wob += sp * dt * 0.13;
+  }
+
+  // ── Disparar ──
+  S.target = (range) => { let b = null, bd = range; for (const z of S.foes) { if (z.st === "rise") continue; const d = hyp(z.x - me.x, z.y - me.y) - (z.kind === "jefe" ? 30 : 0); if (d < bd && sees(me.x, me.y, z.x - (z.w && z.st === "out" ? z.w.dx * T : 0) * 1.4, z.y - (z.w && z.st === "out" ? z.w.dy * T : 0) * 1.4)) { bd = d; b = z; } } return b; };
+  S.reload = () => { const g = S.gun(), f = full(g); if (me.load > 0 || g.m >= f.m || g.s <= 0) return; me.load = me.loadT = GUNS[g.id].l * (me.perks.has("recarga") ? 0.5 : 1); fire("reload", me.load); };
+  S.swap = () => { if (me.guns.length < 2) return; me.i = 1 - me.i; me.load = 0; me.cd = 0.15; fire("swap"); };
+  S.nade = (a) => { if (!me.nades || me.nadeCd > 0 || S.over) return; me.nades--; me.nadeCd = 0.5; const z = S.target(260), d = z ? hyp(z.x - me.x, z.y - me.y) : 140, b = z ? Math.atan2(z.y - me.y, z.x - me.x) : a ?? me.a; S.bombs.push({ x: me.x, y: me.y, vx: Math.cos(b) * d * 1.5, vy: Math.sin(b) * d * 1.5, t: 0.68 }); fire("nade"); };
+  function shoot(a) {
+    const g = S.gun(), q = GUNS[g.id], k = g.up ? 2.5 : 1; if (me.cd > 0 || me.load > 0) return;
+    if (g.m <= 0) { if (g.s > 0) return S.reload(); const o = me.guns[1 - me.i]; if (o && (o.m > 0 || o.s > 0)) return S.swap(); return; }
+    g.m--; me.cd = q.r * (me.perks.has("gatillo") ? 0.68 : 1); const mx = me.x + Math.cos(a) * 20, my = me.y - 4 + Math.sin(a) * 20;
+    if (q.chain) { let z = S.target(q.g), x = mx, y = my; const pts = [[x, y]], seen = new Set(); for (let i = 0; i < q.chain + (g.up ? 4 : 0) && z; i++) { seen.add(z); pts.push([z.x, z.y - 8]); x = z.x; y = z.y; const v = z; hurtFoe(v, q.d * k, { area: true }); z = null; let bd = 130; for (const o of S.foes) { const d = hyp(o.x - x, o.y - y); if (!seen.has(o) && !o.dead && o.st !== "rise" && d < bd) { bd = d; z = o; } } } if (pts.length < 2) pts.push([mx + Math.cos(a) * 150, my + Math.sin(a) * 150]); fire("chain", pts, g); fire("shot", g, a, mx, my); return; }
+    for (let i = 0; i < q.p; i++) { const b = a + (q.p > 1 ? (i / (q.p - 1) - 0.5) * 2 * q.a : 0) + (R() - 0.5) * q.a * (q.p > 1 ? 0.3 : 1), v = q.boom ? 380 : q.card ? 470 : 720; S.shots.push({ x: mx, y: my, vx: Math.cos(b) * v, vy: Math.sin(b) * v, l: q.g / v, d: q.d * k, t: q.t || 1, boom: q.boom, card: q.card, up: g.up, seen: null, id: g.id }); }
+    fire("shot", g, a, mx, my); if (g.m <= 0) S.reload();
+  }
+
+  // ── Comprar y tocar ──
+  const give = (id) => { const had = me.guns.findIndex((g) => g.id === id); if (had >= 0) { Object.assign(me.guns[had], full(me.guns[had])); me.i = had; } else if (me.guns.length < 2) { me.guns.push(gun(id)); me.i = me.guns.length - 1; } else me.guns[me.i] = gun(id); me.load = 0; fire("gun", id); };
+  const spend = (n) => { if (S.money < n) { fire("poor", n); return false; } S.money -= n; fire("spend", n); return true; };
+  function options() {   // qué tiene cerca: { txt, cost, go }
+    const hot = (x, y, w = 1) => hyp(clamp(me.x, x * T, (x + w) * T) - me.x, clamp(me.y, y * T, (y + 1) * T) - me.y), L = [];
+    S.doors.forEach((d) => { if (d.open) return; const m = Math.min(...d.t.map(([x, y]) => hot(x, y))); if (m > 40) return; const to = ROOMS[S.open.has(d.a) && !S.open.has(d.b) ? d.b : S.open.has(d.b) && !S.open.has(d.a) ? d.a : d.b].name; L.push({ m, key: `d${d.a}${d.b}`, txt: d.power && !S.power ? "Hace falta la luz" : S.open.has(d.a) && S.open.has(d.b) ? "Abrir atajo" : `Abrir ${to}`, cost: d.power && !S.power ? 0 : d.cost, no: d.power && !S.power, go() { if (!spend(d.cost)) return; d.open = true; S.open.add(d.a).add(d.b); for (const [x, y] of d.t) G[y * COLS + x] = 0; stale = true; S.score += 20; fire("door", d); } }); });
+    for (const s of SPOTS) {
+      if (!S.open.has(s.room)) continue; const m = hot(s.x, s.y, s.w); if (m > 42) continue;
+      if (s.k === "gun") { const g = me.guns.find((g) => g.id === s.id), q = GUNS[s.id], c = g ? (g.up ? 2500 : Math.round(q.cost / 2)) : q.cost, f = g && full(g); L.push({ m, key: s.id, txt: g ? (g.s >= f.s ? "Munición completa" : "Comprar munición") : `Comprar ${q.n}`, cost: g && g.s >= f.s ? 0 : c, no: g && g.s >= f.s, go() { if (spend(c)) give(s.id); } }); }
+      if (s.k === "perk") { const p = PERKS[s.id], has = me.perks.has(s.id); L.push({ m, key: s.id, txt: has ? `Ya llevas ${p.n}` : S.power || s.id === "caldo" ? p.n : "Hace falta la luz", sub: has ? "" : S.power || s.id === "caldo" ? p.x : "", cost: has || !(S.power || s.id === "caldo") ? 0 : p.cost, no: has || !(S.power || s.id === "caldo"), go() { if (!spend(p.cost)) return; me.perks.add(s.id); if (s.id === "vida") me.max = me.hp = 220; fire("perk", s.id, s); } }); }
+      if (s.k === "power" && !S.power) L.push({ m, key: "luz", txt: "Dar la luz", cost: 0, go() { S.power = true; S.score += 50; fire("power"); } });
+      if (s.k === "box" && S.box.at === s) { const b = S.box; if (b.st === "idle") { const c = S.eff.rebaja > 0 ? 10 : BOX; L.push({ m, key: "box", txt: "Tirar de la palanca", cost: c, go() { if (!spend(c)) return; b.st = "roll"; b.t = 2.6; b.uses++; const joker = S.eff.rebaja > 0 ? false : b.uses > 3 && R() < 0.28, own = me.guns.map((g) => g.id), pool = Object.entries(GUNS).filter(([id]) => id !== "pistola" && !own.includes(id)).flatMap(([id, q]) => Array(q.box || (q.cost > 900 ? 2 : 1)).fill(id)); b.gun = joker ? null : pool[(R() * pool.length) | 0]; fire("roll", b); } }); } else if (b.st === "ready") L.push({ m, key: "take", txt: `Coger ${GUNS[b.gun].n}`, cost: 0, go() { give(b.gun); b.st = "idle"; } }); }
+      if (s.k === "up") { const g = S.gun(), f = S.forge; if (f) { if (f.t <= 0) L.push({ m, key: "gotup", txt: `Coger ${GUNS[f.id].up}`, cost: 0, go() { const n = gun(f.id, true); if (me.guns.length < 2) { me.guns.push(n); me.i = me.guns.length - 1; } else me.guns[me.i] = n; me.load = 0; S.forge = null; fire("gun", f.id, true); } }); } else L.push({ m, key: "up", txt: g.up ? "Esta arma ya es de oro" : `Bañar en oro: ${GUNS[g.id].n}`, cost: g.up ? 0 : UP, no: g.up, go() { if (!spend(UP)) return; S.forge = { id: g.id, t: 3 }; me.guns.splice(me.i, 1); me.i = 0; if (!me.guns.length) me.guns.push(gun("pistola")); fire("forge", g.id); } }); }
+    }
+    return L.sort((a, b) => a.m - b.m)[0] || null;
+  }
+  S.act = () => { const o = options(); if (!o || S.over) return; if (o.no) return fire("deny"); o.go(); S.near = options(); };
+
+  function take(d) { fire("take", d.k, d.x, d.y); const [, , s] = DROPS[d.k]; if (s) S.eff[d.k] = s; if (d.k === "barra") { for (const g of me.guns) Object.assign(g, full(g)); me.nades = 4; me.load = 0; } if (d.k === "jackpot") { S.combo = -99; for (const z of [...S.foes]) if (z.kind === "jefe") hurtFoe(z, z.max * 0.35, { area: true, quiet: true }); else { z.dead = true; S.kills++; S.score += FOE[z.kind].pts; fire("kill", z, false, { nuke: true }); } S.combo = 0; pay(400, me.x, me.y - 30, true); } }
+
+  // ── Un paso ── inp: { mx, my (-1..1), aim (ángulo o null), fire, auto }
+  S.step = (dt, inp) => {
+    S.t += dt; for (const k in S.eff) S.eff[k] = Math.max(0, S.eff[k] - dt); S.comboT -= dt; if (S.comboT <= 0) S.combo = 0; if (S.over) { S.foes.forEach((z) => (z.hit -= dt)); return; }
+    // Rondas
+    if (S.wait > 0) { S.wait -= dt; if (S.wait <= 0) { S.round++; S.left = countOf(S.round); S.big = S.round % 5 === 0 ? 1 : 0; S.dropN = 0; S.fixed = 0; S.next = 0.6; if (S.round > 1) me.nades = Math.min(4, me.nades + 2); fire("round", S.round); } }
+    else if (!S.left && !S.big && !S.foes.length) { S.score += 50 * S.round; S.wait = 5; fire("clear", S.round); }
+    else if ((S.left || S.big) && S.foes.length < Math.min(26, 8 + S.round * 1.6) && (S.next -= dt) <= 0) { S.next = Math.max(0.28, 1.7 * 0.92 ** S.round) * (0.7 + R() * 0.6); if (S.big && S.left < countOf(S.round) * 0.7) { S.big = 0; spawn("jefe"); } else if (S.left) { S.left--; const q = R(); spawn(S.round > 5 && q < 0.1 ? "portero" : S.round > 7 && q < 0.2 ? "crupier" : "normal"); } }
+    // Jugador
+    me.cd -= dt; me.safe -= dt; me.hurt += dt; me.nadeCd -= dt; me.fist -= dt; if (me.hurt > 3.6 && me.hp < me.max) me.hp = Math.min(me.max, me.hp + 42 * dt);
+    if (me.load > 0 && (me.load -= dt) <= 0) { const g = S.gun(), n = Math.min(full(g).m - g.m, g.s); g.m += n; g.s -= n; me.load = 0; fire("loaded"); }
+    const l = hyp(inp.mx, inp.my), v = (me.perks.has("correr") ? 138 : 114) * Math.min(1, l); if (l > 0.12) { slide(me, (inp.mx / l) * v * dt, (inp.my / l) * v * dt, 11); me.walk += v * dt * 0.12; } me.mv = l > 0.12;
+    flow(); const q = GUNS[S.gun().id]; let a = inp.aim, go = inp.fire;
+    if (a == null) { const z = S.target(Math.min(q.g, 400)); if (z) { a = Math.atan2(z.y - 6 - me.y, z.x - me.x); go = inp.auto; } else { a = l > 0.12 ? Math.atan2(inp.my, inp.mx) : me.a; go = false; } }
+    else if (!inp.exact) { let b = null, bd = 0.3; for (const z of S.foes) { const d = hyp(z.x - me.x, z.y - me.y); if (d > q.g) continue; let e = Math.atan2(z.y - 6 - me.y, z.x - me.x) - a; e = Math.atan2(Math.sin(e), Math.cos(e)); if (Math.abs(e) < bd && sees(me.x, me.y, z.x, z.y)) { bd = Math.abs(e); b = a + e; } } if (b != null) a = b; }
+    let e = a - me.a; e = Math.atan2(Math.sin(e), Math.cos(e)); me.a += e * Math.min(1, dt * 22); if (go) shoot(a);
+    if (me.fist <= 0) { const g = S.gun(), dry = !g.m && !g.s, z = S.foes.find((z) => z.st === "in" && hyp(z.x - me.x, z.y - me.y) < z.r + 24); if (z && (dry || me.load > 0)) { me.fist = 0.6; const d = hyp(z.x - me.x, z.y - me.y) || 1; fire("fist", z); hurtFoe(z, 70 + S.round * 12, { push: [((z.x - me.x) / d) * 260, ((z.y - me.y) / d) * 260] }); } }
+    // Tapar ventanas: basta con acercarse
+    for (const w of S.wins) { w.shake = Math.max(0, (w.shake || 0) - dt); if (w.b < BOARDS && S.open.has(w.room) && hyp((w.x + 0.5 - w.dx) * T - me.x, (w.y + 0.5 - w.dy) * T - me.y) < 30 && !S.foes.some((z) => z.w === w && z.st === "climb")) { w.cd -= dt; if (w.cd <= 0) { w.cd = 0.5; w.b++; if (S.fixed < 12) { S.fixed++; pay(10, (w.x + 0.5) * T, (w.y + 0.5) * T); } fire("board", w, true); } } else w.cd = 0.45; }
+    S.near = options();
+    const b = S.box; if (b.st === "roll" && (b.t -= dt) <= 0) { if (b.gun) { b.st = "ready"; b.t = 9; fire("prize", b.gun); } else { b.st = "joker"; b.t = 1.8; S.money += BOX; fire("joker"); } } else if (b.st === "ready" && (b.t -= dt) <= 0) b.st = "idle"; else if (b.st === "joker" && (b.t -= dt) <= 0) { const o = boxes.filter((x) => x !== b.at); b.at = o[(R() * o.length) | 0]; b.st = "idle"; b.uses = 0; fire("moved", b.at); }
+    if (S.forge && S.forge.t > 0 && (S.forge.t -= dt) <= 0) fire("forged", S.forge.id);
+    for (const z of S.foes) foe(z, dt);
+    // Balas
+    for (const s of S.shots) {
+      const n = 2, hx = (s.vx * dt) / n, hy = (s.vy * dt) / n; s.l -= dt; if (s.l <= 0) { s.off = true; if (s.boom) blast(s.x, s.y, s.boom, s.d); continue; }
+      for (let i = 0; i < n && !s.off; i++) { s.x += hx; s.y += hy; const cx = (s.x / T) | 0, cy = (s.y / T) | 0; if (at(cx, cy) === 2 && !S.wins.some((w) => w.x === cx && w.y === cy) && cx > 0 && cy > 2 && cx < COLS - 1 && cy < ROWS - 2) { s.off = true; s.boom ? blast(s.x - hx, s.y - hy, s.boom, s.d) : fire("wall", s.x - hx, s.y - hy); break; }
+        for (const z of S.foes) { if (z.dead || z.st === "rise" || s.seen?.has(z)) continue; const ex = z.x - s.x, ey = z.y - 6 - s.y; if (ex * ex + ey * ey > (z.r + 5) ** 2) continue; if (s.boom) { s.off = true; blast(s.x, s.y, s.boom, s.d); break; } hurtFoe(z, s.d, { push: [s.vx * 0.05, s.vy * 0.05], x: s.x, y: s.y }); (s.seen ||= new Set()).add(z); if (--s.t <= 0) { s.off = true; break; } } }
+    }
+    S.shots = S.shots.filter((s) => !s.off);
+    for (const c of S.cards) { c.t -= dt; c.x += c.vx * dt; c.y += c.vy * dt; if (at((c.x / T) | 0, (c.y / T) | 0) === 2) c.t = 0; if (hyp(c.x - me.x, c.y - me.y) < 14) { c.t = 0; wound(c.hit, c); } } S.cards = S.cards.filter((c) => c.t > 0);
+    for (const n of S.bombs) { n.t -= dt; const o = { x: n.x, y: n.y }; slide(o, n.vx * dt, n.vy * dt, 5); n.x = o.x; n.y = o.y; if (n.t <= 0) blast(n.x, n.y, 96, 260 + hpOf(S.round) * 0.7); } S.bombs = S.bombs.filter((n) => n.t > 0);
+    for (const d of S.drops) { d.t -= dt; const h = hyp(d.x - me.x, d.y - me.y); if (h < 90) { d.x += ((me.x - d.x) / h) * 130 * dt; d.y += ((me.y - d.y) / h) * 130 * dt; } if (h < 20) { d.t = 0; take(d); } } S.drops = S.drops.filter((d) => d.t > 0);
+    if (S.foes.some((z) => z.dead)) S.foes = S.foes.filter((z) => !z.dead);
+  };
+  return S;
+}
