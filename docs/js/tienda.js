@@ -6,6 +6,7 @@ import { boxArt } from "./cofre.js";
 import { previewBtn, wireHear, hush } from "./pisa.js";
 import { KIND, KINDS, sample, ready, dress } from "./looks.js";
 import { pisaArt } from "./pisa.js";
+import { pistaHTML } from "./pistas.js";
 import { tatamiArt } from "./iconos.js";
 import { GOLD_IN, goldOdds, seeGold } from "./app.js";
 
@@ -54,7 +55,7 @@ export async function short(me, k, miss, done) {
   const s = sheet(`<div class="bigpile">${pile(k, 2)}</div><h2>${k === "crowns" ? "Coronas insuficientes" : "Polvo insuficiente"}</h2><p>Necesitas <b>${fmt(miss)}</b> más</p><p class="hint">${k === "crowns" ? "Gana coronas con misiones, la recompensa diaria y el pase." : "Gana polvo jugando y convirtiendo cartas repetidas."}</p><a class="btn ${p ? "line" : "big"}" href="${k === "crowns" ? "#/" : "#/juegos"}" data-go>${k === "crowns" ? "Ir a misiones" : "Ir a jugar"}</a>${p ? `<button class="btn big" data-buy>Conseguir ${fmt(amount(p) * (sh.first ? 2 : 1))} por ${eur(p.cents)}</button>` : ""}`, { cls: "buy coins" });
   $("[data-go]", s).onclick = () => s.close(); $("[data-buy]", s)?.addEventListener("click", () => { s.close(); setTimeout(() => order(me, p, Math.min(4, list.indexOf(p) + 1), done, sh.first), 240); });
 }
-const GROUPS = [["Cartas y combate", ["glow", "cardframe", "back", "mat"]], ["Perfil", ["frame", "title", "fx", "banner"]]];
+const GROUPS = [["Cartas y combate", ["glow", "cardframe", "back", "mat"]], ["Perfil", ["frame", "title", "fx", "banner"]], ["Pisa Alpargatas", ["pista"]]];
 let ticker = 0;
 // Compra aceptada por el administrador: se dice una sola vez, estés donde estés
 export function thanks(list, me, done) {
@@ -69,7 +70,7 @@ export async function shop(app, me, { refresh, route, head, drawNav, arg }) {
   if (me.orders_new) { me.orders_new = 0; drawNav("tienda"); }
   const again = async () => { await refresh(); route(true); };
   const coin = (k) => s.products.filter((p) => !p.pass && kindOf(p) === k).sort((x, y) => amount(x) - amount(y)), pass = s.products.find((p) => p.pass), view = pass && me.pass ? await rpc("pass_view").catch(() => null) : null, inPass = view ? view.rewards.flatMap((r) => (r.p ? [r.p, ...(r.p.plus || [])] : [])) : [];
-  const songs = s.items.filter((a) => a.kind === "song").sort((x, y) => x.mine - y.mine || x.price - y.price || x.name.localeCompare(y.name)), star = s.items.filter((a) => !a.mine && a.kind !== "song").sort((x, y) => y.price - x.price)[0], rest = s.items.filter((a) => a !== star && a.kind !== "song"), aff = s.items.filter((a) => !a.mine && a.kind !== "song" && a.price <= me.bits).length, wait = s.orders.filter((o) => o.status === "pending").length;
+  const songs = s.items.filter((a) => a.kind === "song").sort((x, y) => x.mine - y.mine || x.price - y.price || x.name.localeCompare(y.name)), star = s.items.filter((a) => !a.mine && !["song", "pista"].includes(a.kind)).sort((x, y) => y.price - x.price)[0], rest = s.items.filter((a) => a !== star && a.kind !== "song"), aff = s.items.filter((a) => !a.mine && !["song", "pista"].includes(a.kind) && a.price <= me.bits).length, wait = s.orders.filter((o) => o.status === "pending").length;
   const goods = (k) => { const list = coin(k); if (!list.length) return ""; const more = extra(list), top = Math.max(...list.map(more)); return `<section id="t-${k}" class="vault v-${k}">${rainCoins(7, k)}<div class="sec"><h2>${COINS[k][0]}</h2><span>Saldo: ${fmt(me[k])}</span></div><p>${k === "crowns" ? "Canjéalas por sobres de colección, cajas mixtas y reliquias." : "Canjéalo por sobres del Comando, cajas y cartas del taller."}</p><div class="packs2">${list.map((p, i) => { const n = packsFor(me, p), m = more(p); return `<button data-p="${p.key}" data-lv="${Math.min(4, i + 1)}" class="${m === top && m > 0 ? "best" : ""}">${m > 0 ? `<em>${m === top ? "Mejor precio, " : ""}+${m} %</em>` : ""}<div class="pkart">${pile(k, Math.min(4, i + 1))}${s.first ? `<i class="x2b">x2</i>` : ""}</div><b>${s.first ? `<s>${fmt(amount(p))}</s>${fmt(amount(p) * 2)}` : fmt(amount(p))}</b><span>${n ? `${n * (s.first ? 2 : 1)} ${n * (s.first ? 2 : 1) === 1 ? "sobre" : "sobres"}` : COINS[k][1]}</span>${gifts(p).map((g) => `<u>+ ${g}</u>`).join("")}<strong>${eur(p.cents)}</strong></button>`; }).join("")}</div></section>`; };
   const ware = (a) => { const miss = a.price - me.bits; return `<button data-a="${a.id}" class="ware ${a.mine ? "mine" : miss <= 0 ? "can" : ""}">${sample(a, me)}<b>${esc(a.name)}</b><span>${KIND[a.kind]}</span><em>${a.mine ? `${icon("check")}Obtenido` : price(a.price)}</em>${!a.mine && miss > 0 ? `<i class="far"><i style="width:${Math.max(3, (100 * me.bits) / a.price)}%"></i></i>` : ""}</button>`; };
   // Lo de cada juego se vende en el juego; aquí, solo la puerta
@@ -122,7 +123,7 @@ export async function shop(app, me, { refresh, route, head, drawNav, arg }) {
 }
 
 // Personalización por pestañas, cada una con su vista previa
-const LOOKS = [["cartas", "Cartas", ["cardframe", "glow", "back"]], ["perfil", "Perfil", ["frame", "title", "fx", "banner"]], ["combate", "Combate", ["mat", "golpe", "remate"]]];
+const LOOKS = [["cartas", "Cartas", ["cardframe", "glow", "back"]], ["perfil", "Perfil", ["frame", "title", "fx", "banner"]], ["combate", "Combate", ["mat", "golpe", "remate"]], ["pista", "Pista", ["pista"]]];
 let lookTab = null;
 export async function wardrobe(app, me, { refresh, head }) {
   app.innerHTML = `${head("Personalización", "#/perfil")}<div class="load"></div>`;
@@ -130,7 +131,7 @@ export async function wardrobe(app, me, { refresh, head }) {
   const hero = album.filter((c) => c.owned && c.tier !== 8).sort((a, b) => b.tier - a.tier)[0]; lookTab ??= (LOOKS.find((t) => has(t[2])) || LOOKS[0])[0];
   const paint = () => {
     const L = me.look, [key, , kk] = LOOKS.find((t) => t[0] === lookTab), ks = kk.filter((k) => me.tatami || !["golpe", "remate"].includes(k));
-    const view = key === "perfil" ? `<div class="pf" data-look>${ava(me.display_name, "lg", L.frame?.s)}<h2>${esc(me.display_name)}</h2>${titleHTML(L.title) || `<p>Vista previa</p>`}</div>` : key === "cartas" ? `<div class="lkcards"><div class="gls">${hero ? cardHTML({ ...hero, fresh: false }, { full: true }) : `<div class="card t5"><div class="ph">${crown()}</div><i class="fr"></i></div>`}${glowHTML()}</div><div>${backHTML()}</div></div>` : `<div class="lkmat">${matHTML(L.mat)}</div>`;
+    const view = key === "perfil" ? `<div class="pf" data-look>${ava(me.display_name, "lg", L.frame?.s)}<h2>${esc(me.display_name)}</h2>${titleHTML(L.title) || `<p>Vista previa</p>`}</div>` : key === "cartas" ? `<div class="lkcards"><div class="gls">${hero ? cardHTML({ ...hero, fresh: false }, { full: true }) : `<div class="card t5"><div class="ph">${crown()}</div><i class="fr"></i></div>`}${glowHTML()}</div><div>${backHTML()}</div></div>` : key === "pista" ? `<div class="lkpista">${pistaHTML(L.pista?.s)}</div>` : `<div class="lkmat">${matHTML(L.mat)}</div>`;
     app.innerHTML = `${head("Personalización", "#/perfil")}${wear.length ? `<div class="seg" role="tablist" aria-label="Personalización">${LOOKS.map(([k, n, q]) => `<button role="tab" data-tab="${k}" aria-selected="${k === key}" ${k === key ? 'aria-current="page"' : ""}>${n}${has(q) ? ` <small>${has(q)}</small>` : ""}</button>`).join("")}</div>${view}
       ${ks.map((k) => { const l = wear.filter((a) => a.kind === k); return `<section><h2>${KINDS[k]}</h2>${l.length ? `<div class="wares three"><button class="ware ${L[k] ? "" : "on"}" data-k="${k}" aria-pressed="${!L[k]}"><div class="smp">${icon("close")}</div><b>${k === "frame" || k === "title" || k === "fx" || k === "banner" || k === "glow" ? "Ninguno" : "Por defecto"}</b></button>${l.map((a) => `<button class="ware ${L[k]?.id === a.id ? "on" : ""}" data-k="${k}" data-id="${a.id}" aria-pressed="${L[k]?.id === a.id}">${sample(a, me)}<b>${esc(a.name)}</b></button>`).join("")}</div>` : `<p class="hint">Sin artículos de este tipo. <a class="link" href="${key === "combate" && me.tatami ? "#/tatami/tienda" : "#/tienda/adornos"}">Ver la tienda</a></p>`}</section>`; }).join("")}` : `<div class="empty">${icon("hanger", "huge")}<h2>Sin artículos</h2><p>Consigue artículos en la tienda y en el pase.</p><a class="btn" href="#/tienda/adornos">Ver la tienda</a></div>`}`;
     if (wear.length && key === "perfil") dress($("[data-look]"), L); ready(app);
