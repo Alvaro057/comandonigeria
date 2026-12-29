@@ -15,5 +15,5 @@ export function songMap(buf) {
   const ups = peaks(1, 0.13, 9), downs = peaks(-1, 0.16, 9), strong = ups.filter(([v, i]) => v >= 0.24 && mean(e, i, i + 40) > 0.6 && i > 60).slice(0, 4); if (!strong.length) { const x = ups.find(([v, i]) => v >= 0.16 && i > 60 && mean(e, i, i + 40) > 0.55); if (x) strong.push(x); }
   const list = [...ups.map((x) => ({ t: exact(x[1]), k: strong.includes(x) ? "drop" : "up" })), ...downs.map((x) => ({ t: x[1] * HOP, k: "down" }))].sort((a, b) => a.t - b.t).filter((x, i, l) => x.k === "drop" || !l.some((o) => o !== x && o.k === "drop" && Math.abs(o.t - x.t) < 2.5));
   const soft = new Float32Array(N); for (let i = 0; i < N; i++) soft[i] = Math.min(1, mean(e, i - 8, i + 8));
-  const map = { list, at: (t) => soft[Math.max(0, Math.min(N - 1, Math.round(t / HOP)))] || 0 }; done.set(buf, map); return map;
+  const raw = new Float32Array(N); for (let i = 0; i < N; i++) raw[i] = Math.min(1, 0.5 * (all[i] / A) + 0.5 * (low[i] / B)); const map = { list, wave: (t) => { const x = t / HOP, i = Math.floor(x); return i < 0 || i + 1 >= N ? 0 : raw[i] + (raw[i + 1] - raw[i]) * (x - i); }, at: (t) => soft[Math.max(0, Math.min(N - 1, Math.round(t / HOP)))] || 0 }; done.set(buf, map); return map;
 }

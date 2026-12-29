@@ -6,9 +6,11 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzj";
+export const EDITION = "1.1-zzk";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzk", "todos", "Pisa Alpargatas: en Difícil y Experto la pista se mueve, con curvas y cuestas"],
+  ["1.1-zzk", "todos", "Pisa Alpargatas: el sonido son ahora las paredes de la pista, con suelo de discoteca, rayos y fuegos artificiales"],
   ["1.1-zzj", "todos", "Pisa Alpargatas: «Perfecto» y «Bien» ya no tapan las notas, ahora salen a la izquierda"],
   ["1.1-zzj", "todos", "Pisa Alpargatas siente la canción: la pista cambia en cada parte, se tensa antes del drop y estalla cuando cae"],
   ["1.1-zzi", "todos", "Juegos: todos a la vista en una cuadrícula y primero los que más jugáis"],
