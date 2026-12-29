@@ -87,16 +87,16 @@ function session(key, { refresh, route, fixed, ready, recs, me, now, net, map = 
     engine = play(cv, key, { onScore(v) { n.textContent = v; n.classList.remove("hit"); void n.offsetWidth; n.classList.add("hit"); }, onOver: over });
     $("[data-x]", el).onclick = close;
   }
-  async function over(score, note) {
+  async function over(score, note, zf) {
     const box = document.createElement("div"); box.className = "end";
-    box.innerHTML = `<div class="gm"><p class="gm-tag" data-r aria-live="polite">Guardando partida</p><b class="total">0</b>${note ? `<p class="znote">${esc(note)}</p>` : ""}<p data-b></p><div class="load"></div></div>`;
-    $(".hud", el)?.remove(); $("[data-x]", el)?.remove(); el.append(box);
+    const Z = zf && (await import("./zfin.js").catch(() => null)); if (Z) box.classList.add("zfin", zf.map); box.innerHTML = `<div class="gm">${Z ? Z.finHTML(zf) : ""}<p class="gm-tag" data-r aria-live="polite">Guardando partida</p>${Z ? "" : `<b class="total">0</b>`}${note || Z ? `<p class="znote">${esc(note || "")}</p>` : ""}<p data-b></p><div class="load"></div></div>`;
+    if (!el.isConnected) return; $(".hud", el)?.remove(); $("[data-x]", el)?.remove(); el.append(box); if (Z) Z.finEscena(box, zf);
     const t = $(".total", box), t0 = performance.now(); (function up(now) { const q = Math.min(1, (now - t0) / 550); t.textContent = fmt(Math.round(score * (1 - (1 - q) ** 3))); if (q < 1 && t.isConnected) requestAnimationFrame(up); })(t0);
     let r = null, why = "";
     try { const id = await run; if (id) { r = await rpc("finish_game", { p_run: id, p_score: score }); dirty = true; } else why = "Sin conexión: esta partida no se ha guardado"; } catch (e) { why = e.message; }
     if (!box.isConnected) return;
-    $(".load", box).remove(); $("[data-r]", box).textContent = r ? (r.record ? "¡Nuevo récord!" : "Fin de la partida") : "Fin de la partida"; if (r?.record) box.classList.add("rec");
-    $("[data-b]", box).textContent = r ? (r.record ? pts(score).replace(/^\S+ /, "") : r.team ? "" : `Tu récord: ${fmt(r.best)}`) : why;
+    $(".load", box).remove(); $("[data-r]", box).textContent = r?.record ? "¡Nuevo récord!" : Z ? "" : "Fin de la partida"; if (r?.record) box.classList.add("rec");
+    $("[data-b]", box).textContent = r ? (r.record ? Z ? "" : pts(score).replace(/^\S+ /, "") : r.team ? "" : `Tu récord: ${fmt(r.best)}`) : why;
     const bits = r ? `<div><span>Bits</span><b class="bitc">${r.bits ? `+${r.bits}` : "0"}</b><small>${r.bits_today >= r.bits_day ? "Límite diario alcanzado" : `${r.bits_today} de ${r.bits_day} hoy`}</small></div>` : "";
     const rows = !r ? "" : !(r.daily || r.always) ? `<div class="res">${bits}</div>` : `<div class="res"><div><span>Polvo</span><b>${r.dust ? `+${r.dust}` : "0"}</b><small>${r.earned >= 120 ? "Límite diario alcanzado" : `${r.earned} de 120 hoy`}</small></div>${bits}${r.team ? "" : `<div><span>Puesto</span><b>${r.place}.º</b><small>${r.place === 1 ? "Líder actual" : fixed ? "Clasificación semanal" : "Clasificación diaria"}</small></div>`}</div>`;
     $(".gm", box).insertAdjacentHTML("beforeend", `${rows}${net?.room.gone ? "" : net && !net.room.host ? `<p class="hint">Si ${esc(net.team.find((p) => p.id === net.room.boss)?.name || "tu compañero")} empieza otra, entrarás sin hacer nada.</p>` : `<button class="btn big" data-again>${icon("replay")} ${net ? "Otra juntos" : "Repetir"}</button>`}<button class="link" data-x>Salir</button>`);
