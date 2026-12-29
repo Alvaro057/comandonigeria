@@ -6,9 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zl";
+export const EDITION = "1.1-zm";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zm", "todos", "Pisa Alpargatas: fuera las notas de mantener. Ahora todas se pisan una vez"],
   ["1.1-zl", "todos", "En el ordenador, el cofre de la tienda ya no se ve cortado"],
   ["1.1-zl", "admin", "Si añades fotos mientras se suben otras, ya no da error: se quedan esperando a que elijas su rareza"],
   ["1.1-zl", "todos", "Juego nuevo: Fusión. Suelta bolas con las fotos de tus cartas y junta dos iguales para sacar una más rara, con clasificación semanal y un reto diario igual para todos"],
@@ -21,7 +22,6 @@ const CHANGES = [
   ["1.1-zh", "todos", "Lavado de cara: Inicio nuevo con tu carta en el centro, botones y paneles con volumen, y carteles para cada juego"],
   ["1.1-zg", "todos", "Los sobres de reliquia se compran en la tienda, en Sobres. En Reliquias quedan solo tus fragmentos"],
   ["1.1-zf", "todos", "Tienda ordenada en cuatro pestañas: Ofertas, Sobres, Adornos y Canciones"],
-  ["1.1-ze", "todos", "Pisa Alpargatas: notas de mantener mejoradas, con los puntos subiendo mientras aguantas y un momento para volver a pisar si se te escapa"],
   ["1.1-ze", "todos", "La tienda empieza por el pase y las monedas, con carteles nuevos"],
   ["1.1-zd", "todos", "Los packs de coronas y polvo traen más por el mismo precio, y algunos incluyen sobres de regalo"],
   ["1.1-zd", "todos", "Tu primera compra de monedas trae el doble, y comprar algo da el título Mecenas del Comando"],
@@ -38,7 +38,7 @@ const CHANGES = [
   ["1.1-za", "todos", "El cofre baja de precio y da más coronas y polvo, pero ya no trae siempre un fragmento de reliquia"],
   ["1.1-za", "admin", "En Panel, Reliquias puedes cambiar la probabilidad de fragmento del cofre"],
   ["1.1-z", "admin", "Al subir fotos o aceptar propuestas eliges las rarezas en una sola pantalla, con lo que te queda de cada una"],
-  ["1.1-y", "todos", "Pisa Alpargatas: notas largas que hay que mantener, modo experto, podio de cada canción y estribillo para escuchar antes"],
+  ["1.1-y", "todos", "Pisa Alpargatas: modo experto, podio de cada canción y estribillo para escuchar antes"],
   ["1.1-y", "admin", "Al subir fotos, las rarezas se reparten con menos épicas y legendarias. En Canciones puedes mover el estribillo que se escucha"],
   ["1.1-x", "todos", "El álbum y Mis cartas abren más rápido y gastan muchos menos datos"],
   ["1.1-x", "admin", "Preparado para 4.000 fotos: pesan menos de la mitad al subirlas. En Panel, Configuración general, Espacio ves cuánto queda y puedes aligerar las antiguas"],
