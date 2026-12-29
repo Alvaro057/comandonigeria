@@ -45,7 +45,7 @@ const MSG = {
   BAD_TRADE: "Elige de 1 a 3 cartas distintas por cada lado.",
   NO_USER: "Esa persona ya no está en el grupo.",
   EMPTY_COLLECTION: "Este sobre no está disponible ahora mismo.",
-  TATAMI_TEST: "Los premios se recogerán cuando se estrene.", MASTER_DAY: "El Maestro ya te ha ganado hoy. Vuelve mañana.", LOW_BELT: "Te falta cinturón para comprarlo.", NOT_YET: "El Tatami aún no está abierto.", BAD_TATAMI: "Mazo no válido: 12 cartas que sumen 60 como mucho.",
+  TATAMI_TEST: "Los premios se recogerán cuando se estrene.", EXAM_DAY: "Has gastado los 2 intentos de hoy. Vuelve mañana.", MASTER_DAY: "Sensei Johoho ya te ha ganado hoy. Vuelve mañana.", LOW_BELT: "Te falta cinturón para comprarlo.", NOT_YET: "El Tatami aún no está abierto.", BAD_TATAMI: "Mazo no válido: 12 cartas que sumen 60 como mucho.",
   WANT_LIMIT: "Máximo 5 cartas. Quita una primero.", HAVE_CARD: "Esa carta ya la tienes.",
   NO_CARD: "Esa carta ya no está disponible.",
   ALREADY_OWNED: "Ya tienes esa carta.",

@@ -168,6 +168,7 @@ function todo() {
     [w.in, "#/intercambiar", "swap", few(w.in, "Un amigo busca una repetida tuya", "Buscan # de tus repetidas"), "Cámbiala por una que te falte", "Ver"],
     [w.out, "#/intercambiar", "eye", few(w.out, "Alguien tiene una que buscas", "Hay # de las que buscas"), "La tiene repetida: pídesela", "Ver"],
     [ev?.ready, `#/evento/${ev?.id}`, "wheel", "Tienes una tirada", "La ruleta te espera", "Tirar", 1],
+    [me.tatami?.on && me.tatami.exam, "#/tatami", "swords", "Tienes un examen pendiente", "Vence al examinador y sube de cinturón", "Ir"],
     [me.tatami?.on && me.tatami.ready > 0, "#/tatami", "swords", "Premio de cinturón", "Te lo has ganado en El Tatami", "Recoger"],
     [me.level.ready, "#/nivel", "crown2", few(me.level.ready, "Premio de nivel", "# premios de nivel"), "Por subir de nivel", "Recoger", 1],
     [me.ach_ready, "#/logros", "trophy", few(me.ach_ready, "Logro conseguido", "# logros conseguidos"), "Recoge tu recompensa", "Recoger", 1],
