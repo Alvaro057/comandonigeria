@@ -6,9 +6,11 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzs";
+export const EDITION = "1.1-zzzt";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzt", "todos", "Cambia polvo por bits en Tienda, Adornos: 2 de polvo por 1 bit, hasta 100 bits al día"],
+  ["1.1-zzzt", "todos", "La app abre mucho más rápido y funciona mejor con mala cobertura"],
   ["1.1-zzzs", "todos", "Ztarders: puesto de contrabando en cada mapa, con chaleco, machete, hacha, molotov, granadas de hielo y señuelos. Las ventanas se refuerzan con chapa"],
   ["1.1-zzzs", "todos", "Ztarders: hay alguien pasando hambre en cada mapa. Si le das de comer, se va contigo"],
   ["1.1-zzzs", "todos", "Ztarders: 51 objetos nuevos en la tienda, con cascos, mochilas, gestos para el equipo y lápidas"],

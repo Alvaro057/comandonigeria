@@ -3,6 +3,7 @@ import { sb, rpc, fresh as news, upload, shrink, login, join, logout, changePass
 import { soft, setPhoto, lvBadge, $, $$, esc, fmt, icon, logo, crown, cardHTML, colNames, colHue, avatars, looks, my, gift, giftIcon, tags, titleHTML, ava, label, packArt, setGold, setWanted, loadPhotos, pour, toast, run, sheet, ask, sound, music, autoplay, useFrame } from "./ui.js";
 import { flow } from "./premio.js";
 import { quieta } from "./quieta.js";
+import { lejos } from "./lejos.js";
 import { beltSVG, beltTag } from "./cinturon.js";
 import { duelArt } from "./iconos.js";
 import { mountPack, reveal } from "./pack.js";
@@ -583,7 +584,9 @@ setInterval(ping, 7000);
 const warm = () => { if (!me) return; ["tienda", "social", "inspect", "trade", "arcade", "pase"].forEach((m) => import(`./${m}.js`).catch(() => {})); rpc("album").catch(() => {}); rpc("shop").catch(() => {}); ping(); if (me.role === "admin") setTimeout(() => import("./pisa.js").then((m) => m.prepareAll()).catch(console.error), 9000); };
 decorate();
 autoplay(() => !!me);
-quieta(); document.addEventListener("touchstart", () => {}, { passive: true });   // sin esto iOS no aplica :active
+document.addEventListener("click", (e) => { const b = e.target.closest?.("[data-cambio]"); if (b && me) run(b, async () => (await import("./cambio.js")).cambio(me, () => refresh().then(() => route(true)).catch(() => {}))); });
+let tocado = false; addEventListener("pointerdown", () => (tocado = true), { once: true, capture: true });
+lejos(); quieta(); document.addEventListener("touchstart", () => {}, { passive: true });   // sin esto iOS no aplica :active
 addEventListener("hashchange", () => { music.hush(0.3); music.fade(1); $$("#overlay .sheet").forEach((s) => s.close()); $$("#overlay .reveal, #overlay .play").forEach((s) => s.remove()); route(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && me && !$("#overlay").children.length && !/panel/.test(location.hash)) refresh().then(() => { /^#?\/?$/.test(location.hash) && route(); !$("#welcome") && (me.bond_new || me.bought || me.alerts?.length) && !me.news_new && tellNews(); }).catch(() => {}); });
 app.innerHTML = `<div class="load full"></div>`;
@@ -594,6 +597,8 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then((reg) => document.addEventListener("visibilitychange", () => !document.hidden && reg.update().catch(() => {}))).catch(() => {});
   navigator.serviceWorker.addEventListener("controllerchange", async () => {
     if (!had || $("#fresh")) return;
+    // Recién abierta y sin tocar nada todavía: se pone la versión nueva sin preguntar
+    if (!tocado && performance.now() < 15000 && !$(".arena, .play") && !document.activeElement?.matches("input, textarea, select")) return location.reload();
     // Si no trae nada para esta persona, no se la molesta: se pone sola cuando deje la app en segundo plano
     const v = await import(`./version.js?t=${Date.now()}`).catch(() => null);
     if (me && v?.pending && !v.pending(EDITION, me.role === "admin").length) return document.addEventListener("visibilitychange", () => document.hidden && !$("#overlay").children.length && !$(".arena, .play, #alerta, #story, #party") && !document.activeElement?.matches("input, textarea, select") && location.reload());

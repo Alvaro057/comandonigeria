@@ -1,6 +1,6 @@
 import { goldArt } from "./oro.js";
 import { gild } from "./gild.js";
-import { photo } from "./api.js";
+import { photo, hecho, guarda } from "./api.js";
 import { FX, FOILS, startFx } from "./fx.js";
 import "./foil.js";
 import { picture, BACK_FX } from "./cuadros.js";
@@ -130,6 +130,7 @@ const dyes = new Map();
 function dyed(path, tone) {
   const key = `${path}|${tone}`, gold = tone === "oro", hue = +tone;
   if (!dyes.has(key)) dyes.set(key, (async () => {
+    const ya = await hecho(`tinte1|${key}`); if (ya) return URL.createObjectURL(ya);
     const u = await photo(path); if (!u) { dyes.delete(key); return null; }
     try {
       const img = new Image(); img.src = u; await img.decode();
@@ -146,7 +147,7 @@ function dyed(path, tone) {
         d[i] = R + (q[0] + lo - R) * w; d[i + 1] = G + (q[1] + lo - G) * w; d[i + 2] = B + (q[2] + lo - B) * w;
       }
       g.putImageData(px, 0, 0);
-      const b = await new Promise((ok) => c.toBlob(ok, "image/webp", 0.92)); return b ? URL.createObjectURL(b) : u;
+      const b = await new Promise((ok) => c.toBlob(ok, "image/webp", 0.92)); if (b) guarda(`tinte1|${key}`, b); return b ? URL.createObjectURL(b) : u;
     } catch (e) { console.error(e); return u; }
   })());
   return dyes.get(key);

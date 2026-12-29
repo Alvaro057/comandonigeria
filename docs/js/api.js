@@ -159,6 +159,10 @@ export async function pull(bucket, path) {
   if (box && mine === era) box.put(key, new Response(data, { headers: { "content-type": data.type || "application/octet-stream", "x-dia": String(Date.now()) } })).then(async () => { if (++puts % 60 === 1) { const k = await box.keys(); await Promise.all(k.slice(0, Math.max(0, k.length - MOST)).map((q) => box.delete(q))); } }).catch(() => {});
   return data;
 }
+// Imágenes ya preparadas (los sobres teñidos), para no repetir el trabajo cada vez que se abre
+const made = (k) => `./_guardado/hecho/${encodeURIComponent(k)}`;
+export const hecho = async (k) => { try { const r = await (await caches.open(BOX)).match(made(k)); return r ? await r.blob() : null; } catch { return null; } };
+export const guarda = async (k, b) => { const mine = era; try { const c = await caches.open(BOX); if (mine === era) await c.put(made(k), new Response(b, { headers: { "content-type": b.type, "x-dia": String(Date.now()) } })); } catch {} };
 const wipe = async () => { era++; shelf = asked = null; try { await caches.delete(BOX); } catch {} };
 const photos = new Map();
 export function photo(path) {
