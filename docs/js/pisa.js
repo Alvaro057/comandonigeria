@@ -1,5 +1,6 @@
 // Pisa Alpargatas: caen notas al ritmo de la canción y hay que pisarlas a tiempo. Las canciones las pone solo el administrador.
 import { rpc, sb, photo, pull, upload, removeFiles } from "./api.js";
+import { pausa } from "./reproductor.js";
 import { $, $$, esc, fmt, icon, ava, filePick, loadPhotos, toast, run, sheet, sound, music, calm } from "./ui.js";
 
 const W = 360, LANE = 90, LEAD = 2.2, DIFF = { e: ["Fácil", 1.75], n: ["Normal", 1.35], h: ["Difícil", 1.05], x: ["Experto", 0.86] };   // segundos que tarda en caer
@@ -113,13 +114,13 @@ export function stomp(host, { buf, secs, notes, diff, bpm }) {
   });
 }
 
-const stage = () => { const el = document.createElement("div"); el.className = "play pisa"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Pisa Alpargatas"); $("#overlay").append(el); music.hold = true; music.stop(); return el; };
+const stage = () => { const el = document.createElement("div"); el.className = "play pisa"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Pisa Alpargatas"); $("#overlay").append(el); pausa(); music.hold = true; music.stop(); return el; };
 const drop = (el) => { el.remove(); music.hold = false; music.play(); };
 
 // Ajuste: suenan golpes y se mide cuánto se adelanta o retrasa cada uno
 export function tune() {
   const s = sheet(`<h2>Calibrar sonido</h2><p>Algunos móviles y sobre todo los cascos sin cable hacen que el sonido llegue tarde. Toca el botón a la vez que oyes cada golpe, 8 veces.</p><button class="tunebtn" data-t>Empezar</button><p class="hint" data-r aria-live="polite">Ajuste actual: ${offset.get()} ms</p><div class="row"><button class="btn line" data-z>Volver a 0</button><button class="btn" data-ok>Listo</button></div>`, { onclose: () => { on = false; music.hold = false; music.play(); } });
-  let on = false, t0 = 0, got = []; const b = $("[data-t]", s), r = $("[data-r]", s), gap = 0.6; music.hold = true; music.stop();
+  let on = false, t0 = 0, got = []; const b = $("[data-t]", s), r = $("[data-r]", s), gap = 0.6; pausa(); music.hold = true; music.stop();
   const beatTap = (e) => { e.preventDefault(); const ac = music.context();
     if (!on) { on = true; got = []; t0 = ac.currentTime + 0.9; for (let i = 0; i < 12; i++) sound.tone(i % 4 ? 660 : 990, t0 - ac.currentTime + i * gap, 0.08, 0.5, "square"); b.textContent = "Toca al ritmo"; r.textContent = "Escucha y toca"; return; }
     const lag = ac.outputLatency || ac.baseLatency || 0, x = ac.currentTime - t0 - lag, d = x - Math.round(x / gap) * gap; if (x < -0.3) return; got.push(d); b.textContent = `${got.length} de 8`; b.animate([{ transform: "scale(.93)" }, { transform: "none" }], 140);
@@ -135,13 +136,13 @@ let heard = null;
 export const hush = () => { const h = heard; if (!h) return; heard = null; try { h.gain.gain.cancelScheduledValues(0); h.gain.gain.setTargetAtTime(0, music.context().currentTime, 0.06); h.src.stop(music.context().currentTime + 0.3); } catch {} h.done(); };
 export async function listenTo(btn, path) {
   if (heard?.btn === btn) return hush(); hush(); const ac = music.context(), h = (heard = { btn, done() { btn.classList.remove("on", "wait"); btn.setAttribute("aria-pressed", "false"); if (!heard) { music.hold = false; music.play(); } } });
-  btn.classList.add("wait"); btn.setAttribute("aria-pressed", "true"); music.hold = true; music.stop();
+  btn.classList.add("wait"); btn.setAttribute("aria-pressed", "true"); pausa(); music.hold = true; music.stop();
   try { const buf = await tape(path); if (heard !== h) return; const s = (h.src = ac.createBufferSource()), g = (h.gain = ac.createGain()), t = ac.currentTime, v = Math.max(0.25, music.gain(0.8)); s.buffer = buf; s.connect(g).connect(ac.destination); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.5); g.gain.setValueAtTime(v, t + Math.max(0.6, buf.duration - 1.4)); g.gain.linearRampToValueAtTime(0, t + buf.duration); btn.style.setProperty("--dur", `${buf.duration}s`); btn.classList.remove("wait"); btn.classList.add("on"); s.start(); s.onended = () => heard === h && hush(); }
   catch { if (heard === h) hush(); toast("No se ha podido escuchar la canción.", true); }
 }
 export const previewBtn = (path, name) => (path ? `<button type="button" class="hear" data-hear="${esc(path)}" aria-pressed="false" aria-label="Escuchar el estribillo de ${esc(name)}"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20"/></svg>${icon("play")}<i></i></button>` : "");
 export const wireHear = (el) => $$("[data-hear]", el).forEach((b) => (b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); listenTo(b, b.dataset.hear); }));
-addEventListener("hashchange", hush); document.addEventListener("visibilitychange", () => document.hidden && hush());
+addEventListener("hashchange", hush); addEventListener("cancion", hush); document.addEventListener("visibilitychange", () => document.hidden && hush());
 
 // Clasificación de una canción: podio con las fotos y el resto debajo
 const board = (s, d) => { const l = s.top[d] || [], n = s.notes[d], pod = [l[1], l[0], l[2]], G = (x) => { const g = grade(x.score, n); return `<em class="gr g${g}">${g}</em>`; };
@@ -164,7 +165,7 @@ export async function pisa(app, me, { refresh, route, head }) {
   const paint = () => {
     app.innerHTML = `${head("Pisa Alpargatas", "#/juegos")}<div class="pzhero">${pisaArt()}</div>${segs(diff)}
       <div class="songs">${songs.map((s) => { const b = s.best[diff], top = s.top[diff] || [], p = top.findIndex((x) => x.me), n = s.notes[diff]; return `<article class="song ${s.mine ? "" : "locked"}" data-s="${s.id}"><div class="scov">${covOf(s)}${previewBtn(s.preview, s.name)}</div><button class="sinfo" data-open aria-label="Ver ${esc(s.name)}"><h2>${esc(s.name)}</h2><p>${n ? `${fmt(n)} notas` : "Preparándose"}${s.unlock === "free" ? `<em class="free">Gratis</em>` : ""}</p><p class="recs">${b ? `<b>${fmt(b.score)}</b> <em class="gr g${grade(b.score, n)}">${grade(b.score, n)}</em>${p >= 0 ? ` ${p + 1}.º` : ""}` : s.mine ? "Sin puntuación" : s.unlock === "shop" ? "Disponible en la tienda" : "Exclusiva de recompensas"}</p>${top.length ? `<span class="mtop">${top.slice(0, 3).map((x, i) => `<i class="m${i + 1}">${ava(x.who)}</i>`).join("")}<span>${top[0].me ? "Vas primero" : `Líder: ${esc(top[0].who)}`}</span></span>` : ""}</button>${s.mine ? `<button class="btn round" data-p aria-label="Jugar ${esc(s.name)}" ${n ? "" : "disabled"}>${icon("play")}</button>` : `<span class="lock">${icon("shield")}</span>`}</article>`; }).join("") || `<div class="empty">${icon("music", "huge")}<h2>Sin canciones</h2><p>${me.role === "admin" ? "Añade la primera desde el panel. Puedes ponerlas gratis para todos." : "Próximamente."}</p>${me.role === "admin" ? `<a class="btn" href="#/panel/canciones">Añadir canción</a>` : ""}</div>`}</div>
-      <div class="ptools"><button class="btn line" data-tune>${icon("sound")} Calibrar sonido</button>${desk() ? `<button class="btn line" data-keys>${icon("game")} Asignar teclas</button>` : ""}</div>${desk() ? `<p class="hint mid">En el ordenador: ${keysHTML()}, las flechas o del 1 al 4.</p>` : ""}<p class="hint mid">Otorga bits y suma para el objetivo del grupo.</p>`;
+      <div class="ptools"><a class="btn line" href="#/musica">${icon("music")} Escuchar mis canciones</a><button class="btn line" data-tune>${icon("sound")} Calibrar sonido</button>${desk() ? `<button class="btn line" data-keys>${icon("game")} Asignar teclas</button>` : ""}</div>${desk() ? `<p class="hint mid">En el ordenador: ${keysHTML()}, las flechas o del 1 al 4.</p>` : ""}<p class="hint mid">Otorga bits y suma para el objetivo del grupo.</p>`;
     loadPhotos(app); wireHear(app);
     $$(".dseg [data-d]", app).forEach((b) => (b.onclick = () => { keepDiff(b.dataset.d); hush(); paint(); }));
     $$("[data-s]", app).forEach((a) => { const s = songs.find((x) => x.id === a.dataset.s); $("[data-open]", a).onclick = () => open(s); $("[data-p]", a)?.addEventListener("click", () => begin(s)); });

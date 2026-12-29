@@ -170,7 +170,7 @@ export const music = {
   async ready() { if (this.on) { this.context(); this.buf = await load("hit"); if (this.buf) { const d = this.buf.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 0.02) i++; this.skip = i / this.buf.sampleRate; } } },
   // El estribillo cantado. Devuelve false si no se puede y entonces suena la fanfarria
   anthem() {
-    if (!this.on || !this.buf) return false;
+    if (!this.on || !this.buf || this.hold) return false;
     this.hush(0.05); hit = ac.createBufferSource(); hitGain = ac.createGain(); hitGain.gain.value = this.gain(0.95); hit.buffer = this.buf; hit.connect(hitGain).connect(bus); hit.start(0, this.skip); return true;
   },
   hush(secs = 0.5) { if (!hit) return; try { hitGain.gain.setTargetAtTime(0, ac.currentTime, secs); hit.stop(ac.currentTime + secs * 5); } catch {} hit = null; },

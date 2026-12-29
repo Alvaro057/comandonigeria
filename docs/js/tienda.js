@@ -82,7 +82,7 @@ export async function shop(app, me, { refresh, route, head, drawNav, arg }) {
       <p class="until">Nueva rotación en <b data-until></b></p></div>
     <section id="t-para-ti"><div class="sec"><h2>Para ti</h2><span>${aff ? `${aff} a tu alcance` : ""}</span></div><p class="hint">Selección exclusiva para ti. Bits ganados hoy: ${me.bits_today} de ${me.bits_day}.</p>
       ${GROUPS.map(([t, ks]) => { const l = rest.filter((a) => ks.includes(a.kind)).sort((x, y) => x.mine - y.mine || ks.indexOf(x.kind) - ks.indexOf(y.kind) || y.price - x.price); return l.length ? `<h3 class="wgroup">${t}</h3><div class="wares">${l.map(ware).join("")}</div>` : ""; }).join("")}</section>`,
-    canciones: () => `${songs.length ? `<section id="t-musica"><div class="sec"><h2>Canciones</h2><span>${songs.filter((a) => a.mine).length} de ${songs.length}</span></div><p class="hint">Para jugar en Pisa Alpargatas. Toca una para escuchar el estribillo.</p><div class="wares">${songs.map(ware).join("")}</div></section>` : ""}`,
+    canciones: () => `${songs.length ? `<section id="t-musica"><div class="sec"><h2>Canciones</h2><span>${songs.filter((a) => a.mine).length} de ${songs.length}</span></div><p class="hint">Para jugar en Pisa Alpargatas y para escucharlas enteras. Toca una para oír el estribillo.</p><a class="btn line" href="#/musica">${icon("music")} Escuchar las mías</a><div class="wares">${songs.map(ware).join("")}</div></section>` : ""}`,
   };
   const tabs = [["ofertas", "Ofertas"], ["sobres", "Sobres"], ["adornos", "Adornos"], songs.length && ["canciones", "Canciones"]].filter(Boolean); let tab = tabs.some(([k]) => k === arg) ? arg : "ofertas";
   const paint = () => {
