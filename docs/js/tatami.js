@@ -3,7 +3,7 @@ import { rpc, photo, upload, removeFiles } from "./api.js";
 import { $, $$, esc, fmt, icon, ava, cardHTML, backHTML, matHTML, my, gift, giftIcon, loadPhotos, setPhoto, pour, toast, run, sheet, ask, sound, calm, wait } from "./ui.js";
 import { sparks } from "./pack.js";
 import { BELT, beltSVG } from "./cinturon.js";
-import { EL, elIcon, blast, finisher, demo } from "./efectos.js";
+import { EL, elIcon, clash, trioShow, versus, finisher, demo } from "./efectos.js";
 import { sample, ready as dressUp } from "./looks.js";
 
 export { EL, elIcon };
@@ -138,6 +138,8 @@ function arena(f, me, ctx) {
     <div class="tcent"><div class="tslot" data-sm></div><p class="say" aria-live="polite"></p><div class="tslot" data-sr></div></div>
     <div class="trow" data-mw aria-label="Tus trofeos"></div><div class="thand2" role="group" aria-label="Tu mano"></div>`;
   $("#overlay").append(el); const fx = sparks($(".afx", el)), sm = $("[data-sm]", el), sr = $("[data-sr]", el), say = $(".say", el), hand = $(".thand2", el);
+  // Tocar la mesa durante la animación la acelera
+  let rush = false; const hold = (ms) => wait(rush ? Math.min(60, ms / 5) : ms); el.addEventListener("pointerdown", (e) => { if (busy && !e.target.closest("button, .end, .beltup, .senin")) rush = true; });
   let busy = false, sent = false, over = false, end = Date.now() + (live ? f.left ?? T : T) * 1000, quiet = calm();
   // La miniatura debajo, para que la carta nunca salga vacía mientras llega la foto grande
   const under = async (x, c) => { const u = await photo(c.thumb_path), ph = $(".ph", x); if (u && ph) ph.style.background = `center / cover url("${u}")`; };
@@ -152,6 +154,7 @@ function arena(f, me, ctx) {
     const bk = $(".tbacks2", el); if (bk.children.length !== f.rhand) bk.innerHTML = Array.from({ length: f.rhand }, () => `<div>${backHTML(live ? f.look?.back : { s: "carbono" })}</div>`).join("");
     row($("[data-mw]", el), f.won); row($("[data-rw]", el), f.rwon); sm.innerHTML = sr.innerHTML = ""; loadPhotos(el);
     const d = danger(f.rwon), w = f.hand.some((c) => trio([...f.won, c]));
+    el.classList.toggle("peligro", !!d.length); el.classList.toggle("gloria", !d.length && w); if (d.length && !quiet) { sound.beat(); setTimeout(() => el.isConnected && !over && sound.beat(), 420); }
     tell(!f.turn ? "Elige una carta" : d.length ? `Le falta ${new Intl.ListFormat("es", { type: "disjunction" }).format(d.map((e) => `<b style="color:${EL[e][3][0]}">${EL[e][0].toLowerCase()}</b>`))} para ganar` : w ? "Con las que brillan puedes ganar" : "Tu turno", d.length ? "bad" : w ? "gold" : "");
   };
   async function act(i) {
@@ -163,7 +166,7 @@ function arena(f, me, ctx) {
   // Lo que ha pasado en la ronda, y a por la siguiente
   let mine = null;
   async function next(r, was, btn, i = null) {
-    busy = true; sent = false; f = r; hand.classList.add("off"); await play(was, btn); if (!el.isConnected) return; if (f.status !== "live") return finish(); paint(); if (!quiet) [...hand.children].forEach((b, k) => (!btn || k === (i ?? [...was.hand].findIndex((c, q) => c.id !== f.hand[q]?.id))) && b.animate([{ transform: "translate(120%, 60px) rotate(18deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, easing: "cubic-bezier(.2,.9,.3,1)" })); sound.slide(0.3); hand.classList.remove("off"); busy = false; mine = null; end = Date.now() + (live ? Math.min(26, (f.left ?? T)) : T) * 1000;
+    busy = true; sent = false; f = r; hand.classList.add("off"); await play(was, btn); if (!el.isConnected) return; if (f.status !== "live") return finish(); paint(); if (!quiet) [...hand.children].forEach((b, k) => (!btn || k === (i ?? [...was.hand].findIndex((c, q) => c.id !== f.hand[q]?.id))) && b.animate([{ transform: "translate(120%, 60px) rotate(18deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, easing: "cubic-bezier(.2,.9,.3,1)" })); sound.slide(0.3); hand.classList.remove("off"); busy = false; rush = false; mine = null; end = Date.now() + (live ? Math.min(26, (f.left ?? T)) : T) * 1000;
   }
   // Contra una persona, se mira cada poco si ya ha jugado
   async function poll() {
@@ -185,14 +188,12 @@ function arena(f, me, ctx) {
     if (w === "x") { tell("Empate: nadie se la lleva"); sound.thud(); await wait(quiet ? 700 : 1150); return; }
     const W = w === "me" ? a : b, L = w === "me" ? b : a, [wb, lb] = w === "me" ? [sm, sr] : [sr, sm], pal = EL[W.el][3], same = W.el === L.el, [x, y] = mid(lb), [wx, wy] = mid(wb);
     tell(same ? `${W.n} gana a ${L.n}` : `El ${EL[W.el][0].toLowerCase()} ${VERB[W.el]}`.replace("El planta", "La planta").replace("El agua", "El agua"), w === "me" ? "good" : "bad");
-    if (!quiet) {
-      wb.firstElementChild.animate([{ transform: "none" }, { transform: "scale(1.16)", offset: 0.4 }, { transform: "scale(1.06)" }], { duration: 420, fill: "forwards" }); fx.ring(wx, wy, pal[0], 9); sound.whoosh(); await wait(170); blast(el, fx, W.el, (w === "me" ? my.look : f.look || {}).golpe?.s, x, y, wx, wy);
-      lb.firstElementChild.animate([{ transform: "none", filter: "none" }, { transform: "scale(.94) rotate(4deg)", filter: "brightness(2)", offset: 0.2 }, { transform: "scale(.82) rotate(9deg)", filter: "grayscale(1) brightness(.35)" }], { duration: 480, fill: "forwards" }); await wait(620);
-    } else { lb.firstElementChild.style.filter = "grayscale(1) brightness(.4)"; sound.thud(); await wait(600); }
+    if (!quiet) { await clash(el, fx, { W: wb.firstElementChild, L: lb.firstElementChild, win: W, lose: L, me: w === "me", st: (w === "me" ? my.look : f.look || {}).golpe?.s, hold }); if (!el.isConnected) return; }
+    else { lb.firstElementChild.style.filter = "grayscale(1) brightness(.4)"; sound.thud(); await wait(600); }
     // El trofeo vuela a su sitio
     const box = $(w === "me" ? "[data-mw]" : "[data-rw]", el), won = w === "me" ? f.won : f.rwon; row(box, won, set); const chip = [...$$(".tch", box.children[W.el])].at(-1);
     if (chip && !quiet) { const [cx, cy] = mid(chip); chip.animate([{ transform: `translate(${wx - cx}px, ${wy - cy}px) scale(3)`, opacity: 0.4 }, { transform: "none", opacity: 1 }], { duration: 380, easing: "cubic-bezier(.4,0,.3,1.2)" }); await wait(360); fx.burst(cx, cy, pal, 18, 0.5); sound.bell(w === "me" ? 988 : 440, 0, 0.6, 0.14); }
-    if (f.status !== "live" && set) { $$(".tch.trio", box).forEach((c, i) => !quiet && c.animate([{ scale: 1 }, { scale: 1.6 }, { scale: 1 }], { duration: 420, delay: i * 130, fill: "both" })); tell(w === "me" ? "¡Trío!" : `${esc(rival)} completa su trío`, w === "me" ? "gold" : "bad"); sound.boom(0.6); }
+    if (f.status !== "live" && set) { tell(w === "me" ? "¡Trío!" : `${esc(rival)} completa su trío`, w === "me" ? "gold" : "bad"); await trioShow(el, fx, $$(".tch.trio", box), won.filter((c) => set.includes(c.id)), hold); if (!el.isConnected) return; }
     await wait(quiet ? 300 : f.status !== "live" ? 900 : 520); if (f.status !== "live" && el.isConnected) { const r = (w === "me" ? my.look : f.look || {}).remate?.s; r ? await finisher(el, fx, r) : await wait(quiet ? 0 : 500); }
   }
   async function finish() {
@@ -211,5 +212,6 @@ function arena(f, me, ctx) {
   const clock = setInterval(() => { if (!el.isConnected) return clearInterval(clock); const n = over || !end || document.hidden ? null : Math.max(0, Math.ceil((end - Date.now()) / 1000)), t = $("[data-tm]", el); t.textContent = n ?? ""; t.classList.toggle("low", n !== null && n <= 5); if (n !== null && n <= 5 && n > 0 && !sent && !busy) sound.tone(880, 0, 0.06, 0.1, "square"); if (n === 0 && !live && !busy && !$("#overlay > .sheet")) act(null); }, 500);
   document.addEventListener("visibilitychange", function back() { if (!el.isConnected) return document.removeEventListener("visibilitychange", back); if (!live && !document.hidden && end) end = Date.now() + T * 1000; });
   if ((boss || exam) && !f.turn) { end = 0; busy = true; entrance(el, boss ? "Combate por el cinturón negro" : `Examen de ${BELT[exam][0]}`, boss ? pick1(["Enséñame lo que has aprendido.", "He visto pasar a muchos. Casi ninguno vuelve contento.", "Tranquilo, que solo duele el orgullo."]) : "Yo miro. Demuéstrame que te lo mereces.").then(() => { if (!el.isConnected || over) return; busy = false; end = Date.now() + T * 1000; }); }
+  else if (!f.turn && !quiet) { if (!live) { end = 0; busy = true; } versus(el, `${ava(me.display_name, "md")}<b>${esc(me.display_name)}</b>${beltSVG(me.tatami?.belt || 0)}`, `${live ? ava(rival, "md") : `<span class="botf">${icon("game")}</span>`}<b>${esc(rival)}</b>${beltSVG(live ? f.rbelt || 0 : Math.min(7, f.level - 1))}`, hold).then(() => { if (live || !el.isConnected || over) return; busy = false; end = Date.now() + T * 1000; }); }
   paint(); if (f.acted) { sent = true; hand.classList.add("off"); tell(`Esperando a ${esc(rival)}`); } if (live) poll(); sound.boom(0.3); if (!quiet) [...hand.children].forEach((b, i) => b.animate([{ transform: "translateY(150px) rotate(10deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 360, delay: 90 * i, easing: "cubic-bezier(.2,.9,.3,1.1)", fill: "backwards" }));
 }

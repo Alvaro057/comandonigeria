@@ -6,9 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zze";
+export const EDITION = "1.1-zzf";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzf", "todos", "Combates mucho más espectaculares: las cartas chocan, el fuego quema, el agua arrasa y la planta enreda. Toca la mesa para acelerar"],
   ["1.1-zze", "todos", "El Tatami: arreglado que en el iPhone la carta del rival saliera del revés, las cartas vacías al chocar y las prestadas sin foto"],
   ["1.1-zzc", "todos", "El Tatami: para subir de cinturón ahora hay que aprobar un examen contra un bot. Dos intentos al día"],
   ["1.1-zzc", "admin", "Sensei Johoho es el maestro del Tatami. Su foto se pone en El Tatami, en el cuadro En pruebas"],
