@@ -1,11 +1,11 @@
 // Escenarios dibujados solo para Pisa Alpargatas. El suelo está en y = 0 y lo alto es negativo; ocupan 360 de ancho y dejan libre el centro, por donde sale la pista.
 // st: lo que no se mueve (se pinta una vez). an: lo que baila. E: t segundos, nb compases, bt pulso (1 en el golpe), lvl fuerza de la canción
 const PI = Math.PI, S = Math.sin, abs = Math.abs, seed = (n) => () => ((n = (n * 16807) % 2147483647) / 2147483647), P2 = new Map(), path = (d) => P2.get(d) || (P2.set(d, new Path2D(d)), P2.get(d));
-const sh = (g, d, f, s, w = 2, gl = 0) => { const p = typeof d === "string" ? path(d) : d; if (gl) { g.shadowColor = s || f; g.shadowBlur = gl; } if (f) { g.fillStyle = f; g.fill(p); } if (s) { g.strokeStyle = s; g.lineWidth = w; g.stroke(p); } g.shadowBlur = 0; };
+export const sh = (g, d, f, s, w = 2, gl = 0) => { const p = typeof d === "string" ? path(d) : d; if (gl) { g.shadowColor = s || f; g.shadowBlur = gl; } if (f) { g.fillStyle = f; g.fill(p); } if (s) { g.strokeStyle = s; g.lineWidth = w; g.stroke(p); } g.shadowBlur = 0; };
 const both = (g, fn) => { fn(g, 0); g.save(); g.translate(360, 0); g.scale(-1, 1); fn(g, 1); g.restore(); };
-const put = (g, x, y, r, sx, sy, fn) => { g.save(); g.translate(x, y); if (r) g.rotate(r); g.scale(sx, sy); fn(g); g.restore(); };
-const ball = (g, x, y, r, f) => { g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
-const halo = (g, x, y, r, c, a = 0.5) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c); q.addColorStop(1, `${c.slice(0, 7)}00`); const o = g.globalAlpha; g.globalAlpha = o * a; g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); g.globalAlpha = o; };
+export const put = (g, x, y, r, sx, sy, fn) => { g.save(); g.translate(x, y); if (r) g.rotate(r); g.scale(sx, sy); fn(g); g.restore(); };
+export const ball = (g, x, y, r, f) => { g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+export const halo = (g, x, y, r, c, a = 0.5) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c); q.addColorStop(1, `${c.slice(0, 7)}00`); const o = g.globalAlpha; g.globalAlpha = o * a; g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); g.globalAlpha = o; };
 const sky = (g, ...c) => { const q = g.createLinearGradient(0, -230, 0, 10); c.forEach((x, i) => q.addColorStop(i / (c.length - 1), x)); g.fillStyle = q; g.fillRect(0, -230, 360, 292); };
 const floor = (g, a, b) => { const q = g.createLinearGradient(0, 0, 0, 62); q.addColorStop(0, a); q.addColorStop(1, b); g.fillStyle = q; g.fillRect(0, 0, 360, 62); };
 const dots = (g, n, c, top = -225, bot = -50) => { const r = seed(n * 7 + 3); g.fillStyle = c; for (let i = 0; i < n; i++) { g.globalAlpha = 0.3 + r() * 0.6; g.beginPath(); g.arc(r() * 360, top + r() * (bot - top), 0.5 + r() * 0.9, 0, 7); g.fill(); } g.globalAlpha = 1; };

@@ -8,10 +8,12 @@ import { pistaHTML } from "./pistas.js";
 import { fondoHTML } from "./fondos.js";
 import { glyph } from "./efectos.js";
 import { SEASONS, seasonStyles } from "./temporadas.js";
-seasonStyles();
+import { mascotaHTML, live } from "./mascotas.js";
+import { mini, paintMini, nameStyles } from "./pisadas.js";
+seasonStyles(); nameStyles();
 
-export const KIND = { frame: "Marco de perfil", back: "Dorso de cartas", mat: "Tapete de combate", title: "Título", fx: "Efecto de perfil", banner: "Fondo de vitrina", cardframe: "Marco de cartas", glow: "Efecto de carta", golpe: "Golpes del Tatami", remate: "Remate del Tatami", pista: "Colores de pista", fondo: "Fondo animado de pista", song: "Canción" };
-export const KINDS = { frame: "Marcos de perfil", title: "Títulos", fx: "Efectos de perfil", banner: "Fondos de vitrina", back: "Dorsos de cartas", mat: "Tapetes de combate", cardframe: "Marcos de cartas", glow: "Efectos de carta", golpe: "Golpes del Tatami", remate: "Remates del Tatami", pista: "Colores de Pisa Alpargatas", fondo: "Fondos de Pisa Alpargatas", song: "Canciones" };
+export const KIND = { frame: "Marco de perfil", back: "Dorso de cartas", mat: "Tapete de combate", title: "Título", fx: "Efecto de perfil", banner: "Fondo de vitrina", cardframe: "Marco de cartas", glow: "Efecto de carta", golpe: "Golpes del Tatami", remate: "Remate del Tatami", pista: "Colores de pista", fondo: "Fondo animado de pista", mascota: "Mascota", zapa: "Alpargatas", nota: "Notas de pista", nombre: "Nombre con efecto", song: "Canción" };
+export const KINDS = { frame: "Marcos de perfil", title: "Títulos", fx: "Efectos de perfil", banner: "Fondos de vitrina", back: "Dorsos de cartas", mat: "Tapetes de combate", cardframe: "Marcos de cartas", glow: "Efectos de carta", golpe: "Golpes del Tatami", remate: "Remates del Tatami", pista: "Colores de Pisa Alpargatas", fondo: "Fondos de Pisa Alpargatas", mascota: "Mascotas", zapa: "Alpargatas", nota: "Notas de Pisa Alpargatas", nombre: "Nombres con efecto", song: "Canciones" };
 const BIT = { confeti: "", notas: "", destellos: "✦", fuego: "", corazones: "♥", burbujas: "", billetes: "", nieve: "" };
 for (const k in SEASONS) BIT[k] = "";
 const rain = (s) => (s in BIT ? `<div class="pfx px-${s}" aria-hidden="true">${Array.from({ length: s === "fuego" ? 18 : 12 }, (_, i) => `<i style="left:${((i * 37) % 97) + 1}%;--d:${(-(i * 0.83) % 5).toFixed(2)}s;--t:${(3.4 + ((i * 7) % 5) * 0.55).toFixed(2)}s;--s:${(0.65 + ((i * 5) % 6) * 0.13).toFixed(2)};--w:${((i % 5) - 2) * 14}px">${BIT[s]}</i>`).join("")}</div>` : "");
@@ -24,6 +26,7 @@ export function dress(el, look) {
   if (!el || !look) return; const b = look.banner, f = look.fx;
   if (b) { el.classList.add("bn", b.p ? "bn-img" : `bn-${b.s}`); if (b.p) image(el, b.p); else { el.dataset.bk = b.s; el.insertAdjacentHTML("afterbegin", moves(b.s)); soon.observe(el); } }
   if (f) el.insertAdjacentHTML("afterbegin", rain(f.s));
+  if (look.mascota) { el.insertAdjacentHTML("beforeend", `<div class="mypet">${mascotaHTML(look.mascota.s)}</div>`); el.classList.add("haspet"); $$("[data-mas]", el).forEach(live); }
 }
 export function sample(a, me) {
   if (a.kind === "frame") return `<div class="smp">${ava(me.display_name, "md", a.style)}</div>`;
@@ -33,15 +36,20 @@ export function sample(a, me) {
   if (a.kind === "back") return `<div class="smp"><div class="smc">${backHTML({ s: a.style, p: a.image })}</div></div>`;
   if (a.kind === "mat") return `<div class="smp flat">${matHTML({ s: a.style, p: a.image })}</div>`;
   if (a.kind === "golpe") return `<div class="smp gsm gs-${esc(a.style)}">${[0, 1, 2].map((e) => `<i>${glyph(e, a.style)}</i>`).join("")}</div>`;
+  if (a.kind === "remate" && SEASONS[a.style]) return `<div class="smp rsea px-${esc(a.style)}"><i></i><i></i><i></i></div>`;
   if (a.kind === "remate") return `<div class="smp rsm r-${esc(a.style)}"><i></i></div>`;
   if (a.kind === "pista") return `<div class="smp">${pistaHTML(a.style)}</div>`;
   if (a.kind === "fondo") return `<div class="smp">${fondoHTML(a.style)}</div>`;
+  if (a.kind === "mascota") return `<div class="smp">${mascotaHTML(a.style)}</div>`;
+  if (a.kind === "zapa" || a.kind === "nota") return `<div class="smp">${mini(a.kind, a.style)}</div>`;
+  if (a.kind === "nombre") return `<div class="smp"><b class="nmx nm-${esc(a.style)} nmsmp">${esc(me.display_name)}</b></div>`;
   if (a.kind === "glow") return `<div class="smp"><div class="smc gls"><div class="card t5"><div class="ph">${crown()}</div><i class="fr"></i></div>${glowHTML({ s: a.style })}</div></div>`;
   if (a.kind === "cardframe") return `<div class="smp"><div class="smc two" data-cf="${a.style}">${[5, 3].map((t) => `<div class="card t${t}"><div class="ph">${crown()}</div><i class="fr"></i></div>`).join("")}</div></div>`;
   return `<div class="smp">${a.image ? `<img alt="" class="sgc" data-photo="${esc(a.image)}">` : disc(a.name)}</div>`;
 }
 // Lo que las muestras necesitan una vez en pantalla
 export function ready(el) {
+  $$("[data-mas]", el).forEach(live); $$("[data-pm]", el).forEach(paintMini);
   $$("[data-cf]", el).forEach((x) => [3, 5].forEach((t) => x.style.setProperty(`--frame-${t}`, frameURL(t, x.dataset.cf))));
   $$("[data-bn]", el).forEach((x) => image(x, x.dataset.bn)); $$(".smp[data-bk]", el).forEach((x) => soon.observe(x)); loadPhotos(el);
 }

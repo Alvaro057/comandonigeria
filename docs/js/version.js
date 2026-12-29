@@ -6,9 +6,12 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzs";
+export const EDITION = "1.1-zzt";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzt", "todos", "Mascotas que bailan en tu perfil, en Pisa Alpargatas y cuando ganas en El Tatami"],
+  ["1.1-zzt", "todos", "Alpargatas, notas y nombres con efecto para personalizarte, en las tiendas"],
+  ["1.1-zzt", "todos", "El Pase de Reyes trae 5 artículos exclusivos más: mascota, alpargatas, notas, nombre y remate"],
   ["1.1-zzs", "todos", "Modo espectador en Pisa Alpargatas: mira en directo a quien esté jugando y mándale reacciones"],
   ["1.1-zzr", "todos", "Intercambios: si te piden una carta que no tienes repetida, te lo avisa bien claro antes de aceptar"],
   ["1.1-zzq", "todos", "En el pase puedes ver en marcha el fondo y los colores de Pisa Alpargatas: toca el premio"],

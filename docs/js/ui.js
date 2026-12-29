@@ -77,7 +77,7 @@ export const colHue = new Map();   // color de cada sobre de colección
 export const avatars = {};
 // Aspecto de cada uno (marco, título, efecto, fondo) y el mío completo (también dorso y marco de cartas)
 export const looks = {}, my = { look: {} };
-export const ava = (name, cls = "sm", fr = looks[name]?.frame?.s) => `<div class="ava ${cls} ${fr ? `fr-${fr}` : ""} ${looks[name]?.prem ? "prem" : ""}">${esc((name || "?")[0].toUpperCase())}${avatars[name] ? `<img alt="" data-photo="${esc(avatars[name])}">` : ""}</div>`;
+export const ava = (name, cls = "sm", fr = looks[name]?.frame?.s) => `<div class="ava ${cls} ${fr ? `fr-${fr}` : ""} ${looks[name]?.prem ? "prem" : ""} ${looks[name]?.nombre ? `nm-${looks[name].nombre.s}` : ""}">${esc((name || "?")[0].toUpperCase())}${avatars[name] ? `<img alt="" data-photo="${esc(avatars[name])}">` : ""}</div>`;
 // Marco propio de Lealtad: si el admin ha subido uno, sustituye al dibujado
 let framed = null;
 export async function useFrame(path) {
