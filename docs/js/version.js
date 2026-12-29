@@ -6,9 +6,13 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzr";
+export const EDITION = "1.1-zzzs";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzs", "todos", "Ztarders: puesto de contrabando en cada mapa, con chaleco, machete, hacha, molotov, granadas de hielo y señuelos. Las ventanas se refuerzan con chapa"],
+  ["1.1-zzzs", "todos", "Ztarders: hay alguien pasando hambre en cada mapa. Si le das de comer, se va contigo"],
+  ["1.1-zzzs", "todos", "Ztarders: 51 objetos nuevos en la tienda, con cascos, mochilas, gestos para el equipo y lápidas"],
+  ["1.1-zzzs", "todos", "Pase de Reyes: la pista de hielo sale del nivel 6 y se queda solo en Navidad 2026. En su lugar, 60 bits"],
   ["1.1-zzzr", "todos", "Con el Pase Premium subes de nivel del pase un 50 % más rápido"],
   ["1.1-zzzr", "todos", "Ztarders: las bonificaciones son ahora objetos de verdad, y arriba ves cuánto les queda"],
   ["1.1-zzzr", "todos", "Ztarders: nueva pantalla al morir, con quien te mató, tu ronda, tu mejor arma y tus números"],
@@ -34,7 +38,6 @@ const CHANGES = [
   ["1.1-zzze", "todos", "Ztarders tiene su propia pantalla, con trajes, camuflajes, muertes y linternas. Cada vez que completes su secreto te llevas un objeto que no se vende"],
   ["1.1-zzzd", "todos", "Pisa Alpargatas: Experto tiene muchas más notas, Navidad 2026 se juega en la pista de hielo y el sonido se calibra también con tus teclas"],
   ["1.1-zzzc", "todos", "Puedes quitar la música de los menús y dejar solo la de los juegos, en tu perfil o en Mi música"],
-  ["1.1-zzzb", "todos", "Pase de Reyes: pista de hielo y nieve para Pisa Alpargatas en el nivel 6"],
   ["1.1-zzza", "todos", "Ztarders se vuelve serio: casino abandonado, rondas en números romanos, voz del casino y opción de quitar las caras. Además, esconde secretos. Quien llegue hasta el final se lleva algo que no se puede comprar"],
   ["1.1-zzz", "admin", "Pase: puedes subir una canción nueva desde el propio pase"],
   ["1.1-zzy", "admin", "Pase: hueco propio para añadir una canción de Pisa Alpargatas, en el nivel que quieras y de pago o para todos"],

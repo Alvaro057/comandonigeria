@@ -31,7 +31,7 @@ const SPOTS = [
   { k: "perk", id: "ojo", x: 48, y: 9, room: 5, solid: 1 }, { k: "perk", id: "botin", x: 34, y: 9, room: 5, solid: 1 }, { k: "perk", id: "chispa", x: 15, y: 9, room: 4, solid: 1 }, { k: "perk", id: "mula", x: 17, y: 3, room: 6, solid: 1 },
   { k: "trap", i: 0, d: 2, x: 22, y: 32, room: 3 }, { k: "trap", i: 1, d: 7, x: 16, y: 20, room: 3 }, { k: "bench", x: 1, y: 18, room: 4, solid: 1 },
   { k: "suit", i: 0, x: 28, y: 32, room: 0 }, { k: "suit", i: 1, x: 4, y: 26, room: 1 }, { k: "suit", i: 2, x: 16, y: 26, room: 3 }, { k: "suit", i: 3, x: 0, y: 11, room: 4 }, { k: "safe", x: 19, y: 11, room: 6 },
-  { k: "power", x: 18, y: 16, room: 3 }, { k: "up", x: 24, y: 7, w: 2, room: 6, solid: 1 },
+  { k: "tienda", x: 29, y: 31, w: 2, room: 3, solid: 1 }, { k: "power", x: 18, y: 16, room: 3 }, { k: "up", x: 24, y: 7, w: 2, room: 6, solid: 1 },
   { k: "box", x: 13, y: 43, w: 2, room: 1, solid: 1 }, { k: "box", x: 35, y: 43, w: 2, room: 2, solid: 1 }, { k: "box", x: 13, y: 25, w: 2, room: 4, solid: 1 }, { k: "box", x: 35, y: 25, w: 2, room: 5, solid: 1 }, { k: "box", x: 24, y: 31, w: 2, room: 3, off: 1 },
 ].filter((s) => !s.off);
 const WELL = [25 * T, 24.5 * T], WHEEL = [37 * T + 33, 30 * T + 32], SOULS = 15;   // la fuente y la ruleta del secreto

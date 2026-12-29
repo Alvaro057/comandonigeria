@@ -21,3 +21,24 @@ const COSAS = {
 };
 const memo = {}; export const cosa = (k, q = 3) => (memo[`${k}${q}`] ||= cv(44, 44, (g) => { g.translate(22, 23); COSAS[k](g); }, q));
 const url = {}; export const cosaURL = (k) => (url[k] ||= cosa(k, 3).toDataURL());
+
+// ── El perro que se encuentra ── c: { x, y, st, a (1 derecha, -1 izquierda), wob, bite, lv, mv }
+const PELO = { casino: ["#a8703a", "#d8b080", "#6a4020"], navidad: ["#d8c8b0", "#f4ece0", "#a08a6c"] };
+export function chucho(g, c, t, map) {
+  const [p1, p2, p3] = PELO[map] || PELO.casino, hungry = c.st === "hambre", s = 0.94 + (c.lv || 0) * 0.07, w = c.wob * 1.5, run = c.mv ? 1 : 0, up = Math.abs(Math.sin(w)) * 2.6 * run, D = (d, f, l = 1.1) => sh(g, d, f, K, l), leg = (x, y, k) => { const q = Math.sin(w + k) * 6 * run; for (const [lw, col] of [[4.600, K], [3, k > 2.5 ? p3 : p1]]) { g.strokeStyle = col; g.lineWidth = lw; g.lineCap = "round"; g.beginPath(); g.moveTo(x, y); g.lineTo(x + q * 0.4, y + 5); g.lineTo(x + q, 9.500); g.stroke(); } };
+  g.save(); g.fillStyle = "#0006"; g.beginPath(); g.ellipse(c.x, c.y + 9, 17 * s, 5 * s, 0, 0, PI2); g.fill(); g.translate(c.x + (c.bite > 0 ? 5 * c.a : 0) + (hungry ? Math.sin(t * 26) * 0.35 : 0), c.y - up); g.scale(c.a * s, s);
+  if (hungry) {   // sentado y en los huesos
+    D("M-11 9Q-17 4-20 8-16 11-10 10Z", p1); D("M-12 9Q-15-2-6-7 0-14 6-12 8-2 6 9H2L1 1-2 9Z", p1); g.strokeStyle = p3; g.lineWidth = 1; for (const x of [-7, -4, -1]) { g.beginPath(); g.moveTo(x, -4); g.quadraticCurveTo(x + 2, 0, x, 4); g.stroke(); } D("M3 0L2 9H6L6 0Z", p1); D("M1-13Q2-22 9-22 13-21 14-18L20-15Q21-12 17-11L10-10Q4-8 1-13Z", p1); D("M4-20Q-1-17 0-9 4-9 6-15Z", p3); sh(g, "M13-13L20-14Q20-11 16-11Z", p2); ball(g, 20, -14.5, 1.5, "#17100c"); ball(g, 11, -17.5, 1.5, "#17100c"); ball(g, 11.4, -18, 0.5, "#fff"); sh(g, "M8.500-20L12-19.5", null, p3, 1);
+    g.restore(); const y = c.y - 46 + Math.sin(t * 2) * 2; g.save(); g.translate(c.x + 14 * c.a, y); g.globalAlpha = 0.94; for (const [x, q, r] of [[-9 * c.a, 19, 2], [-6 * c.a, 14, 3]]) ball(g, x, q, r, "#f4efe6"); ball(g, 0, 0, 14, "#f4efe6"); g.drawImage(cosa("carne"), -13, -14, 27, 27); g.restore(); g.globalAlpha = 1; return;
+  }
+  leg(-9, 0, 2.900); leg(9, 0, 3.700); const tail = Math.sin(t * (run ? 14 : 9)) * 4; for (const [lw, col] of [[4.800, K], [3.200, p1]]) { g.strokeStyle = col; g.lineWidth = lw; g.lineCap = "round"; g.beginPath(); g.moveTo(-13, -5); g.quadraticCurveTo(-19, -9, -20 + tail * 0.4, -16 + Math.abs(tail) * 0.3); g.stroke(); }
+  D("M-14-7Q-6-11 8-10L14-12Q16-6 12-1 0 3-12 1-16-2-14-7Z", p1); sh(g, "M-10 0Q0 3 11-1L12 0Q0 4-10 1Z", p2); leg(-11, 0, 0); leg(7, 0, 0.8);
+  D("M9-10Q8-20 15-21 20-21 21-17L28-14Q29-10 25-9L17-8Q12-6 9-10Z", p1); D("M13-20Q7-19 8-11 12-9 14-15Z", p3); sh(g, "M20-12L28-13Q28-9 24-9Z", p2); ball(g, 28, -13.5, 1.7, "#17100c"); ball(g, 18.500, -16.500, 1.5, "#17100c"); ball(g, 19, -17, 0.5, "#fff"); if (c.bite > 0) { sh(g, "M20-9L28-8 21-5Z", "#7a1410", K, 0.8); g.fillStyle = "#fff"; g.fillRect(23, -9, 1.200, 2.400); } else if (!run) sh(g, "M22-9Q26-8 24-4 21-4 21-8Z", "#e0607a", K, 0.7);
+  sh(g, "M9.500-10Q12-6 16-7", null, "#c8281e", 3); ball(g, 13, -5.200, 1.900, "#f0c040"); if (c.lv > 1) sh(g, "M-8-9L2-9 1-3-8-3Z", "#4a5838", K, 1); if (c.lv > 2) for (const x of [9.500, 12.500, 15.500]) sh(g, `M${x - 1}-8l1-3.500 1 3.500z`, "#c8ced8", K, 0.5);
+  g.restore();
+}
+// El puesto de contrabando: una mesa hecha con cajas, con su farolillo
+export function puesto(g, x, y, t) {
+  g.fillStyle = "#0007"; g.beginPath(); g.ellipse(x, y + 16, 36, 9, 0, 0, PI2); g.fill(); for (const [a, b] of [[-31, 28], [3, 28]]) { box(g, x + a, y - 6, b, 22, 1, "#5a4026", K, 1.400); g.strokeStyle = "#33220f"; g.lineWidth = 1.300; g.strokeRect(x + a + 3, y - 3, b - 6, 16); g.beginPath(); g.moveTo(x + a + 3, y - 3); g.lineTo(x + a + b - 3, y + 13); g.stroke(); } box(g, x - 35, y - 14, 70, 11, 1.500, "#3c4a34", K, 1.500); g.fillStyle = "#ffffff14"; g.fillRect(x - 34, y - 13, 68, 2.500);
+  for (const [k, a, q] of [["chaleco", -23, 25], ["machete", -3, 25], ["fuego", 14, 21]]) g.drawImage(cosa(k), x + a - q / 2, y - 17 - q / 2, q, q); g.strokeStyle = K; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 30, y - 8); g.lineTo(x + 30, y - 32); g.stroke(); box(g, x + 26, y - 34, 8, 10, 2, "#ffcf6a", K, 1.300);
+}

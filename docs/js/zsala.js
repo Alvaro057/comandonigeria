@@ -6,7 +6,7 @@ import { retos } from "./zretos.js";
 import { launch } from "./arcade.js";
 import { MAPAS } from "./zmapas.js";
 
-const lookOf = (me) => Object.fromEntries(["zpiel", "zarma", "zmuerte", "zluz"].filter((k) => me.look?.[k]?.s).map((k) => [k, { s: me.look[k].s }]));
+const lookOf = (me) => Object.fromEntries(["zpiel", "zarma", "zmuerte", "zluz", "zgorro", "zmoch", "zgesto", "zlapida"].filter((k) => me.look?.[k]?.s).map((k) => [k, { s: me.look[k].s }]));
 const full = async (me) => { const r = await retos().catch(() => ({})); return { ...lookOf(me), maes: Object.keys(r).filter((k) => r[k].done && r[k].on) }; };
 export const crear = async (me, ctx, map = "casino", hard = false) => { sound.ctx(); const l = await full(me); room(await rpc("zt_crear", { p_map: map, p_hard: hard }), me, ctx, l); };
 export const accept = async (id, me, ctx) => { sound.ctx(); const l = await full(me); room(await rpc("zt_responder", { p_room: id, p_ok: true }), me, ctx, l); };

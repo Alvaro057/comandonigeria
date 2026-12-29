@@ -48,12 +48,12 @@ export function sala(v, look, on) {
     } catch (e) { out = mine.concat(out); if (!off && (e.code === "ZT_GONE" || ++fails > 8) && !playing) return on.gone?.(); }
     if (!off && !S.gone) { clearTimeout(timer); timer = setTimeout(poll, out.length ? 200 : playing && now() > fast ? 4000 : 1300); }
   }
-  const hello = setInterval(() => { if (playing) { const l = !host && L.get(boss); if (l && l.quiet > 4500) { fast = now() + 5000; if (l.quiet > 6000) hey(); } return; } for (const l of L.values()) if (l.up) l.send({ hola: look }); if (!host && v.status === "live" && !L.get(boss)?.up) hey(); on.change?.(); }, 1200);
-  const S = { v, id, me, looks, up: (u) => u === me || !!L.get(u)?.up, link: (u) => L.get(u), poll, get host() { return host; }, get boss() { return boss; },
+  const hello = setInterval(() => { if (playing) { const l = !host && L.get(boss); if (l && l.quiet > 4500) { fast = now() + 5000; if (l.quiet > 6000) hey(); } return; } for (const l of L.values()) if (l.up) l.send({ hola: look }); if (!host && v.status === "live" && !L.get(boss)?.up) hey(); on.change?.(); }, 500);
+  const S = { v, id, me, looks, up: (u) => u === me || !!(L.get(u)?.up && (!host || looks[u])), link: (u) => L.get(u), poll, get host() { return host; }, get boss() { return boss; },
     get playing() { return playing; }, set playing(x) { playing = x; if (!x) poll(); }, set turn(fn) { turn = fn; },
     hear(fn) { take = fn; }, send(u, o) { return L.get(u)?.send(o); }, all(o) { for (const l of L.values()) l.send(o); },
     // Empezar: con los que estén conectados
-    start() { const team = [me, ...v.all.filter((p) => p.id !== me && L.get(p.id)?.up).map((p) => p.id)].slice(0, 4).map((u) => ({ id: u, name: v.all.find((p) => p.id === u).who, look: looks[u] || {} })); playing = true; info = { team, map: v.map, hard: v.hard, k: Date.now() }; S.all({ go: info }); return info; },
+    start() { const team = [me, ...v.all.filter((p) => p.id !== me && S.up(p.id)).map((p) => p.id)].slice(0, 4).map((u) => ({ id: u, name: v.all.find((p) => p.id === u).who, look: looks[u] || {} })); playing = true; info = { team, map: v.map, hard: v.hard, k: Date.now() }; S.all({ go: info }); return info; },
     quit() { S.gone = true; rpc("zt_salir", { p_room: id }).catch(() => {}); },
     leave() { if (off) return; S.all({ adios: 1 }); off = true; clearTimeout(timer); clearInterval(hello); for (const l of L.values()) l.close(); S.quit(); } };
   poll(); return S;

@@ -29,7 +29,7 @@ const SPOTS = [
   { k: "gun", id: "carbon", x: 26, y: 48, room: 0 }, { k: "gun", id: "subfusil", x: 0, y: 57, room: 1 }, { k: "gun", id: "fusil", x: 69, y: 57, room: 2 }, { k: "gun", id: "barredora", x: 6, y: 16, room: 6 }, { k: "gun", id: "ballesta", x: 63, y: 16, room: 7 }, { k: "gun", id: "as", x: 69, y: 5, room: 8 },
   { k: "perk", id: "caldo", x: 46, y: 49, room: 0, solid: 1 }, { k: "perk", id: "recarga", x: 1, y: 49, room: 1, solid: 1 }, { k: "perk", id: "correr", x: 68, y: 49, room: 2, solid: 1 }, { k: "perk", id: "vida", x: 23, y: 21, room: 3, solid: 1 }, { k: "perk", id: "gatillo", x: 1, y: 33, room: 4, solid: 1 }, { k: "perk", id: "botin", x: 68, y: 33, room: 5, solid: 1 }, { k: "perk", id: "chispa", x: 1, y: 17, room: 6, solid: 1 }, { k: "perk", id: "ojo", x: 68, y: 17, room: 7, solid: 1 }, { k: "perk", id: "mula", x: 23, y: 3, room: 10, solid: 1 },
   { k: "trap", i: 0, d: 5, x: 22, y: 38, room: 3 }, { k: "trap", i: 1, d: 6, x: 47, y: 38, room: 3 }, { k: "bench", x: 21, y: 17, room: 6, solid: 1 },
-  { k: "power", x: 28, y: 20, room: 3 }, { k: "up", x: 10, y: 23, w: 2, room: 6, solid: 1 },
+  { k: "tienda", x: 39, y: 21, w: 2, room: 3, solid: 1 }, { k: "power", x: 28, y: 20, room: 3 }, { k: "up", x: 10, y: 23, w: 2, room: 6, solid: 1 },
   { k: "mail", i: 0, x: 5, y: 52, room: 1 }, { k: "mail", i: 1, x: 15, y: 52, room: 1 }, { k: "mail", i: 2, x: 5, y: 56, room: 1 }, { k: "mail", i: 3, x: 15, y: 56, room: 1 },
   { k: "box", x: 11, y: 60, w: 2, room: 1, solid: 1 }, { k: "box", x: 58, y: 60, w: 2, room: 2, solid: 1 }, { k: "box", x: 17, y: 47, w: 2, room: 4, solid: 1 }, { k: "box", x: 51, y: 47, w: 2, room: 5, solid: 1 }, { k: "box", x: 50, y: 15, w: 2, room: 8, solid: 1 }, { k: "box", x: 18, y: 15, w: 2, room: 9, solid: 1 },
 ];

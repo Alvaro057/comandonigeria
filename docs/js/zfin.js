@@ -1,10 +1,11 @@
 // Ztarders: la pantalla de «Has muerto». Quién te mató, de pie sobre ti, y lo que has aguantado
 import { $, esc, fmt, calm } from "./ui.js";
-import { GENTE, TRAJE, fig } from "./zcuerpo.js";
+import { GENTE, traje, fig } from "./zcuerpo.js";
 import { bicho } from "./znavarte.js";
 import { cv, sh, ball } from "./ztarte.js";
 import { BOSS, GUNS } from "./ztreglas.js";
 import { paintGun } from "./zropa.js";
+import { lapida } from "./zvestir.js";
 
 const FRASE = {
   casino: ["La casa siempre gana.", "Otro que no sale por la puerta.", "Las luces se apagan. Tú también.", "Ciento cuarenta, y ahora uno más."],
@@ -38,8 +39,9 @@ export function finEscena(box, f) {
       if (key === "perro" || key === "galleta" || key === "muneco" || key === "reno" || key === "primer") { if (key !== "perro") { const s0 = cv(56, 18, (q) => { q.fillStyle = "#0006"; q.beginPath(); q.ellipse(28, 9, 26, 8, 0, 0, P2); q.fill(); }); g.save(); g.globalAlpha = e; g.translate(X, Y - 40); g.scale(k * 0.9, k * 0.9); bicho(g, { kind: key === "primer" ? "jefe" : key, boss: key === "primer" ? "primer" : undefined, x: 0, y: 0, wob: 0.5, st: "in", t: 0, hit: 0, bite: 0, act: 9, mode: null, who: { x: 20, y: 20 } }, { t, aura() {}, shade: s0, me: { x: 20, y: 20 }, lite: true }); g.restore(); } }
       else if (key && GENTE[key]) put(GENTE[key][(m.face || 0) % GENTE[key].length], X + 6, Y - 25, k * 0.94 * big, 1.45, { ph: still ? 0 : Math.sin(t * 0.9) * 0.5, mv: 0.15, arms: "quieto", seed: 5, tilt: 0.12 + (still ? 0 : Math.sin(t * 0.7) * 0.05) }, e);
       g.fillStyle = nav ? "#7a1214" : "#5a0a0a"; for (const [x, y, q] of pool) { g.beginPath(); g.ellipse(X + x * e, Y + y * e, q * e, q * 0.4 * e, 0, 0, P2); g.fill(); } g.fillStyle = "#ffffff12"; g.beginPath(); g.ellipse(X - 16, Y - 3, 20 * e, 4 * e, 0, 0, P2); g.fill();
-      put(TRAJE[f.piel] || TRAJE.soldado, X - 6, Y + 5, k * 0.95, 0.12, { fall: 1, back: true, arms: "suelto" });
-    } else put(TRAJE[f.piel] || TRAJE.soldado, X, Y + 6, k * 1.150, still ? -1.200 : -1.200, { ph: still ? 1 : t * 3.200, mv: 0.7, arms: "suelto" });
+      { const q = Math.max(0, Math.min(1, (t - 0.5) / 0.7)), v = still ? 1 : 1 - (1 - q) ** 3; g.save(); g.beginPath(); g.rect(0, 0, w, Y + 6); g.clip(); lapida(g, f.lapida, X - Math.min(92, w * 0.27), Y + 2 + (1 - v) * 70, k * 0.72, still ? 1 : t); g.restore(); }
+      put(traje(f.piel), X - 6, Y + 5, k * 0.95, 0.12, { fall: 1, back: true, arms: "suelto" });
+    } else put(traje(f.piel), X, Y + 6, k * 1.150, still ? -1.200 : -1.200, { ph: still ? 1 : t * 3.200, mv: 0.7, arms: "suelto" });
     if (nav) { g.fillStyle = "#eaf4fa"; for (const [x, y, z] of flakes) { g.globalAlpha = 0.6 * z; g.beginPath(); g.arc(((x + Math.sin(t * 0.5 + x * 9) * 0.02) * w), ((y + (still ? 0 : t * 0.07 * z)) % 1) * h, 1.300 * z, 0, P2); g.fill(); } g.globalAlpha = 1; }
     if (!still || p < 1) requestAnimationFrame(draw);
   })(t0);
