@@ -6,9 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzt";
+export const EDITION = "1.1-zzzu";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzu", "todos", "Ztarders: mapa nuevo, Metro de Madrid. 12 zonas, trenes que pasan de verdad y en los que te puedes subir, 5 jefes, 3 armas, su propia historia y su secreto. Se compra con 400 bits"],
   ["1.1-zzzt", "todos", "Cambia polvo por bits en Tienda, Adornos: 2 de polvo por 1 bit, hasta 100 bits al día"],
   ["1.1-zzzt", "todos", "La app abre mucho más rápido y funciona mejor con mala cobertura"],
   ["1.1-zzzs", "todos", "Ztarders: puesto de contrabando en cada mapa, con chaleco, machete, hacha, molotov, granadas de hielo y señuelos. Las ventanas se refuerzan con chapa"],

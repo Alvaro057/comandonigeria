@@ -6,10 +6,11 @@ const LATON = "#d8a83a", ROJO = "#b82a1a", R = Math.random;
 export const ARMAS = {
   pistola: { k: 4, fl: 0.85, c: LATON }, recortada: { k: 10, fl: 1.7, c: ROJO, cr: 2.4, cl: 5.5, hu: "#9a9088", sh: 2.4 }, subfusil: { k: 2.4, fl: 0.7, c: LATON, cr: 1.3, cl: 2.6 }, fusil: { k: 3.6, fl: 1, c: LATON, cr: 1.6, cl: 4.6 },
   barredora: { k: 7, fl: 1.4, c: ROJO, cr: 2.2, cl: 5, sh: 1.6 }, as: { k: 13, fl: 1.8, c: LATON, cr: 2.2, cl: 7, hu: "#a8a49c", sh: 3 }, ases: { k: 3.4, fl: 0.85, c: LATON, cr: 1.4, cl: 2.8 }, casa: { k: 4.4, fl: 1.25, c: LATON, cr: 1.8, cl: 5, sh: 0.7 },
-  baraja: { k: 3, fl: 0 }, fichas: { k: 9, fl: 1.1, hu: "#8a8680", sh: 1.8 }, rayo: { k: 6, fl: 0 }, carbon: { k: 10, fl: 1.9, c: "#2a2428", cr: 2.4, cl: 5, hu: "#5a5048", sh: 2.2 }, ballesta: { k: 5, fl: 0 }, bolas: { k: 6, fl: 0, hu: "#dcecf4" },
+  baraja: { k: 3, fl: 0 }, fichas: { k: 9, fl: 1.1, hu: "#8a8680", sh: 1.8 }, rayo: { k: 6, fl: 0 }, carbon: { k: 10, fl: 1.9, c: "#2a2428", cr: 2.4, cl: 5, hu: "#5a5048", sh: 2.2 }, ballesta: { k: 5, fl: 0 }, bolas: { k: 6, fl: 0, hu: "#dcecf4" }, extintor: { k: 1.500, fl: 0, hu: "#eef6fa" }, remachadora: { k: 5, fl: 0.9, c: "#8a929e", cr: 2, cl: 3, sh: 0.5 }, bengalas: { k: 8, fl: 1.300, hu: "#e8a07a", sh: 1.500 },
 };
 const n = (d, f, v, o) => sound.noise(d, f * (0.94 + R() * 0.12), v, o), s = (a, b, d, v, t, at) => sound.sweep(a, b, d, v, t, at), low = { type: "lowpass" };
 const S = {
+  extintor() { n(0.15, 3600, 0.2, { to: 1900 }); }, remachadora() { n(0.05, 2200, 0.26, { to: 500, ...low }); s(620, 150, 0.05, 0.16, "square"); sound.bell(1700 + R() * 300, 0.02, 0.09, 0.03); }, bengalas() { s(300, 90, 0.16, 0.3); n(0.5, 1400, 0.2, { to: 4200 }); },
   pistola() { n(0.05, 1700, 0.24, { to: 400, ...low }); s(320, 90, 0.06, 0.16); }, subfusil() { n(0.035, 2600, 0.17, { to: 900 }); s(260, 120, 0.035, 0.1); }, fusil() { n(0.07, 1500, 0.27, { to: 300, ...low }); n(0.03, 3600, 0.08); s(190, 60, 0.07, 0.17); },
   ases() { n(0.045, 2200, 0.2, { to: 600, ...low }); s(420, 130, 0.05, 0.12); }, casa() { n(0.08, 1000, 0.32, { to: 190, ...low }); s(130, 44, 0.08, 0.24); n(0.02, 4600, 0.07); },
   recortada() { n(0.22, 1100, 0.5, { to: 150, ...low }); s(150, 38, 0.2, 0.36); n(0.03, 2400, 0.2, { at: 0.3 }); n(0.03, 1700, 0.2, { at: 0.42 }); }, barredora() { n(0.15, 950, 0.42, { to: 190, ...low }); s(170, 50, 0.13, 0.28); n(0.02, 3000, 0.12, { at: 0.12 }); },
