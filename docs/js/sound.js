@@ -142,7 +142,9 @@ export const sound = {
 const NOCHE = ["noche", 72.952834], VOL = 0.34, files = new Map();
 const ZONES = { menu: [NOCHE], tienda: [["mercado", 59.275510]], juego: [["partida", 62.435488]], calma: [NOCHE], duelo: [["duelo", 41.642857]] };
 let turn = 0, where = "menu";
-const tracks = () => ZONES[where] || ZONES.menu;
+// En fiestas, el menú estrena tema y se turna con el de siempre. "cumple" es para los días del grupo
+const FEST = { navidad: 69.071429, valentin: 49.730771, carnaval: 60.5, semanasanta: 58.681814, sanjuan: 65.584739, hispanidad: 64.5, halloween: 55.884626, primavera: 58.1, verano: 60.5, cumple: 61.452381 }; let fest = null;
+const tracks = () => (where === "menu" && fest ? [[fest, FEST[fest]], NOCHE] : ZONES[where] || ZONES.menu);
 const load = (name) => {
   if (!files.has(name)) files.set(name, fetch(`audio/${name}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).catch((e) => { files.delete(name); console.error(e); }));
   const p = files.get(name); if (name !== "hit") { files.delete(name); files.set(name, p); const old = [...files.keys()].filter((k) => k !== "hit"); if (old.length > 2) files.delete(old[0]); }   // en memoria, solo los dos últimos
@@ -169,7 +171,7 @@ export const music = {
     this.clock = setInterval(() => { if (track !== s) return clearInterval(this.clock); if (tracks().length > 1 && ac.currentTime - t0 > (end - 0.5) * 2 - 2) { clearInterval(this.clock); g.gain.cancelScheduledValues(ac.currentTime); g.gain.setTargetAtTime(0, ac.currentTime, 0.9); s.stop(ac.currentTime + 5); track = null; this.play(); } }, 1000);
   },
   // Cambia de zona: si lo que suena también vale para la nueva, sigue; si no, se funde con el tema de allí
-  zone(z) { if (where === z) return; where = z; if (!track || tracks().some(([n]) => n === track.name)) return; const on = !!track; this.stop(); if (on) this.play(); },
+  zone(z, party = fest) { const f = party?.startsWith("d:") ? "cumple" : FEST[party] ? party : null; if (where === z && f === fest) return; if (f !== fest || z === "menu") turn = 0; fest = f; where = z; if (!track || tracks().some(([n]) => n === track.name)) return; const on = !!track; this.stop(); if (on) this.play(); },
   stop() { const s = track; track = null; if (s?.stop) { fader.gain.cancelScheduledValues(ac.currentTime); fader.gain.setTargetAtTime(0, ac.currentTime, 0.12); s.stop(ac.currentTime + 0.8); } },
   // 1 = normal, 0 = callada (mientras se abre un sobre)
   fade(to, secs = 0.4) { level = to; if (track?.stop) { fader.gain.cancelScheduledValues(ac.currentTime); fader.gain.setTargetAtTime(to * this.gain(VOL), ac.currentTime, secs); } },

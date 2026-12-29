@@ -50,7 +50,7 @@ let art = () => ""; export const setArt = (f) => (art = f);
 let shown = "";
 function bar() {
   const s = st.song, here = location.hash.startsWith("#/musica"), off = !s || here; document.body.classList.toggle("mus-on", !off); let b = document.querySelector("#mus-bar"); if (off) { shown = ""; return b?.remove(); }
-  const key = `${s.id}${st.on || wait}`; if (b && key === shown) return; shown = key; if (!b) { b = document.createElement("aside"); b.id = "mus-bar"; b.setAttribute("aria-label", "Reproductor"); document.body.append(b); }
+  const key = `${s.id}${st.on}${wait}`; if (b && key === shown) return; shown = key; if (!b) { b = document.createElement("aside"); b.id = "mus-bar"; b.setAttribute("aria-label", "Reproductor"); document.body.append(b); }
   b.innerHTML = `<a href="#/musica"><span class="mus-cov ${st.on ? "spin" : ""}">${art(s)}</span><span><b>${esc(s.name)}</b><small>${wait ? "Cargando" : st.on ? "Sonando" : "En pausa"}</small></span></a><button data-m="play" aria-label="${st.on ? "Pausar" : "Reproducir"}">${icon(st.on || wait ? "pause" : "play")}</button><button data-m="next" aria-label="Siguiente">${icon("ff")}</button><button data-m="x" aria-label="Cerrar reproductor">${icon("close")}</button><i class="mus-line"><i style="width:${(100 * st.time) / (st.dur || 1)}%"></i></i>`;
   loadPhotos(b); b.querySelector('[data-m="play"]').onclick = toggle; b.querySelector('[data-m="next"]').onclick = () => skip(1); b.querySelector('[data-m="x"]').onclick = () => cierra();
 }
