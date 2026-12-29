@@ -6,12 +6,12 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzm";
+export const EDITION = "1.1-zzn";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzn", "todos", "Pisa Alpargatas ya no marea: la pista está quieta. A cambio, cada acierto revienta la nota, vuela a tu marcador y va llenando las paredes de luz"],
   ["1.1-zzm", "todos", "Quien tenga el Pase Premium lleva el nombre dorado y con corona en toda la app"],
   ["1.1-zzl", "todos", "Pisa Alpargatas: tus cartas salen a bailar al final de la pista. En el túnel y tras el drop se apuntan más"],
-  ["1.1-zzl", "todos", "Pisa Alpargatas: en Difícil y Experto la pista se retuerce a tempo en los momentos más movidos de la canción"],
   ["1.1-zzk", "todos", "Pisa Alpargatas: el sonido son ahora las paredes de la pista, con suelo de discoteca, rayos y fuegos artificiales"],
   ["1.1-zzj", "todos", "Pisa Alpargatas: «Perfecto» y «Bien» ya no tapan las notas, ahora salen a la izquierda"],
   ["1.1-zzj", "todos", "Pisa Alpargatas siente la canción: la pista cambia en cada parte, se tensa antes del drop y estalla cuando cae"],
