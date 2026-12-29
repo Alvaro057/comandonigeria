@@ -3,7 +3,7 @@ import { rpc } from "./api.js";
 import { $, $$, esc, fmt, icon, ava, loadPhotos, toast, run, ask, sheet, sound, music } from "./ui.js";
 import { onAir } from "./directo.js";
 import { paint as paintBack } from "./fondos.js";
-import { DIFF, segs, covOf, stomp, tape, stage, drop, grade, gcls, gem2, tally, markOf, hitsHTML } from "./pisa.js";
+import { DIFF, VESTIDA, segs, covOf, stomp, tape, stage, drop, grade, gcls, gem2, tally, markOf, hitsHTML } from "./pisa.js";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), MAX = 4;
 // Elegir canción, dificultad y rivales
@@ -38,7 +38,7 @@ async function room(v, me, ctx) {
   if (!on) return; if (!buf || v.all.find((x) => x.me)?.state !== "play") { toast("El versus ha empezado sin ti", true); return close(true); }
   // A jugar: cada segundo se mandan los puntos y vuelven los de los demás
   const others = () => v.all.filter((x) => !x.me && x.state !== "no" && !(x.state === "out" && !x.score)), live = { score: 0, combo: 0 }; let playing = true; const cast = { hits: "" }, off = onAir(el, data.run, cast);
-  const game = stomp(el, { cast, buf, secs: +data.secs, notes: data.notes, diff: v.diff, bpm: +data.bpm, who: me.display_name, skin: me.look?.pista?.s, back: me.look?.fondo?.s, wear: me.look, lead: (at - performance.now()) / 1000, live }); live.set(others());
+  const game = stomp(el, { cast, buf, secs: +data.secs, notes: data.notes, diff: v.diff, bpm: +data.bpm, who: me.display_name, skin: VESTIDA[data.skin]?.[0] || me.look?.pista?.s, back: VESTIDA[data.skin]?.[1] || me.look?.fondo?.s, wear: me.look, lead: (at - performance.now()) / 1000, live }); live.set(others());
   (async () => { while (playing && on) { await wait(900); if (!playing) break; try { v = await rpc("vs_beat", { p_id: id, p_ready: true, p_score: live.score, p_combo: live.combo }); if (playing) live.set(others()); } catch {} } })();
   const res = await game; playing = false; off(res ? 1 : 2); if (!res) return close(true);
   let k = null, why = ""; try { k = await rpc("vs_done", { p_id: id, p_score: res.score, p_combo: res.combo, p_stats: tally(res) }); v = k.vs; dirty = true; } catch (e) { why = e.message; rpc("vs_leave", { p_id: id }).catch(() => {}); }

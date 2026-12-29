@@ -286,3 +286,4 @@ body.mus-on #app { padding-bottom: 210px; } #app.auth ~ #mus-bar { display: none
 .zt-sw { color: #cdbfe6; font-size: 16px; } .play[data-game=ztarders] { background: #07080c; } .play[data-game=ztarders] .gm-art { border-color: #7a1a12; } .zt-dig b { font-family: Marcellus, serif; font-weight: 400; background: #0a0807; border-color: #8a7448; color: #f0c860; } .zt-keys button { background: #1c1814; border-color: #5a5044; border-radius: 8px; }
 .zt-right .zt-money { grid-row: 1; } .zt-right button { grid-row: 2; } .zt-act { max-width: min(330px, calc(100% - 28px)); width: max-content; min-width: 210px; bottom: calc(env(safe-area-inset-bottom) + 190px); } @media (min-width: 800px) { .zt-act { bottom: 100px; } }
 .play:has(> .zt-menu) > .zt-act { display: none; }
+.tunekeys { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; } .tunekeys .link { margin-left: 8px; }
