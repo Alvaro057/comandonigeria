@@ -6,13 +6,14 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzg";
+export const EDITION = "1.1-zzh";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzh", "todos", "Pisa Alpargatas tiene su propia tienda: canciones y colores, que puedes ver en marcha antes de comprarlos"],
   ["1.1-zzg", "todos", "Pisa Alpargatas: modo versus. Reta de 1 a 4 amigos a la misma canción y a la vez, viendo sus puntos en directo"],
   ["1.1-zzg", "todos", "Pisa Alpargatas: el x2 abre un túnel de neón. Cuesta un poco más de encender y dura más"],
   ["1.1-zzg", "todos", "Pisa Alpargatas: nota S+ sin ningún fallo y SS con todo perfecto. Al acabar ves tus perfectos, bien, OK y fallos"],
-  ["1.1-zzg", "todos", "Pisa Alpargatas: colores nuevos para las teclas y las líneas, en la tienda"],
+  ["1.1-zzg", "todos", "Pisa Alpargatas: colores nuevos para las teclas y las líneas"],
   ["1.1-zzf", "todos", "Combates mucho más espectaculares: las cartas chocan, el fuego quema, el agua arrasa y la planta enreda. Toca la mesa para acelerar"],
   ["1.1-zze", "todos", "El Tatami: arreglado que en el iPhone la carta del rival saliera del revés, las cartas vacías al chocar y las prestadas sin foto"],
   ["1.1-zzc", "todos", "El Tatami: para subir de cinturón ahora hay que aprobar un examen contra un bot. Dos intentos al día"],
