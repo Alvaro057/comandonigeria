@@ -6,9 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzt";
+export const EDITION = "1.1-zzu";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzu", "todos", "Tienda: casi 60 artículos nuevos: mascotas con guasa (un cigarro, una compresa, una bombona de butano...), marcos que se mueven, nombres, alpargatas, notas, escenarios y remates"],
   ["1.1-zzt", "todos", "Mascotas que bailan en tu perfil, en Pisa Alpargatas y cuando ganas en El Tatami"],
   ["1.1-zzt", "todos", "Alpargatas, notas y nombres con efecto para personalizarte, en las tiendas"],
   ["1.1-zzt", "todos", "El Pase de Reyes trae 5 artículos exclusivos más: mascota, alpargatas, notas, nombre y remate"],

@@ -6,7 +6,7 @@ import { picture } from "./cuadros.js";
 import { disc } from "./pisa.js";
 import { pistaHTML } from "./pistas.js";
 import { fondoHTML } from "./fondos.js";
-import { glyph } from "./efectos.js";
+import { glyph, MORE } from "./efectos.js";
 import { SEASONS, seasonStyles } from "./temporadas.js";
 import { mascotaHTML, live } from "./mascotas.js";
 import { mini, paintMini, nameStyles } from "./pisadas.js";
@@ -36,6 +36,7 @@ export function sample(a, me) {
   if (a.kind === "back") return `<div class="smp"><div class="smc">${backHTML({ s: a.style, p: a.image })}</div></div>`;
   if (a.kind === "mat") return `<div class="smp flat">${matHTML({ s: a.style, p: a.image })}</div>`;
   if (a.kind === "golpe") return `<div class="smp gsm gs-${esc(a.style)}">${[0, 1, 2].map((e) => `<i>${glyph(e, a.style)}</i>`).join("")}</div>`;
+  if (a.kind === "remate" && MORE[a.style]) { const u = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 26 26">${MORE[a.style].ico}</svg>`)}`; return `<div class="smp rmore"><img alt="" src="${u}"><img alt="" src="${u}"><img alt="" src="${u}"></div>`; }
   if (a.kind === "remate" && SEASONS[a.style]) return `<div class="smp rsea px-${esc(a.style)}"><i></i><i></i><i></i></div>`;
   if (a.kind === "remate") return `<div class="smp rsm r-${esc(a.style)}"><i></i></div>`;
   if (a.kind === "pista") return `<div class="smp">${pistaHTML(a.style)}</div>`;

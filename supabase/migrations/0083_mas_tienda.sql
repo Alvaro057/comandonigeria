@@ -1,0 +1,19 @@
+-- Más artículos para la tienda. Los marcos animados están siempre a la venta, como las mascotas
+do $$ declare d text; n text;
+begin
+  d := replace(pg_get_functiondef('private.shop_for(uuid)'::regprocedure), chr(13), ''); n := replace(d, $q$where a.kind in ('pista', 'fondo', 'mascota', 'zapa', 'nota', 'nombre') and a.active$q$, $q$where (a.kind in ('pista', 'fondo', 'mascota', 'zapa', 'nota', 'nombre') or (a.kind = 'frame' and a.style like 'vivo%')) and a.active$q$); if n = d then raise exception 'shop_for'; end if; execute n;
+end $$;
+insert into public.accessories (kind, style, name, price, active, exclusive) select v.*, true, true from (values
+  ('mascota', 'cigarro', 'Cigarro arrepentido', 300), ('mascota', 'compresa', 'Compresa con alas', 320), ('mascota', 'consola', 'Consola de los 90', 400), ('mascota', 'butano', 'Bombona de butano', 420), ('mascota', 'papel', 'Rollo de papel', 280), ('mascota', 'vater', 'Señor Váter', 380), ('mascota', 'caca', 'Caca con moscas', 300), ('mascota', 'litrona', 'Litrona', 350), ('mascota', 'kebab', 'Kebab de las 6', 380), ('mascota', 'calcetin', 'Calcetín sudado', 260), ('mascota', 'fregona', 'Fregona', 280), ('mascota', 'paloma', 'Paloma de plaza', 340), ('mascota', 'cucaracha', 'Cucaracha con chistera', 360), ('mascota', 'pastilla', 'Pastilla para la resaca', 300),
+  ('mascota', 'croqueta', 'Croqueta de la abuela', 350), ('mascota', 'gato', 'Gato callejero', 400), ('mascota', 'rana', 'Rana coronada', 400), ('mascota', 'dragon', 'Dragoncito', 600), ('mascota', 'pizza', 'Porción de pizza', 350), ('mascota', 'aguacate', 'Aguacate feliz', 380), ('mascota', 'gallo', 'Gallo madrugador', 420), ('mascota', 'diablillo', 'Diablillo', 480), ('mascota', 'astronauta', 'Astronauta', 550), ('mascota', 'setita', 'Seta mágica', 320),
+  ('zapa', 'lunares', 'De lunares', 180), ('zapa', 'cebra', 'Cebra', 200), ('zapa', 'sandia', 'Sandía', 200), ('zapa', 'glaciar', 'Glaciares', 240), ('zapa', 'lava', 'De lava', 260), ('zapa', 'nigeria', 'Nigeria', 280),
+  ('nota', 'rayo', 'Rayos', 170), ('nota', 'huella', 'Huellas', 170), ('nota', 'gota', 'Gotas', 160), ('nota', 'luna', 'Lunas', 180), ('nota', 'diamante', 'Diamantes', 260), ('nota', 'porcion', 'Pizzas', 200), ('nota', 'llama', 'Llamas', 200), ('nota', 'ojo', 'Ojos', 220), ('nota', 'copo', 'Copos de nieve', 180),
+  ('nombre', 'oro', 'Nombre de oro', 400), ('nombre', 'veneno', 'Nombre venenoso', 260), ('nombre', 'galaxia', 'Nombre galáctico', 300), ('nombre', 'rosa', 'Nombre de algodón', 220), ('nombre', 'nigeria', 'Nombre de Nigeria', 300), ('nombre', 'sangre', 'Nombre rojo sangre', 260), ('nombre', 'retro', 'Nombre retro', 240),
+  ('pista', 'sandia', 'Sandía', 140), ('pista', 'galaxia', 'Galaxia', 200), ('pista', 'veneno', 'Veneno', 180), ('pista', 'rosa', 'Algodón de azúcar', 160), ('pista', 'retro', 'Retro', 180), ('pista', 'blanco', 'Blanco nuclear', 220),
+  ('fondo', 'feria', 'Parque de atracciones', 300), ('fondo', 'castillo', 'Castillo del dragón', 340), ('fondo', 'arcade', 'Salón recreativo', 320),
+  ('remate', 'corazones', 'Lluvia de corazones', 180), ('remate', 'calaveras', 'Lluvia de calaveras', 220), ('remate', 'rayos', 'Tormenta eléctrica', 240), ('remate', 'diamantes', 'Lluvia de diamantes', 340), ('remate', 'pizzas', 'Lluvia de pizzas', 200),
+  ('frame', 'vivoneon', 'Neón vivo', 350), ('frame', 'vivofuego', 'Aro de fuego', 380), ('frame', 'vivohielo', 'Aro de hielo', 350), ('frame', 'vivoarco', 'Arcoíris vivo', 420), ('frame', 'vivonigeria', 'Aro de Nigeria', 380), ('frame', 'vivooro', 'Oro líquido', 600)) v (k, s, n, p)
+  where not exists (select 1 from public.accessories a where a.kind = v.k and a.style = v.s);
+-- Los del Tatami se venden solo en su tienda
+update public.accessories set active = false where kind = 'remate' and theme is null;
+notify pgrst, 'reload schema';

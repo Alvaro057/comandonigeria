@@ -8,6 +8,12 @@ export const PISTAS = {
   selva: [["#7dff4a", "#1fd98a", "#d8ff3a", "#22c7b8"], "#4aff8c", "#c6ff5c"],
   ocaso: [["#ff5e8a", "#ffa04a", "#b45cff", "#ff7a5c"], "#ff6f9c", "#ffc46b"],
   verdiblanca: [["#1fd35e", "#ffffff", "#ffffff", "#1fd35e"], "#1fd35e", "#b8ffce"],
+  sandia: [["#ff5f7a", "#ffffff", "#ff8a9a", "#3fd06a"], "#3fd06a", "#ff9aa8"],
+  galaxia: [["#ff7ae0", "#a87aff", "#5cc8ff", "#ffffff"], "#a87aff", "#ff9af0"],
+  veneno: [["#c8ff3a", "#5cff8a", "#eaff8a", "#1fd86a"], "#8aff3a", "#d8ff5c"],
+  rosa: [["#ff5fb0", "#ffb0dc", "#ffffff", "#ff8ad0"], "#ff5fb0", "#ffd0ec"],
+  retro: [["#ffd24a", "#ff7a5c", "#ff5fae", "#5cd8e8"], "#ff7a5c", "#ffd24a"],
+  blanco: [["#ffffff", "#c8ccdc", "#ffffff", "#c8ccdc"], "#ffffff", "#ffffff"],
   oro: [["#ffd45c", "#fff0b0", "#ffb01f", "#ffe58a"], "#ffc93c", "#fff3c0"],
 };
 // Las de cada temporada salen de sus propios colores, aclarados si hace falta para que se vean bien sobre negro
