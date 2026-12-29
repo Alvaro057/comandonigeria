@@ -4,6 +4,7 @@ import { FX } from "./fx.js";
 import { GAMES } from "./games.js";
 import { lvBadge, $, $$, esc, titleHTML, fmt, icon, crown, cardHTML, colNames, colHue, ava, looks, label, packArt, loadPhotos, pour, toast, run, sheet, ask, gift, picsHTML, wirePics } from "./ui.js";
 import { tilt } from "./tilt.js";
+import { beltTag } from "./cinturon.js";
 import { lines } from "./story.js";
 import { editor, frameOf, framed, thumb as mini, thumbs } from "./crop.js";
 
@@ -14,7 +15,7 @@ const ago = (d) => {
   return s < 172800 ? "ayer" : new Date(d).toLocaleDateString("es-ES", { day: "numeric", month: "short" });
 };
 function story(f, rar) {
-  const b = `<b>${f.mine ? "Tú" : esc(f.who)}</b>`, has = f.mine ? "has" : "ha", c = f.cards[0];
+  const b = `<b>${f.mine ? "Tú" : esc(f.who)}</b>${beltTag(f.who)}`, has = f.mine ? "has" : "ha", c = f.cards[0];
   const card = c && `${esc(c.name)} <span class="rar t${c.tier}">(${esc(rar(c.tier))}${c.effect ? `, ${c.market ? "Mercado Negro" : FX[c.effect].toLowerCase()}` : ""})</span>${f.cards.length > 1 ? ` y ${f.cards.length - 1} más` : ""}`;
   return {
     open: `${b} ${has} sacado ${card || "una carta que ya no está"}${f.detail ? ` en <b>${esc(f.detail)}</b>` : ""}`, craft: `${b} ${has} fabricado ${card || "una carta que ya no está"}`,
@@ -82,7 +83,7 @@ export async function group(app, me, { head, refresh, route }) {
   app.innerHTML = `${head("Grupo")}<div class="load"></div>`;
   const all = (await rpc("group_members")).sort((a, b) => b.me - a.me || b.lv - a.lv || b.cards - a.cards), rar = (t) => me.rarities.find((r) => r.tier === t).name;
   const rank = [...all].sort((a, b) => b.lv - a.lv || b.cards - a.cards), top = rank.slice(0, 3);
-  app.innerHTML = `${head("Grupo")}${top.length > 2 ? `<div class="podium lpod">${[1, 0, 2].map((i) => { const p = top[i]; return `<div class="pod p${i + 1}">${ava(p.display_name)}<b>${esc(p.me ? "Tú" : p.display_name)}</b><span>Nivel ${p.lv}</span><i>${i + 1}</i></div>`; }).join("")}</div>` : ""}${all.map((p) => `<article class="member" data-who="${esc(p.display_name)}"><div class="who2">${ava(p.display_name)}<div><b>${esc(p.display_name)}${p.me ? " (tú)" : ""}${p.premium ? ` <i class="prem" role="img" aria-label="Pase Premium">${icon("ticket")}</i>` : ""}</b>${titleHTML(looks[p.display_name]?.title, "span")}<span>Nivel ${p.lv}, ${fmt(p.cards)} ${p.cards === 1 ? "carta" : "cartas"}${p.streak > 1 ? `, racha de ${p.streak} días` : ""}${p.medals ? `, ${p.medals} ${p.medals === 1 ? "logro" : "logros"}` : ""}</span></div>${lvBadge(p.lv)}</div>
+  app.innerHTML = `${head("Grupo")}${top.length > 2 ? `<div class="podium lpod">${[1, 0, 2].map((i) => { const p = top[i]; return `<div class="pod p${i + 1}">${ava(p.display_name)}<b>${esc(p.me ? "Tú" : p.display_name)}</b><span>Nivel ${p.lv}</span><i>${i + 1}</i></div>`; }).join("")}</div>` : ""}${all.map((p) => `<article class="member" data-who="${esc(p.display_name)}"><div class="who2">${ava(p.display_name)}<div><b>${esc(p.display_name)}${p.me ? " (tú)" : ""}${beltTag(p.display_name)}${p.premium ? ` <i class="prem" role="img" aria-label="Pase Premium">${icon("ticket")}</i>` : ""}</b>${titleHTML(looks[p.display_name]?.title, "span")}<span>Nivel ${p.lv}, ${fmt(p.cards)} ${p.cards === 1 ? "carta" : "cartas"}${p.streak > 1 ? `, racha de ${p.streak} días` : ""}${p.medals ? `, ${p.medals} ${p.medals === 1 ? "logro" : "logros"}` : ""}</span></div>${lvBadge(p.lv)}</div>
     ${p.showcase.length || p.me ? `<div class="show">${[0, 1, 2].map((i) => p.showcase[i] ? `<button data-c="${p.id}/${i}" aria-label="${esc(p.showcase[i].name)}">${cardHTML(p.showcase[i])}</button>` : `<div class="hole"></div>`).join("")}</div>` : `<p class="hint">Vitrina vacía.</p>`}
     ${p.me ? `<button class="btn line" data-pick>${p.showcase.length ? "Cambiar mi vitrina" : "Elegir mi vitrina"}</button>` : ""}</article>`).join("")}`;
   import("./looks.js").then((m) => $$("[data-who]").forEach((el) => m.dress(el, looks[el.dataset.who])));

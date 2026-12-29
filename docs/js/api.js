@@ -45,7 +45,7 @@ const MSG = {
   BAD_TRADE: "Elige de 1 a 3 cartas distintas por cada lado.",
   NO_USER: "Esa persona ya no está en el grupo.",
   EMPTY_COLLECTION: "Este sobre no está disponible ahora mismo.",
-  TATAMI_TEST: "Los premios se recogerán cuando se estrene.", NOT_YET: "El Tatami aún no está abierto.", BAD_TATAMI: "Mazo no válido: 12 cartas que sumen 60 como mucho.",
+  TATAMI_TEST: "Los premios se recogerán cuando se estrene.", MASTER_DAY: "El Maestro ya te ha ganado hoy. Vuelve mañana.", LOW_BELT: "Te falta cinturón para comprarlo.", NOT_YET: "El Tatami aún no está abierto.", BAD_TATAMI: "Mazo no válido: 12 cartas que sumen 60 como mucho.",
   WANT_LIMIT: "Máximo 5 cartas. Quita una primero.", HAVE_CARD: "Esa carta ya la tienes.",
   NO_CARD: "Esa carta ya no está disponible.",
   ALREADY_OWNED: "Ya tienes esa carta.",
@@ -77,7 +77,7 @@ const ok = ({ data, error }) => { if (error) throw new AppError(error.message); 
 
 // Lo que ya se ha pedido se enseña al momento y se vuelve a pedir por detrás; si ha cambiado, la pantalla se repinta.
 // Cualquier acción que cambie algo vacía la memoria, para no enseñar nunca datos viejos.
-const READ = new Set(["shop", "wardrobe", "pass_view", "songs_home", "group_members", "get_feed", "achievements", "relics", "my_trades", "trade_people", "get_news", "wishes", "games_state"]), QUIET = /^(my_state|avatars|looks|see_|duel_ping|duel_state|card_info|bond_people|admin_|game_|trade_view)/, kept = new Map();
+const READ = new Set(["shop", "wardrobe", "pass_view", "songs_home", "group_members", "get_feed", "achievements", "relics", "my_trades", "trade_people", "get_news", "wishes", "games_state"]), QUIET = /^(my_state|avatars|looks|see_|duel_ping|duel_state|tat_state|tat_act|card_info|bond_people|admin_|game_|trade_view)/, kept = new Map();
 export const fresh = { on: null };
 export const forget = () => { kept.clear(); asked = null; };
 async function ask(fn, args) { return ok(await sb.rpc(fn, args)); }

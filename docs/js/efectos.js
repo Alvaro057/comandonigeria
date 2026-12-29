@@ -1,0 +1,40 @@
+// Golpes y remates del Tatami: los de serie y los de la tienda. Solo son aspecto.
+import { sound, calm, wait } from "./ui.js";
+import { sparks } from "./pack.js";
+const PATH = ["M12.500 2c.8 3.200-.9 4.700-2.500 6.500C8.300 10.400 6.500 12.300 6.500 15.300A5.700 5.700 0 0 0 12.200 21.500a5.600 5.600 0 0 0 5.600-5.800c0-2.600-1.300-4.400-2.300-5.900-.3 1.500-1 2.300-2 2.700.7-3.700.6-7.400-1-10.500z", "M20.500 3.500C11 3.500 4.500 7.500 4.500 14c0 1.500.4 2.800 1 3.800L3.500 20.500l1.500 1 2-2.600c1 .6 2.200.9 3.500.9 7 0 10-7.300 10-16.300zM8 16.800C10 13 13 10.300 16.500 8.500 13.500 11 11 14 9.200 17.500z", "M12 2.500c3.500 4.500 6.300 8 6.300 11.700a6.300 6.300 0 0 1-12.600 0C5.700 10.500 8.500 7 12 2.500zM8.700 14.200c0 2 1.400 3.500 3.300 3.700-1.100-1-1.800-2.200-1.900-3.900z"];
+export const EL = [["Fuego", "#ff6a2b", PATH[0], ["#ffb02e", "#ff6a2b", "#ff3b1f", "#fff0b0"]], ["Planta", "#3fbf5a", PATH[1], ["#8df06a", "#3fbf5a", "#1f8a3c", "#e2ffd0"]], ["Agua", "#2f9dff", PATH[2], ["#8fe0ff", "#2f9dff", "#1766d0", "#ffffff"]]];
+export const elIcon = (e, cls = "") => `<svg class="eli ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${PATH[e]}"/></svg>`;
+const PIX = [["...1....", "..11....", "..111.1.", ".11111..", ".111111.", "11122111", "11222211", ".112211."], ["......11", "...11111", "..111211", ".1112111", ".1121111", ".1211111", "12.111..", "2......."], ["...1....", "...11...", "..1111..", ".111111.", ".1211111", "11211111", ".1121111", "..1111.."]];
+const pixel = (e) => `<svg class="eli" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">${PIX[e].flatMap((r, y) => [...r].map((v, x) => (v === "." ? "" : `<rect x="${x}" y="${y}" width="1" height="1" fill="${v === "2" ? EL[e][3][3] : "currentColor"}"/>`))).join("")}</svg>`;
+const STYLE = { neon: [["#ff2bd6", "#ff7a2b", "#ffe45c", "#fff"], ["#39ff88", "#00f0a0", "#d4ff3a", "#fff"], ["#00f0ff", "#4d7bff", "#a86bff", "#fff"]], pixel: EL.map((x) => x[3]), sombra: [["#ff5a3c", "#4a0a12", "#1a0410", "#ff9a7a"], ["#7de06a", "#0c3a20", "#061510", "#c8ffb0"], ["#6aa8ff", "#101a4a", "#070a20", "#c0d8ff"]], dorado: [["#ffd257", "#ffb02e", "#c98a17", "#fff3c0"], ["#ffe08a", "#d9b45c", "#8a9a2a", "#fff8d8"], ["#fff3c0", "#ffd257", "#8fb8d8", "#ffffff"]] };
+export const glyph = (e, st) => (st === "pixel" ? pixel(e) : elIcon(e));
+
+export function blast(el, fx, e, st, x, y, wx, wy) {
+  const pal = (STYLE[st] || EL.map((q) => q[3]))[e], n = (e === 1 ? 7 : 5) + (st ? 3 : 0);
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement("i"); d.className = `tbl ${st ? `gs-${st}` : ""}`; d.innerHTML = glyph(e, st); d.style.cssText = `left:${wx - 22}px;top:${wy - 22}px;color:${pal[i % 3]}`; el.append(d);
+    d.animate([{ transform: "scale(.4)", opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: `translate(${x - wx + (Math.random() - 0.5) * 90}px, ${y - wy + (Math.random() - 0.5) * 110}px) scale(${1.4 + Math.random()}) rotate(${st === "pixel" ? 0 : e === 1 ? 200 + i * 60 : (Math.random() - 0.5) * 30}deg)`, opacity: 0 }], { fill: "both", duration: 420, delay: i * 45, easing: st === "pixel" ? "steps(7)" : "cubic-bezier(.3,0,.6,1)" }).onfinish = () => d.remove();
+  }
+  setTimeout(() => {
+    if (!el.isConnected) return; navigator.vibrate?.(35); fx.burst(x, y, pal, st ? 100 : 70, st ? 1.25 : 1.05); fx.ring(x, y, pal[1], 10); if (e === 2 || st === "neon") [90, 180].forEach((t) => setTimeout(() => fx.ring(x, y, pal[0], 6), t));
+    if (st === "dorado") fx.foil(x, y, 34, true); if (st === "sombra") { const s = document.createElement("div"); s.className = "gshade"; el.append(s); s.animate([{ opacity: 0 }, { opacity: 0.75, offset: 0.3 }, { opacity: 0 }], { duration: 620 }).onfinish = () => s.remove(); }
+    if (e === 0) { fx.burst(x, y - 24, [pal[0], pal[1]], 45, 1.4); sound.boom(0.4); } else if (e === 1) fx.burst(x, y, [pal[0], pal[2]], 40, 0.7); else sound.sweep(900, 180, 0.35, 0.16);
+    if (st === "pixel") [660, 880, 1320].forEach((f, i) => sound.tone(f, i * 0.06, 0.07, 0.1, "square")); sound.thud();
+  }, 240);
+}
+
+const CROWN = "M12 62L2 18l27 17L50 2l21 33 27-17-10 44c-25-7-51-7-76 0z";
+export async function finisher(el, fx, st) {
+  if (calm() || !st) return; const W = innerWidth, H = innerHeight, put = (cls, html = "") => { const d = document.createElement("div"); d.className = `fin ${cls}`; d.innerHTML = html; el.append(d); return d; };
+  if (st === "fuegos") { for (let i = 0; i < 7; i++) { const x = W * (0.15 + Math.random() * 0.7), y = H * (0.12 + Math.random() * 0.4), c = [["#ff5fa8", "#fff"], ["#ffd24a", "#fff"], ["#35d6ff", "#fff"], ["#8aff80", "#fff"], ["#b56bff", "#fff"]][i % 5]; sound.sweep(300, 1400, 0.18, 0.05); await wait(120); if (!el.isConnected) return; fx.burst(x, y, c, 90, 1.3); fx.ring(x, y, c[0], 6); sound.boom(0.25); await wait(130); } await wait(350); }
+  if (st === "lluvia") { const d = put("rain", Array.from({ length: 34 }, (_, i) => `<svg viewBox="0 0 100 66" style="left:${(i * 37) % 97}%;--s:${20 + ((i * 13) % 26)}px;--t:${(0.9 + ((i * 7) % 9) * 0.09).toFixed(2)}s;--d:${((i * 0.043) % 0.7).toFixed(2)}s;--r:${(i % 2 ? 1 : -1) * (200 + ((i * 61) % 300))}deg"><path d="${CROWN}"/></svg>`).join("")); for (let i = 0; i < 6; i++) setTimeout(() => sound.bell(880 + i * 180, 0, 0.5, 0.1), i * 130); await wait(1500); d.remove(); }
+  if (st === "terremoto") { const d = put("crack", `<svg viewBox="0 0 400 800" preserveAspectRatio="none"><path d="M200 380L168 300 206 226 150 150 188 70 160 0M200 380L262 330 300 250 372 214 400 150M200 380L120 420 84 500 10 530M200 380L236 470 200 560 262 650 230 800M200 380L300 420 340 520 400 560" fill="none" stroke="#000" stroke-width="15"/><path d="M200 380L168 300 206 226 150 150 188 70 160 0M200 380L262 330 300 250 372 214 400 150M200 380L120 420 84 500 10 530M200 380L236 470 200 560 262 650 230 800M200 380L300 420 340 520 400 560" fill="none" stroke="#ff7a2b" stroke-width="4"/></svg>`); sound.boom(1.3); navigator.vibrate?.([90, 30, 160]); el.animate(Array.from({ length: 18 }, (_, i) => ({ transform: i === 17 ? "none" : `translate(${(Math.random() - 0.5) * 34 * (1 - i / 18)}px, ${(Math.random() - 0.5) * 34 * (1 - i / 18)}px) rotate(${(Math.random() - 0.5) * 2}deg)` })), { duration: 1000 }); fx.burst(W / 2, H * 0.48, ["#c9a36a", "#6b4a2a", "#ff7a2b"], 150, 1.6); await wait(1250); await d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250 }).finished; d.remove(); }
+  if (st === "sello") { const d = put("seal2", `<div><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" fill="none" stroke="#e5243c" stroke-width="10"/><circle cx="100" cy="100" r="76" fill="none" stroke="#e5243c" stroke-width="3"/><path transform="translate(58 46)scale(.84)" d="${CROWN}" fill="#e5243c"/><text x="100" y="134" text-anchor="middle" font-family="Marcellus, serif" font-size="25" fill="#e5243c">COMANDO</text><text x="100" y="155" text-anchor="middle" font-family="Marcellus, serif" font-size="15" letter-spacing="3" fill="#e5243c">NIGERIA</text></svg></div>`); d.firstElementChild.animate([{ transform: "scale(4.5) rotate(20deg)", opacity: 0 }, { transform: "scale(1) rotate(-12deg)", opacity: 1, offset: 0.7, easing: "ease-out" }, { transform: "scale(1.05) rotate(-12deg)" }], { duration: 380, fill: "forwards", easing: "ease-in" }); await wait(265); sound.boom(1); sound.thud(); navigator.vibrate?.(120); fx.ring(W / 2, H * 0.44, "#ff5a6a", 18); fx.burst(W / 2, H * 0.44, ["#e5243c", "#fff", "#ffd45c"], 120, 1.4); await wait(1100); await d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220 }).finished; d.remove(); }
+}
+// Ver uno antes de comprarlo
+let showing = false;
+export async function demo(kind, style) {
+  if (showing) return; showing = true; const d = document.createElement("div"); d.className = "fxdemo"; d.innerHTML = `<canvas></canvas>`; document.body.append(d); const fx = sparks(d.firstElementChild), W = innerWidth, H = innerHeight;
+  if (kind === "remate") await finisher(d, fx, style); else for (const e of [0, 1, 2]) { blast(d, fx, e, style, W * 0.68, H * 0.32, W * 0.28, H * 0.32); await wait(820); }
+  await wait(300); d.remove(); showing = false;
+}

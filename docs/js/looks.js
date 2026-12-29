@@ -4,11 +4,12 @@ import { frameURL } from "./foil.js";
 import { photo } from "./api.js";
 import { picture } from "./cuadros.js";
 import { disc } from "./pisa.js";
+import { glyph } from "./efectos.js";
 import { SEASONS, seasonStyles } from "./temporadas.js";
 seasonStyles();
 
-export const KIND = { frame: "Marco de perfil", back: "Dorso de cartas", mat: "Tapete de combate", title: "Título", fx: "Efecto de perfil", banner: "Fondo de vitrina", cardframe: "Marco de cartas", glow: "Efecto de carta", song: "Canción" };
-export const KINDS = { frame: "Marcos de perfil", title: "Títulos", fx: "Efectos de perfil", banner: "Fondos de vitrina", back: "Dorsos de cartas", mat: "Tapetes de combate", cardframe: "Marcos de cartas", glow: "Efectos de carta", song: "Canciones" };
+export const KIND = { frame: "Marco de perfil", back: "Dorso de cartas", mat: "Tapete de combate", title: "Título", fx: "Efecto de perfil", banner: "Fondo de vitrina", cardframe: "Marco de cartas", glow: "Efecto de carta", golpe: "Golpes del Tatami", remate: "Remate del Tatami", song: "Canción" };
+export const KINDS = { frame: "Marcos de perfil", title: "Títulos", fx: "Efectos de perfil", banner: "Fondos de vitrina", back: "Dorsos de cartas", mat: "Tapetes de combate", cardframe: "Marcos de cartas", glow: "Efectos de carta", golpe: "Golpes del Tatami", remate: "Remates del Tatami", song: "Canciones" };
 const BIT = { confeti: "", notas: "", destellos: "✦", fuego: "", corazones: "♥", burbujas: "", billetes: "", nieve: "" };
 for (const k in SEASONS) BIT[k] = "";
 const rain = (s) => (s in BIT ? `<div class="pfx px-${s}" aria-hidden="true">${Array.from({ length: s === "fuego" ? 18 : 12 }, (_, i) => `<i style="left:${((i * 37) % 97) + 1}%;--d:${(-(i * 0.83) % 5).toFixed(2)}s;--t:${(3.4 + ((i * 7) % 5) * 0.55).toFixed(2)}s;--s:${(0.65 + ((i * 5) % 6) * 0.13).toFixed(2)};--w:${((i % 5) - 2) * 14}px">${BIT[s]}</i>`).join("")}</div>` : "");
@@ -29,6 +30,8 @@ export function sample(a, me) {
   if (a.kind === "banner") return `<div class="smp bn ${a.image ? "bn-img" : `bn-${a.style}`}" ${a.image ? `data-bn="${esc(a.image)}"` : `data-bk="${esc(a.style)}"`}>${a.image ? "" : moves(a.style)}</div>`;
   if (a.kind === "back") return `<div class="smp"><div class="smc">${backHTML({ s: a.style, p: a.image })}</div></div>`;
   if (a.kind === "mat") return `<div class="smp flat">${matHTML({ s: a.style, p: a.image })}</div>`;
+  if (a.kind === "golpe") return `<div class="smp gsm gs-${esc(a.style)}">${[0, 1, 2].map((e) => `<i>${glyph(e, a.style)}</i>`).join("")}</div>`;
+  if (a.kind === "remate") return `<div class="smp rsm r-${esc(a.style)}"><i></i></div>`;
   if (a.kind === "glow") return `<div class="smp"><div class="smc gls"><div class="card t5"><div class="ph">${crown()}</div><i class="fr"></i></div>${glowHTML({ s: a.style })}</div></div>`;
   if (a.kind === "cardframe") return `<div class="smp"><div class="smc two" data-cf="${a.style}">${[5, 3].map((t) => `<div class="card t${t}"><div class="ph">${crown()}</div><i class="fr"></i></div>`).join("")}</div></div>`;
   return `<div class="smp">${a.image ? `<img alt="" class="sgc" data-photo="${esc(a.image)}">` : disc(a.name)}</div>`;
