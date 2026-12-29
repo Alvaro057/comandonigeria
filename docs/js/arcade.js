@@ -1,7 +1,7 @@
 // Sala de juegos: portada del día, ranking, récords y la pantalla de partida.
 import { rpc } from "./api.js";
 import { $, $$, esc, fmt, icon, ava, loadPhotos, toast, cardHTML } from "./ui.js";
-import { pisaArt, disc } from "./pisa.js";
+import { pisaArt } from "./pisa.js";
 import { GAMES, play, cover, loadCards, setHero, setSeed } from "./games.js";
 import { setOwn } from "./fusion.js";
 
@@ -10,7 +10,7 @@ const pts = (n) => `${fmt(n)} ${n === 1 ? "punto" : "puntos"}`;
 
 // Tarjeta de Inicio
 export async function homeCard() {
-  const put = (k, html) => document.querySelector(`[data-po="${k}"]`)?.insertAdjacentHTML("afterbegin", html); put("asedio", cover("asedio")); put("fusion", cover("fusion")); put("defensa", cover("defensa")); put("pisa", pisaArt()); put("musica", `<div class="mus-row">${["Comando", "Reyes", "Garito", "Alpargata", "Sabana", "Noche"].map((n) => disc(n)).join("")}</div>`);
+  const put = (k, html) => document.querySelector(`[data-po="${k}"]`)?.insertAdjacentHTML("afterbegin", html); put("asedio", cover("asedio")); put("fusion", cover("fusion")); put("defensa", cover("defensa")); put("pisa", pisaArt());
   const s = await rpc("games_state"); put("dia", `<div class="po3">${s.games.map((k) => cover(k)).join("")}</div>`); const b = document.querySelector('[data-po="dia"] b'); if (b) b.insertAdjacentHTML("beforeend", `<small>${s.earned >= s.cap ? "Polvo de hoy completo" : `${s.earned} de ${s.cap} de polvo`}</small>`);
 }
 
