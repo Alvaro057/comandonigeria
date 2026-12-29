@@ -46,6 +46,7 @@ async function paint(w, h, body, px, warp = 7, grain = 1) {
 const made = new Map();
 // "oro" es un dorso; "mat-lava", un tapete
 export function picture(key) {
+  if (key.startsWith("pz-")) return import("./fondos.js").then((m) => m.shot(key.slice(3)));
   if (key.startsWith("ban-") && !made.has(key)) made.set(key, import("./vitrinas.js").then((m) => { const b = m.scene(key.slice(4)); return b ? paint(600, 480, b, 960, 3.4) : null; }).catch(() => { made.delete(key); return null; }));
   if (!made.has(key)) { const m = key.startsWith("mat-") && (MAT[key.slice(4)] || (SEASONS[key.slice(4)] && (() => seasonMat(key.slice(4)))) || MAT.clasico), b = !m && BACK[key]; made.set(key, m ? paint(600, 480, m(), 900) : b ? paint(300, 400, b(), 600, 1, 0.3) : Promise.resolve(null)); }
   return made.get(key);
