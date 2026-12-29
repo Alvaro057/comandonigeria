@@ -79,7 +79,7 @@ export function chart(x, SR = 22050) {
     if (twin) pair.sort((a, b) => b[0] - a[0]).slice(0, Math.round(out.length * twin)).forEach(([, t, l]) => out.push([t, l]));
     return out.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   };
-  const slow = bpm < 96; return { bpm: Math.round(bpm * 100) / 100, div: DIV, beats: beats.map(sec), charts: { e: level(0.42, 1.500, (s) => s.beat || (slow && s.half), 0.35), n: level(0.24, 2.700, (s) => s.beat || s.half || (DIV === 3 && s.k), 0.55), h: level(0.135, 4.100, () => true, 0.7, 0.07), x: level(0.095, 6.200, () => true, 0.35, 0.09) } };
+  const slow = bpm < 96; return { bpm: Math.round(bpm * 100) / 100, div: DIV, beats: beats.map(sec), charts: { e: level(0.42, 1.500, (s) => (bpm > 138 ? s.pos % (DIV * 2) === 0 : s.beat || (slow && s.half)), 0.35), n: level(0.24, 2.700, (s) => s.beat || s.half || (DIV === 3 && s.k), 0.55), h: level(0.135, 4.100, () => true, 0.7, 0.07), x: level(0.095, 6.200, () => true, 0.35, 0.09) } };
 }
 
 // El estribillo: el trozo que más se repite a lo largo de la canción y suena con más fuerza. Devuelve el segundo en el que empieza
