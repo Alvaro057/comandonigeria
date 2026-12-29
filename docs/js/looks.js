@@ -12,7 +12,7 @@ import { mascotaHTML, live } from "./mascotas.js";
 import { mini, paintMini, nameStyles } from "./pisadas.js";
 seasonStyles(); nameStyles();
 
-export const KIND = { frame: "Marco de perfil", back: "Dorso de cartas", mat: "Tapete de combate", title: "Título", fx: "Efecto de perfil", banner: "Fondo de vitrina", cardframe: "Marco de cartas", glow: "Efecto de carta", golpe: "Golpes del Tatami", remate: "Remate del Tatami", pista: "Colores de pista", fondo: "Fondo animado de pista", mascota: "Mascota", zapa: "Alpargatas", nota: "Notas de pista", nombre: "Nombre con efecto", song: "Canción" };
+export const KIND = { frame: "Marco de perfil", back: "Dorso de cartas", mat: "Tapete de combate", title: "Título", fx: "Efecto de perfil", banner: "Fondo de vitrina", cardframe: "Marco de cartas", glow: "Efecto de carta", golpe: "Golpes del Tatami", remate: "Remate del Tatami", pista: "Pista de Pisa Alpargatas", fondo: "Fondo animado de pista", mascota: "Mascota", zapa: "Alpargatas", nota: "Notas de pista", nombre: "Nombre con efecto", song: "Canción" };
 export const KINDS = { frame: "Marcos de perfil", title: "Títulos", fx: "Efectos de perfil", banner: "Fondos de vitrina", back: "Dorsos de cartas", mat: "Tapetes de combate", cardframe: "Marcos de cartas", glow: "Efectos de carta", golpe: "Golpes del Tatami", remate: "Remates del Tatami", pista: "Colores de Pisa Alpargatas", fondo: "Fondos de Pisa Alpargatas", mascota: "Mascotas", zapa: "Alpargatas", nota: "Notas de Pisa Alpargatas", nombre: "Nombres con efecto", song: "Canciones" };
 const BIT = { confeti: "", notas: "", destellos: "✦", fuego: "", corazones: "♥", burbujas: "", billetes: "", nieve: "" };
 for (const k in SEASONS) BIT[k] = "";

@@ -150,19 +150,24 @@ const load = (name) => {
   const p = files.get(name); if (name !== "hit") { files.delete(name); files.set(name, p); const old = [...files.keys()].filter((k) => k !== "hit"); if (old.length > 2) files.delete(old[0]); }   // en memoria, solo los dos últimos
   return p;
 };
-let track, fader, level = 1, hit, hitGain;
+let live = false, track, fader, level = 1, hit, hitGain;
 export const music = {
   get on() { try { return localStorage.getItem("nomusic") !== "1"; } catch { return true; } },
   set on(v) { try { localStorage.setItem("nomusic", v ? "0" : "1"); } catch {} v ? this.play() : this.stop(); },
+  // La de los menús se puede quitar aparte: entonces solo suena mientras hay un juego abierto
+  get menus() { try { return localStorage.getItem("nomenus") !== "1"; } catch { return true; } },
+  set menus(v) { try { localStorage.setItem("nomenus", v ? "0" : "1"); } catch {} live = true; this.sync(); },
+  quiet() { return !this.menus && !document.querySelector("#overlay > .play"); },
+  sync() { if (this.quiet()) { if (track) this.stop(); } else if (live && !track) this.play(); },
   // Volumen de 0 a 1. En 0,7 suena como siempre; la curva imita al oído
   get volume() { try { const v = parseFloat(localStorage.getItem("musicvol")); return v >= 0 && v <= 1 ? v : 0.7; } catch { return 0.7; } },
   set volume(v) { try { localStorage.setItem("musicvol", v); } catch {} this.fade(level, 0.05); if (hit) hitGain.gain.setTargetAtTime(this.gain(0.95), ac.currentTime, 0.05); },
   gain(base) { return Math.min(1, base * (this.volume / 0.7) ** 2); },
   context() { if (!ac) boot(); if (ac.state !== "running" && !document.hidden) ac.resume(); return ac; },
   async play() {
-    if (!this.on || track || this.hold) return;
+    live = true; if (!this.on || track || this.hold || this.quiet()) return;
     this.context(); const mine = (track = {}), L = tracks(), [name, end] = L[turn++ % L.length], buf = await load(name);
-    if (track !== mine) return; mine.name = name; if (this.hold) return (track = null);
+    if (track !== mine) return; mine.name = name; if (this.hold || this.quiet()) return (track = null);
     if (!buf) return (track = null);
     const s = ac.createBufferSource(), g = (fader = ac.createGain()); s.buffer = buf; s.loop = true; s.loopStart = 0.5; s.loopEnd = end;
     g.gain.value = 0; s.connect(g).connect(bus); s.start(0, 0.5); track = s; s.name = name; this.fade(level, 1.2);
@@ -171,7 +176,7 @@ export const music = {
     this.clock = setInterval(() => { if (track !== s) return clearInterval(this.clock); if (tracks().length > 1 && ac.currentTime - t0 > (end - 0.5) * 2 - 2) { clearInterval(this.clock); g.gain.cancelScheduledValues(ac.currentTime); g.gain.setTargetAtTime(0, ac.currentTime, 0.9); s.stop(ac.currentTime + 5); track = null; this.play(); } }, 1000);
   },
   // Cambia de zona: si lo que suena también vale para la nueva, sigue; si no, se funde con el tema de allí
-  zone(z, party = fest) { const f = party?.startsWith("d:") ? "cumple" : FEST[party] ? party : null; if (where === z && f === fest) return; if (f !== fest || z === "menu") turn = 0; fest = f; where = z; if (!track || tracks().some(([n]) => n === track.name)) return; const on = !!track; this.stop(); if (on) this.play(); },
+  zone(z, party = fest) { const f = party?.startsWith("d:") ? "cumple" : FEST[party] ? party : null; if (where === z && f === fest) return; if (f !== fest || z === "menu") turn = 0; fest = f; where = z; if (!track || this.quiet()) return this.sync(); if (tracks().some(([n]) => n === track.name)) return; this.stop(); this.play(); },
   stop() { const s = track; track = null; if (s?.stop) { fader.gain.cancelScheduledValues(ac.currentTime); fader.gain.setTargetAtTime(0, ac.currentTime, 0.12); s.stop(ac.currentTime + 0.8); } },
   // 1 = normal, 0 = callada (mientras se abre un sobre)
   fade(to, secs = 0.4) { level = to; if (track?.stop) { fader.gain.cancelScheduledValues(ac.currentTime); fader.gain.setTargetAtTime(to * this.gain(VOL), ac.currentTime, secs); } },
@@ -185,7 +190,7 @@ export const music = {
 };
 // Los móviles solo dejan sonar tras el primer toque, y al salir de la app se calla
 export function autoplay(allowed) {
-  const go = () => { if (allowed()) music.play(); };
+  const go = () => { if (allowed()) music.play(); }, over = document.querySelector("#overlay"); if (over) new MutationObserver(() => music.menus || music.sync()).observe(over, { childList: true });
   addEventListener("pointerup", go); addEventListener("keydown", go);
   document.addEventListener("visibilitychange", () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
 }

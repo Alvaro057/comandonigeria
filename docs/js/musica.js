@@ -1,6 +1,6 @@
 // Pantalla de música: tus canciones, para escucharlas sin jugar.
 import { rpc } from "./api.js";
-import { $, $$, esc, icon, loadPhotos } from "./ui.js";
+import { $, $$, esc, icon, loadPhotos, music } from "./ui.js";
 import { disc, previewBtn, wireHear } from "./pisa.js";
 import { st, start, toggle, skip, seek, setShuffle, setLoop, setArt } from "./reproductor.js";
 
@@ -14,6 +14,7 @@ export async function musica(app, me, { head }) {
   const all = await rpc("songs_home"), mine = all.filter((s) => s.mine && s.audio), rest = all.filter((s) => !s.mine), total = mine.reduce((n, s) => n + +s.secs, 0); if (!location.hash.startsWith("#/musica")) return;
   app.innerHTML = `${head("Mi música", "#/")}${mine.length ? `<section class="mus-now" aria-label="Sonando"></section><div class="sec"><h2>Tus canciones</h2><span>${mine.length === 1 ? "1 canción" : `${mine.length} canciones`}, ${Math.round(total / 60)} min</span></div><div class="mus-list">${mine.map((s) => `<button data-s="${s.id}"><span class="mus-cov">${cov(s)}</span><span><b>${esc(s.name)}</b><small>${time(s.secs)}</small></span><em class="mus-eq" aria-hidden="true"><i></i><i></i><i></i></em></button>`).join("")}</div>` : `<div class="empty">${icon("music", "huge")}<h2>Todavía no tienes canciones</h2><p>Consíguelas en la tienda y escúchalas aquí cuando quieras.</p></div>`}
     ${rest.length ? `<div class="sec"><h2>Por conseguir</h2><span>${rest.length}</span></div><div class="mus-list off">${rest.map((s) => `<div><span class="mus-cov">${cov(s)}${previewBtn(s.preview, s.name)}</span><span><b>${esc(s.name)}</b><small>${s.unlock === "shop" ? "A la venta en Pisa Alpargatas" : "Se consigue como recompensa"}</small></span></div>`).join("")}</div>${rest.some((s) => s.unlock === "shop") ? `<a class="btn line big" href="#/tienda/canciones">Conseguir canciones</a>` : ""}` : ""}`;
+  $(".mus-now, .empty", app).insertAdjacentHTML("beforebegin", `<label class="tick mus-off"><input type="checkbox" ${music.menus ? "checked" : ""}>Música de fondo en los menús</label>`); $(".mus-off input", app).onchange = (e) => { music.menus = e.target.checked; };
   const box = $(".mus-now", app); wireHear(app); loadPhotos(app); if (!box) return; let id = null, drag = false;
   const draw = () => {
     if (!box.isConnected) return removeEventListener("reproductor", draw); const cur = st.song, s = cur || mine[0];

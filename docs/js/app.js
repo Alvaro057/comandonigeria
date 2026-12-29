@@ -411,6 +411,7 @@ async function profile() {
       ${isApp() ? "" : `<button data-i>${icon("plus")}Instalar en el móvil${icon("next")}</button>`}
       <label>${icon("sound")}Efectos de sonido<input type="checkbox" role="switch" data-sfx ${sound.on ? "checked" : ""}></label>
       <label>${icon("music")}Música<input type="checkbox" role="switch" data-mus ${music.on ? "checked" : ""}></label>
+      <label data-menul ${music.on ? "" : "hidden"}>${icon("music")}Música en los menús<input type="checkbox" role="switch" data-menus ${music.menus ? "checked" : ""}></label>
       <label class="vol" ${music.on ? "" : "hidden"}><span>Volumen de la música</span><input type="range" data-vol min="0" max="100" step="1" value="${Math.round(music.volume * 100)}"><output>${Math.round(music.volume * 100)} %</output></label>
       <label>${icon("dust")}Reducir efectos<input type="checkbox" role="switch" data-soft ${document.documentElement.classList.contains("suave") ? "checked" : ""}></label>
       <label>${icon("bell")}Avisos en el móvil<input type="checkbox" role="switch" data-push></label>
@@ -434,7 +435,8 @@ async function profile() {
     await run(null, async () => { if (want) { bell.checked = await enablePush(me.vapid); toast(bell.checked ? "Avisos activados" : "Permite las notificaciones en los ajustes del móvil", !bell.checked); } else { await disablePush(); bell.checked = false; } });
   };
   $("[data-gyro]")?.addEventListener("click", async () => toast((await askMotion().catch(() => false)) ? "Listo. Abre una carta y mueve el móvil" : "No has dado permiso"));
-  $("[data-mus]").onchange = (e) => { music.on = e.target.checked; $(".vol").hidden = !e.target.checked; };
+  $("[data-mus]").onchange = (e) => { music.on = e.target.checked; $(".vol").hidden = $("[data-menul]").hidden = !e.target.checked; };
+  $("[data-menus]").onchange = (e) => { music.menus = e.target.checked; toast(e.target.checked ? "Música en toda la app" : "La música solo sonará en los juegos"); };
   $("[data-vol]").oninput = (e) => { music.volume = e.target.value / 100; $(".vol output").textContent = `${e.target.value} %`; };
   $("[data-soft]").onchange = (e) => soft(e.target.checked);
   $("[data-sfx]").onchange = (e) => { sound.on = e.target.checked; if (sound.on) sound.reveal(3); };

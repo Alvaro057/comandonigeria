@@ -6,7 +6,7 @@ import { zapa, nota, ZAPAS, NOTAS, mini, paintMini } from "./pisadas.js";
 import { bailar, MASCOTAS } from "./mascotas.js";
 import { onAir, liveRow } from "./directo.js";
 import { songMap, wildSpots } from "./mapa.js";
-import { colours, pistaHTML, mine as myColours, keep as keepColours, BASE } from "./pistas.js";
+import { colours, pistaHTML, mine as myColours, keep as keepColours, BASE, SUELOS } from "./pistas.js";
 import { $, $$, esc, fmt, icon, ava, filePick, loadPhotos, toast, run, sheet, sound, music, calm } from "./ui.js";
 
 const W = 360, LANE = 90, LEAD = 2.2; export const DIFF = { e: ["Fácil", 1.75], n: ["Normal", 1.35], h: ["Difícil", 1.05], x: ["Experto", 0.86] };   // segundos que tarda en caer
@@ -71,6 +71,12 @@ export function stomp(host, { buf, secs, notes, diff, bpm, who, skin, lead = LEA
     const lag = ac.outputLatency || ac.baseLatency || 0, now = () => ac.currentTime - t0 - lag - offset.get() / 1000;
     // Pista en perspectiva: k = 0 en la alpargata, k = 1 al fondo
     const DEEP = 3.4, deep = (k) => 1 / Math.max(0.35, 1 + k * DEEP), cen = () => W / 2, PX = (x, s) => W / 2 + (x - W / 2) * s, PY = (s) => HY + (LINE - HY) * s, mid = (l) => 45 + l * LANE;
+    // Suelo con textura: tiras horizontales, cada una con el trozo que le toca según lo lejos que está
+    const ice = SUELOS[skin], tex = ice?.tex(), kOf = (s) => (1 / s - 1) / DEEP; const floor = (t, e) => {
+      const N = lite ? 40 : 84, y0 = PY(FAR), y1 = PY(e), sp = 420; g.save(); g.beginPath(); g.moveTo(PX(0, FAR), y0); g.lineTo(PX(W, FAR), y0); g.lineTo(PX(W, e), y1); g.lineTo(PX(0, e), y1); g.clip();
+      for (let i = 0; i < N; i++) { const a = FAR + (e - FAR) * (i / N) ** 1.35, b = FAR + (e - FAR) * ((i + 1) / N) ** 1.35, v0 = (t + 60 + kOf(a) * fall) * sp, v1 = (t + 60 + kOf(b) * fall) * sp, hh = Math.max(1, Math.min(890, v0 - v1)); let v = tex.height - (v0 % tex.height); const m = (a + b) / 2, y = PY(a), dh = PY(b) - y + 0.12, x = PX(0, m), w = W * m; g.globalAlpha = Math.min(1, (m - FAR) * 5) * 0.8; const cut = Math.min(hh, tex.height - v); g.drawImage(tex, 0, v, W, Math.max(0.5, cut), x, y, w, (dh * cut) / hh); if (cut < hh) g.drawImage(tex, 0, 0, W, hh - cut, x, y + (dh * cut) / hh, w, dh * (1 - cut / hh)); }
+      g.restore(); g.globalAlpha = 1; for (const d of [-1, 1]) { g.beginPath(); for (let i = 0; i <= 16; i++) { const s = FAR + (1.02 - FAR) * (i / 16), x = PX(d < 0 ? 0 : W, s) - d * (3 + 7 * Math.abs(Math.sin(i * 2.3 + d))) * s; i ? g.lineTo(x, PY(s)) : g.moveTo(x, PY(s)); } for (let i = 16; i >= 0; i--) { const s = FAR + (1.02 - FAR) * (i / 16); g.lineTo(PX(d < 0 ? 0 : W, s) + d * (46 + 20 * Math.sin(i * 1.7)) * s, PY(s) - (15 + 9 * Math.abs(Math.sin(i * 1.3 + d))) * s); } g.closePath(); let k = grads.get("snow"); if (!k) { k = g.createLinearGradient(0, y0 - 10, 0, LINE); k.addColorStop(0, "#6f9cc0"); k.addColorStop(0.4, "#cfe8f8"); k.addColorStop(1, "#ffffff"); grads.set("snow", k); } g.fillStyle = k; g.fill(); g.strokeStyle = "#7fb4d8"; g.lineWidth = 1.2; g.stroke(); }
+    };
     // Desde dónde cuenta el compás: donde más notas caen a pulso
     const beat = 60 / bpm, first = list.slice(0, 400), ph = first.slice(0, 60).map((n) => n.t % beat).map((p) => [first.reduce((k, n) => { const d = (((n.t - p) % beat) + beat) % beat; return k + (Math.min(d, beat - d) < 0.025); }, 0), p]).sort((a, b) => b[0] - a[0])[0]?.[1] || 0;
     const spots = demo ? [] : wildSpots(map, list, secs, beat), wEl = $("[data-w]", host), say = (w, c) => { wEl.textContent = w; wEl.style.color = c; word?.cancel(); word = wEl.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], { duration: 900, fill: "both" }); }, nS = $("[data-s]", host), bar = $(".ptop i", host), left = $("[data-left]", host), cb = $(".pcombo", host), rows = $(".priv", host), light = (im, x, y, r, a = 1) => { g.globalAlpha = a; g.drawImage(im, x - r, y - r, r * 2, r * 2); };
@@ -170,7 +176,7 @@ export function stomp(host, { buf, secs, notes, diff, bpm, who, skin, lead = LEA
       if (team.length) dance(t, bt, x2, fest, tone);
       if (pet) { const cw = 72; if (!petCv) { petCv = document.createElement("canvas"); petCv.width = cw * 2.6; petCv.height = 86 * 2.6; } if (petN++ % (lite ? 3 : 2) === 0) { const q = petCv.getContext("2d"); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, petCv.width, petCv.height); q.setTransform(2, 0, 0, 2, petCv.width / 2, petCv.height - 6); bailar(q, pet, { t: t + 60, nb: still ? 0.5 : (t - ph) / beat + 48, bt, lvl }); } const z = 1.12 + fest * 0.1; light(A.glow[scene % 4], W / 2 + 112, base - 6, 46, 0.35 + bt * 0.2); g.globalAlpha = 1; g.drawImage(petCv, W / 2 + 112 - (cw * z) / 2, base + 26 - 86 * z, cw * z, 86 * z); }
       // Pista
-      if (!sky) { sky = g.createLinearGradient(0, base, 0, LINE); sky.addColorStop(0, "#000000"); sky.addColorStop(0.5, "#0a0a10"); sky.addColorStop(1, "#14141c"); } strip(0, W, FAR, e); g.fillStyle = sky; g.fill();
+      if (!sky) { sky = g.createLinearGradient(0, base, 0, LINE); (ice?.col || ["#000000", "#0a0a10", "#14141c"]).forEach((c, i) => sky.addColorStop(i / 2, c)); } strip(0, W, FAR, e); g.fillStyle = sky; g.fill(); if (ice) floor(t, e);
       if (!demo && t > 0) { g.globalAlpha = Math.min(0.42, 0.04 + lvl * 0.1 * (0.5 + bt) + fest * bt * 0.16 + soft * 0.22 + kick * 0.3); g.fillStyle = fade(tone, "00", "ff"); g.fill(); g.globalAlpha = 1; }
       for (let b = Math.ceil((t - 0.5 - ph) / beat); b * beat + ph < t + fall; b++) { const s = deep((b * beat + ph - t) / fall); if (s > e) continue; g.globalAlpha = Math.min(1, (s - FAR) * 4) * (b % 4 ? 0.16 : 0.5); g.fillStyle = b % 4 ? "#fff" : edge; g.fillRect(PX(0, s), PY(s), W * s, (b % 4 ? 1.2 : 2.4) * s); }
       g.globalCompositeOperation = "lighter";
