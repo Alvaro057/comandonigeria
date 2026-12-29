@@ -1,5 +1,5 @@
 // El Tatami: duelo de elementos con cinturones. Las cuentas y las cartas las lleva el servidor.
-import { rpc, upload, removeFiles } from "./api.js";
+import { rpc, photo, upload, removeFiles } from "./api.js";
 import { $, $$, esc, fmt, icon, ava, cardHTML, backHTML, matHTML, my, gift, giftIcon, loadPhotos, setPhoto, pour, toast, run, sheet, ask, sound, calm, wait } from "./ui.js";
 import { sparks } from "./pack.js";
 import { BELT, beltSVG } from "./cinturon.js";
@@ -45,7 +45,7 @@ export async function tatami(app, me, ctx) {
       ${h.exam && !h.live ? `<button class="btn big exam" data-go="${10 + h.exam.to}" ${h.exam.left ? "" : "disabled"}>${beltSVG(h.exam.to)} Examen de ${BELT[h.exam.to][0]}</button><p class="hint">${h.exam.left ? `Vence al examinador y el cinturón es tuyo. ${h.exam.left === 1 ? "Te queda 1 intento" : `Tienes ${h.exam.left} intentos`} hoy.` : "Has gastado los 2 intentos de hoy. Vuelve mañana."}</p>` : ""}
       ${h.master && !h.live ? `<button class="btn big master" data-go="${MASTER}" ${h.master.l >= 2 ? "disabled" : ""}>${beltSVG(8)} Retar a Sensei Johoho</button><p class="hint">${h.master.l >= 2 ? "Te ha ganado dos veces. Vuelve mañana." : h.master.w || h.master.l ? `Vais ${h.master.w} a ${h.master.l}. Necesitas 2.` : "Un intento al día, al mejor de 3."}</p>` : ""}
       <button class="btn big fightb" data-go="${Math.min(8, b + 1)}">${icon("swords")} ${h.live ? "Seguir la partida" : "Combatir"}</button><p class="hint">${h.live ? "Tienes una a medias." : `Rival: bot ${BOTS[Math.min(7, b)]}. ${h.bot_left > 0 ? `Hoy los bots te dan ${h.bot_left} puntos más.` : "Hoy los bots ya no dan más puntos."}`}</p>${b > 0 && !h.live ? `<button class="link center" data-go="${b}">Quiero uno más fácil (5 puntos)</button>` : ""}</section>
-    <div class="row"><button class="btn line" data-how>${icon("book")} Cómo se juega</button><a class="btn line" href="#/tatami/tienda">${icon("shop")} Tienda</a></div>
+    <div class="row"><button class="btn line" data-how>${icon("book")} Cómo se juega</button><a class="btn line" href="#/tatami/tienda">${icon("shop")} Tienda</a></div><button class="link center" data-ley>Volver a ver la leyenda</button>
     <section><div class="sec"><h2>Retar a un amigo</h2><span>${h.fr_left > 0 ? `Hasta ${h.fr_left} puntos hoy` : "Sin más puntos hoy"}</span></div><p class="hint">Ganarle son 30 puntos. Puntúan 2 al día contra la misma persona.</p><div class="people rivals">${h.people.map((p) => `<button data-r="${p.id}" class="${p.on ? "on" : ""}" ${p.busy ? "disabled" : ""}>${ava(p.who)}<span>${esc(p.who)}<small>${p.busy ? "Combatiendo" : p.on ? "En línea" : "Desconectado"}${p.left ? "" : ", ya no puntúa"}</small></span>${beltSVG(p.belt)}</button>`).join("")}</div>${h.people.length ? "" : `<p class="hint">${h.test ? "Aún no hay nadie más probándolo." : "Sin rivales disponibles."}</p>`}</section>
     <section class="tdk"><div class="sec"><h2>Tu mazo</h2><a class="link" href="#/tatami/mazo">Cambiar</a></div><div class="tcols">${[0, 1, 2].map((e) => `<div style="--p:${EL[e][1]}"><h3>${elIcon(e)}${EL[e][0]}</h3><div>${h.deck.filter((c) => c.el === e).map((c) => `<div class="tcd ${c.loan ? "loan" : ""}">${mini(c)}</div>`).join("")}</div></div>`).join("")}</div><p class="hint">${h.own ? "" : "Mazo automático. "}Suma ${sum} de 60 puntos.${h.deck.some((c) => c.loan) ? " Las de borde discontinuo son prestadas." : ""}</p></section>
     <section><h2>El camino</h2><div class="broad">${BELT.slice(1).map(([n], i) => { const k = i + 1, on = b >= k; return `<div class="${on ? "on" : ""} ${b + 1 === k ? "nxt" : ""}">${beltSVG(k)}<div><b>${big(n)}</b><span>${k === 8 ? "Vence a Sensei Johoho" : `${fmt(NEED[k])} puntos y examen`}</span></div><p>${h.got >= k ? `${icon("check")}Recogido` : k === 8 ? "Marco, título y 3 sobres de colección" : big(prize(h.rewards[i]))}</p></div>`; }).join("")}</div></section>
@@ -60,7 +60,10 @@ export async function tatami(app, me, ctx) {
   const go = (btn, lv) => run(btn, async () => { const f = h.live ? await rpc("tat_state", { p_id: h.live, p_ver: -1 }) : await rpc("tat_bot", { p_level: lv }); arena(f, me, ctx); });
   $$("[data-go]").forEach((x) => (x.onclick = () => go(x, +x.dataset.go))); $("[data-how]").onclick = () => tutorial();
   $("[data-claim]")?.addEventListener("click", (e) => run(e.currentTarget, async () => { const r = await rpc("tat_claim"); await ctx.refresh(); sound.reveal(4); toast(`+${prize(r.got)}`); ctx.route(true); }));
-  let seen; try { seen = localStorage.getItem("tatami"); localStorage.setItem("tatami", "1"); } catch {} if (!seen) tutorial((x) => go(x, 1));
+  $("[data-ley]").onclick = () => tale();
+  const tale = async () => (await import("./leyenda.js")).legend(face, h.deck);
+  // La primera vez: la leyenda, cómo se juega y una partida de prueba
+  let told; try { told = localStorage.getItem("leyenda"); localStorage.setItem("leyenda", "1"); } catch {} if (!told && !h.live) { await tale(); if (/^#\/tatami$/.test(location.hash)) tutorial((x) => go(x, 1)); }
 }
 
 const left = (d) => { const n = Math.max(1, Math.round((new Date(d) - Date.now()) / 36e5)); return n > 48 ? `${Math.floor(n / 24)} días` : `${n} h`; };
@@ -136,13 +139,18 @@ function arena(f, me, ctx) {
     <div class="trow" data-mw aria-label="Tus trofeos"></div><div class="thand2" role="group" aria-label="Tu mano"></div>`;
   $("#overlay").append(el); const fx = sparks($(".afx", el)), sm = $("[data-sm]", el), sr = $("[data-sr]", el), say = $(".say", el), hand = $(".thand2", el);
   let busy = false, sent = false, over = false, end = Date.now() + (live ? f.left ?? T : T) * 1000, quiet = calm();
+  // La miniatura debajo, para que la carta nunca salga vacía mientras llega la foto grande
+  const under = async (x, c) => { const u = await photo(c.thumb_path), ph = $(".ph", x); if (u && ph) ph.style.background = `center / cover url("${u}")`; };
   const mid = (x) => { const b = x.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
   const row = (box, won, set) => { box.innerHTML = [0, 1, 2].map((e) => `<div style="--e:${EL[e][1]}">${elIcon(e)}<span>${won.filter((c) => c.el === e).map((c) => `<i class="tch ${set?.includes(c.id) ? "trio" : ""}" style="--p:${TIER[c.t]};--e:${EL[e][1]}" title="${esc(me.rarities.find((r) => r.tier === c.t)?.name || "")}">${elIcon(e)}</i>`).join("")}</span></div>`).join(""); };
   const tell = (t, c = "") => { say.innerHTML = t; say.className = `say ${c}`; };
   const paint = () => {
-    hand.innerHTML = f.hand.map((c, i) => `<button class="tcd ${trio([...f.won, c]) ? "wins" : ""}" data-i="${i}" style="--p:${EL[c.el][1]}" aria-label="${EL[c.el][0]} ${c.n}, ${esc(c.name || "")}">${mini(c)}</button>`).join(""); $(".tbacks2", el).innerHTML = Array.from({ length: f.rhand }, () => `<div>${backHTML(live ? f.look?.back : { s: "carbono" })}</div>`).join("");
+    // Solo se cambia la carta nueva: rehacer la mano entera la dejaba en blanco mientras volvían las fotos
+    const cell = (c, i) => { const t = document.createElement("template"); t.innerHTML = `<button class="tcd" data-i="${i}" data-id="${c.id}" style="--p:${EL[c.el][1]}" aria-label="${EL[c.el][0]} ${c.n}, ${esc(c.name || "")}">${mini(c)}</button>`; const b = t.content.firstElementChild; b.onclick = () => act(+b.dataset.i); under(b, c); return b; };
+    if (hand.children.length !== f.hand.length) hand.replaceChildren(...f.hand.map(cell)); else f.hand.forEach((c, i) => hand.children[i].dataset.id !== c.id && hand.children[i].replaceWith(cell(c, i)));
+    f.hand.forEach((c, i) => { const b = hand.children[i]; b.style.visibility = ""; b.classList.remove("chosen"); b.classList.toggle("wins", trio([...f.won, c])); });
+    const bk = $(".tbacks2", el); if (bk.children.length !== f.rhand) bk.innerHTML = Array.from({ length: f.rhand }, () => `<div>${backHTML(live ? f.look?.back : { s: "carbono" })}</div>`).join("");
     row($("[data-mw]", el), f.won); row($("[data-rw]", el), f.rwon); sm.innerHTML = sr.innerHTML = ""; loadPhotos(el);
-    $$("button", hand).forEach((b) => (b.onclick = () => act(+b.dataset.i)));
     const d = danger(f.rwon), w = f.hand.some((c) => trio([...f.won, c]));
     tell(!f.turn ? "Elige una carta" : d.length ? `Le falta ${new Intl.ListFormat("es", { type: "disjunction" }).format(d.map((e) => `<b style="color:${EL[e][3][0]}">${EL[e][0].toLowerCase()}</b>`))} para ganar` : w ? "Con las que brillan puedes ganar" : "Tu turno", d.length ? "bad" : w ? "gold" : "");
   };
@@ -165,14 +173,20 @@ function arena(f, me, ctx) {
     }
   }
   async function play(was, btn) {
-    const { me: a, ri: b, w, set } = f.last, from = btn?.getBoundingClientRect(); sm.innerHTML = `<div class="tcd big">${mini(a, true)}</div>`; sr.innerHTML = `<div class="tflip"><div class="face bk">${backHTML(live ? f.look?.back : { s: "carbono" })}</div><div class="face ft tcd big">${mini(b, true)}</div></div>`; loadPhotos(sm); loadPhotos(sr); btn && (btn.style.visibility = "hidden"); tell("");
-    if (!quiet) { const t = sm.getBoundingClientRect(); if (from) sm.firstElementChild.animate([{ transform: `translate(${from.left + from.width / 2 - t.left - t.width / 2}px, ${from.top + from.height / 2 - t.top - t.height / 2}px) scale(${from.width / t.width})` }, { transform: "none" }], { duration: 330, easing: "cubic-bezier(.2,.9,.3,1)" }); sr.firstElementChild.animate([{ translate: "0 -170px", scale: 0.4, opacity: 0 }, { translate: "0 0", scale: 1, opacity: 1 }], { duration: 330, easing: "cubic-bezier(.2,.9,.3,1)" }); sound.slide(-0.2); await wait(520); }
-    $(".tflip", sr).classList.add("up"); sound.snap(); await wait(quiet ? 150 : 430); if (!el.isConnected) return;
+    const { me: a, ri: b, w, set } = f.last, from = btn?.getBoundingClientRect();
+    f.hand.forEach((c) => photo(c.thumb_path));   // la carta que robas, bajándose ya
+    sm.innerHTML = `<div class="tcd big">${mini(a, true)}</div>`; under(sm, a); loadPhotos(sm); btn && (btn.style.visibility = "hidden"); tell("");
+    const card = document.createElement("div"); card.className = "tcd big"; card.innerHTML = mini(b, true); const set2 = under(card, b); photo(b.photo_path); sr.innerHTML = `<div class="tcd big">${backHTML(live ? f.look?.back : { s: "carbono" })}</div>`; $$("img", sr).forEach((x) => setPhoto(x).catch(() => {}));
+    if (!quiet) { const t = sm.getBoundingClientRect(); if (from) sm.firstElementChild.animate([{ transform: `translate(${from.left + from.width / 2 - t.left - t.width / 2}px, ${from.top + from.height / 2 - t.top - t.height / 2}px) scale(${from.width / t.width})` }, { transform: "none" }], { duration: 330, easing: "cubic-bezier(.2,.9,.3,1)" }); sr.firstElementChild.animate([{ transform: "translateY(-170px) scale(.4)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 330, easing: "cubic-bezier(.2,.9,.3,1)" }); sound.slide(-0.2); await wait(520); }
+    await Promise.race([set2, wait(2500)]); if (!el.isConnected) return;   // no se gira hasta que la foto está lista
+    // Giro plano, sin 3D: Safari la enseñaba del revés
+    if (!quiet) { sr.firstElementChild.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0) translateY(-6px)" }], { duration: 140, easing: "ease-in", fill: "forwards" }); await wait(140); } if (!el.isConnected) return;
+    sr.replaceChildren(card); loadPhotos(sr); sound.snap(); if (!quiet) card.animate([{ transform: "scaleX(.1) translateY(-6px)" }, { transform: "scaleX(1.05)", offset: 0.7 }, { transform: "none" }], { duration: 240, easing: "ease-out" }); await wait(quiet ? 150 : 430); if (!el.isConnected) return;
     if (w === "x") { tell("Empate: nadie se la lleva"); sound.thud(); await wait(quiet ? 700 : 1150); return; }
     const W = w === "me" ? a : b, L = w === "me" ? b : a, [wb, lb] = w === "me" ? [sm, sr] : [sr, sm], pal = EL[W.el][3], same = W.el === L.el, [x, y] = mid(lb), [wx, wy] = mid(wb);
     tell(same ? `${W.n} gana a ${L.n}` : `El ${EL[W.el][0].toLowerCase()} ${VERB[W.el]}`.replace("El planta", "La planta").replace("El agua", "El agua"), w === "me" ? "good" : "bad");
     if (!quiet) {
-      wb.firstElementChild.animate([{ scale: 1 }, { scale: 1.16, offset: 0.4 }, { scale: 1.06 }], { duration: 420, fill: "forwards" }); fx.ring(wx, wy, pal[0], 9); sound.whoosh(); await wait(170); blast(el, fx, W.el, (w === "me" ? my.look : f.look || {}).golpe?.s, x, y, wx, wy);
+      wb.firstElementChild.animate([{ transform: "none" }, { transform: "scale(1.16)", offset: 0.4 }, { transform: "scale(1.06)" }], { duration: 420, fill: "forwards" }); fx.ring(wx, wy, pal[0], 9); sound.whoosh(); await wait(170); blast(el, fx, W.el, (w === "me" ? my.look : f.look || {}).golpe?.s, x, y, wx, wy);
       lb.firstElementChild.animate([{ transform: "none", filter: "none" }, { transform: "scale(.94) rotate(4deg)", filter: "brightness(2)", offset: 0.2 }, { transform: "scale(.82) rotate(9deg)", filter: "grayscale(1) brightness(.35)" }], { duration: 480, fill: "forwards" }); await wait(620);
     } else { lb.firstElementChild.style.filter = "grayscale(1) brightness(.4)"; sound.thud(); await wait(600); }
     // El trofeo vuela a su sitio
