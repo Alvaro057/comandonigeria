@@ -4,6 +4,7 @@ import { sound } from "./ui.js";
 import { photo } from "./api.js";
 import { asedio } from "./asedio.js";
 import { fusion } from "./fusion.js";
+import { defensa } from "./defensa.js";
 
 export const W = 360, H = 640;
 const R = Math.random, PI2 = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
@@ -500,6 +501,7 @@ export const GAMES = {
   lluvia: { short: "Lluvia", name: "Lluvia de coronas", how: "Arrastra el cofre y coge las coronas. Tus cartas valen 3. Esquiva las tijeras.", make: lluvia, tint: "#e0a93c" },
   zigzag: { short: "Filo", name: "Por el filo", how: "Toca para girar y mantén la moneda en el camino.", make: zigzag, tint: "#2bd473" },
   asedio: { short: "Asedio", name: "Asedio al Comando", how: "Arrastra el dedo para moverte: las cartas se lanzan solas. Recoge el polvo, sube de nivel y elige mejoras.", make: (k) => asedio(k, { W, H, R, PI2, clamp, lerp, rr, crown, cardFront, cardBack, dust, scissors, bomb, mine, note }), tint: "#ff3b5c" },
+  defensa: { short: "Defensa", name: "Defensa del Garito", how: "Pon tus cartas junto al camino para frenar a los enemigos antes de que lleguen al garito. Mejóralas entre oleadas. El mapa cambia cada semana.", make: (k) => defensa(k, { W, H, R, PI2, clamp, lerp, rr, crown, scissors }, SEED), tint: "#2bd48a" },
   fusion: { short: "Fusión", name: "Fusión", how: "Suelta las bolas en el bote. Dos iguales se juntan en una más rara, hasta llegar al Comando. Que no pasen de la raya.", make: (k) => fusion(k, { W, R, clamp, lerp, crown, note }), tint: "#4fb0ff" },
   fusiondia: { short: "Reto", name: "Reto de Fusión", how: "Las bolas de hoy salen en el mismo orden para todo el grupo. Puedes repetir: cuenta tu mejor partida.", make: (k) => fusion(k, { W, R, clamp, lerp, crown, note }, `reto${SEED}`), tint: "#ffb02e" },
 };
@@ -563,6 +565,7 @@ const spark = (x, y, s, c = "#fff") => `<path d="M${x} ${y - s}Q${x} ${y} ${x + 
 const orb = (x, y, r, c, s = 0) => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="${c}"/><circle r="${r * 0.8}" fill="#12081f"/><circle r="${r * 0.8}" fill="${c}" fill-opacity=".45"/>${cr(0, 0, (r * 1.050) / 100, s ? "#ffe08a" : "#ffffffd0")}<ellipse cx="${-r * 0.3}" cy="${-r * 0.52}" rx="${r * 0.36}" ry="${r * 0.16}" fill="#fff" fill-opacity=".45" transform="rotate(-24 ${-r * 0.3} ${-r * 0.52})"/></g>`;
 const jar = (o) => `<path d="M34 52V166Q34 184 52 184H148Q166 184 166 166V52" fill="#0a0416a0" stroke="#c98bff" stroke-width="5" stroke-linecap="round"/>${o}`;
 const ART = {
+  defensa: () => `<path d="M30 -10V60H150V112H52V210" fill="none" stroke="#c08cff" stroke-width="40" stroke-linejoin="round"/><path d="M30 -10V60H150V112H52V210" fill="none" stroke="#33264f" stroke-width="34" stroke-linejoin="round"/><path d="M30 -10V60H150V112H52V210" fill="none" stroke="#ffe9a8" stroke-opacity=".5" stroke-width="2" stroke-dasharray="8 9"/>${cardS(90, 27, -6, 1, 0.72)}${cardS(104, 150, 7, 1, 0.95)}${cardS(182, 90, 5, 0, 0.72)}<circle cx="104" cy="150" r="47" fill="none" stroke="#7dffb0" stroke-opacity=".5" stroke-width="2" stroke-dasharray="4 6"/><path d="M104 122L118 110" stroke="#ffe08a" stroke-width="5" stroke-linecap="round"/><g transform="translate(140 62)"><circle r="14" fill="#2a8f5c" stroke="#7dffb8" stroke-width="2"/><circle cx="-5" cy="-2" r="4" fill="#fff"/><circle cx="5" cy="-2" r="4" fill="#fff"/><circle cx="-4" cy="-1" r="2"/><circle cx="6" cy="-1" r="2"/></g><g transform="translate(66 60)rotate(90)"><path d="M-4 2L0 24 4 2Z" fill="#e8edf5" transform="rotate(16)"/><path d="M-4 2L0 24 4 2Z" fill="#e8edf5" transform="rotate(-16)"/><circle cx="-5" cy="-7" r="6" fill="none" stroke="#ff4d6a" stroke-width="4"/><circle cx="6" cy="-7" r="6" fill="none" stroke="#ff4d6a" stroke-width="4"/></g>${spark(126, 100, 9, "#ffe08a")}${spark(160, 160, 7)}`,
   fusion: () => jar(orb(68, 150, 29, "#b05cff") + orb(124, 144, 36, "#ffb02e", 1) + orb(88, 98, 24, "#3f93ff") + orb(142, 90, 17, "#3fd07a") + orb(56, 102, 11, "#b4bcc8")) + orb(104, 30, 17, "#3fd07a") + spark(168, 36, 9, "#ffe08a") + spark(36, 26, 7),
   fusiondia: () => jar(orb(100, 132, 46, "#ff4560", 1) + orb(52, 164, 14, "#3fd07a") + orb(149, 165, 14, "#3f93ff")) + [40, 80, 120, 160].map((x, i) => orb(x, 30, 13, ["#b4bcc8", "#3f93ff", "#3fd07a", "#b05cff"][i])).join("") + spark(150, 74, 9, "#ffe08a"),
   torre: () => pk(46, 158, 108, 0) + pk(48, 136, 104, 1) + pk(52, 114, 98, 2) + pk(52, 92, 92, 3) + pk(55, 70, 86, 4) + pk(74, 26, 82, 0, -7) + pk(150, 104, 24, 1, 38) + spark(40, 62, 9, "#ffe08a") + spark(166, 60, 6),

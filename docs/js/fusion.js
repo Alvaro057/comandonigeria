@@ -58,6 +58,8 @@ export function pit(rnd, on = {}) {
 // ── Fotos: una carta tuya de cada rareza, distinta en cada partida ──
 let OWN = [];
 export const setOwn = (l) => (OWN = l.filter((c) => c.tier < 8 && !c.market));
+// Una foto tuya de esa rareza, al azar. null si no tienes
+export async function face(tier) { const l = OWN.filter((c) => c.tier === tier), c = l[(Math.random() * l.length) | 0]; if (!c) return null; try { const u = await photo(c.thumb_path); if (!u) return null; const i = new Image(); i.src = u; await i.decode(); return i; } catch { return null; } }
 const S3 = 2.600;
 function base(lv) {   // la bola sin foto, por si no tienes de esa rareza
   const r = RAD[lv] * S3, c = document.createElement("canvas"); c.width = c.height = Math.ceil(r * 2); const g = c.getContext("2d"); g.translate(r, r);
@@ -74,7 +76,7 @@ const shine = (g, x, y, r) => { g.fillStyle = "#ffffff30"; g.beginPath(); g.elli
 
 export function fusion(k, kit, seed) {
   const { W, R, clamp, lerp, crown } = kit, rnd = dice(seed || `${Date.now()}${R()}`), IMG = []; for (let l = 1; l <= TOP; l++) IMG[l] = dress(l, null, kit);
-  for (let l = FIRST; l < TOP; l++) { const mine = OWN.filter((c) => c.tier === l - FIRST + 1), c = mine[(R() * mine.length) | 0]; if (c) photo(c.thumb_path).then(async (u) => { if (!u) return; const i = new Image(); i.src = u; await i.decode(); IMG[l] = dress(l, i, kit); }).catch(() => {}); }
+  for (let l = FIRST; l < TOP; l++) face(l - FIRST + 1).then((i) => i && (IMG[l] = dress(l, i, kit)));
   let x = W / 2, to = x, cur, next, wait = 0, aim = false, dead = 0, best = 0, dir = 0, rings = [], t = 0, quiet = 0, drops = 0;
   const P = pit(rnd, {
     knock: (p) => { if (t - quiet > 5) { quiet = t; sound.noise(0.05, 260 + 900 / p.r * 8, 0.07); } },

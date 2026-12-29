@@ -10,12 +10,13 @@ const pts = (n) => `${fmt(n)} ${n === 1 ? "punto" : "puntos"}`;
 
 // Tarjeta de Inicio
 export async function homeCard() {
-  const put = (k, html) => document.querySelector(`[data-po="${k}"]`)?.insertAdjacentHTML("afterbegin", html); put("asedio", cover("asedio")); put("fusion", cover("fusion")); put("pisa", pisaArt());
+  const put = (k, html) => document.querySelector(`[data-po="${k}"]`)?.insertAdjacentHTML("afterbegin", html); put("asedio", cover("asedio")); put("fusion", cover("fusion")); put("defensa", cover("defensa")); put("pisa", pisaArt());
   const s = await rpc("games_state"); put("dia", `<div class="po3">${s.games.map((k) => cover(k)).join("")}</div>`); const b = document.querySelector('[data-po="dia"] b'); if (b) b.insertAdjacentHTML("beforeend", `<small>${s.earned >= s.cap ? "Polvo de hoy completo" : `${s.earned} de ${s.cap} de polvo`}</small>`);
 }
 
 let shown = null, deck = [], hero = null;   // deck = tus mejores cartas; hero = con la que juegas
 try { hero = localStorage.getItem("micarta"); } catch {}
+const ORDER = ["defensa", "fusion", "asedio"];
 const STARS = new Set(["asedio", "carril", "salto", "trilero"]);
 const rank = (c) => (c.market ? Math.max(5, c.tier) + 0.5 : c.tier);
 async function myDeck() {
@@ -25,7 +26,7 @@ async function myDeck() {
 export async function arcade(app, me, { head, refresh, route }) {
   app.innerHTML = `${head("Juegos")}<div class="load"></div>`;
   const ready = myDeck().catch(console.error);
-  const s = await rpc("games_state"), fixed = (s.fixed || s.always || []).filter((k) => GAMES[k]).sort((a, b) => (b === "fusion") - (a === "fusion")), wks = s.weeks || { asedio: s.week }, reto = s.fixed ? ["fusiondia"] : []; setSeed(s.seed); if (![...fixed, ...reto, ...s.games].includes(shown)) shown = fixed[0] || s.games[0];
+  const s = await rpc("games_state"), fixed = (s.fixed || s.always || []).filter((k) => GAMES[k]).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)), wks = s.weeks || { asedio: s.week }, reto = s.fixed ? ["fusiondia"] : []; setSeed(s.seed); if (![...fixed, ...reto, ...s.games].includes(shown)) shown = fixed[0] || s.games[0];
   const best = (k) => `${s.best[k] ? `Tu récord: <b>${fmt(s.best[k])}</b>` : "Sin puntuación"}${s.tops[k] ? `. Del grupo: <b>${fmt(s.tops[k].best)}</b>, de ${esc(s.tops[k].who)}` : ""}`;
   const mine = (k) => ((fixed.includes(k) ? wks[k] : s.rankings[k]) || []).findIndex((r) => r.me);
   app.innerHTML = `${head("Juegos")}
@@ -37,11 +38,11 @@ export async function arcade(app, me, { head, refresh, route }) {
     ${s.games.map((k) => { const g = GAMES[k], p = mine(k); return `<article class="gm3"><div class="gm3-art">${cover(k)}</div><div class="gm3-in"><h2>${g.name}</h2><p>${g.how}</p><p class="recs">${best(k)}</p><button class="btn" data-g="${k}">${icon("play")} Jugar${p >= 0 ? `<em>${p + 1}.º hoy</em>` : ""}</button></div></article>`; }).join("")}
     <section class="rank"></section>`;
   if (location.hash === "#/juegos/hoy") { history.replaceState(null, "", "#/juegos"); setTimeout(() => $("#hoy")?.scrollIntoView({ block: "start" }), 60); }
-  if (location.hash === "#/juegos/fusion") { history.replaceState(null, "", "#/juegos"); shown = "fusion"; session("fusion", { refresh, route, fixed: true, ready }); }
+  const straight = /^#\/juegos\/(\w+)$/.exec(location.hash)?.[1]; if (fixed.includes(straight)) { history.replaceState(null, "", "#/juegos"); shown = straight; session(straight, { refresh, route, fixed: true, ready }); }
   const paint = () => {
     const wk = fixed.includes(shown), all = (wk ? wks[shown] : s.rankings[shown]) || [], top = all.slice(0, 3), rest = all.slice(3, 12), won7 = (s.weeks_won || { asedio: s.week_won })[shown];
     const pod = [top[1], top[0], top[2]].map((r, i) => (r ? `<div class="pod p${[2, 1, 3][i]}">${ava(r.who)}<b>${esc(r.me ? "Tú" : r.who)}</b><span>${fmt(r.score)}</span><i>${[2, 1, 3][i]}</i></div>` : "<div></div>")).join("");
-    $(".rank").innerHTML = `<div class="sec"><h2>${wk ? "Esta semana" : "Hoy"}</h2><span>Termina en <span data-left="${wk ? s.week_end : s.reset_at}">${left(wk ? s.week_end : s.reset_at)}</span></span></div><div class="seg" role="group" aria-label="Juego">${[...fixed, ...reto, ...s.games].map((k) => `<button data-k="${k}" ${k === shown ? 'aria-current="page"' : ""}>${GAMES[k].short}</button>`).join("")}</div>
+    $(".rank").innerHTML = `<div class="sec"><h2>${wk ? "Esta semana" : "Hoy"}</h2><span>Termina en <span data-left="${wk ? s.week_end : s.reset_at}">${left(wk ? s.week_end : s.reset_at)}</span></span></div><div class="seg rkseg" role="group" aria-label="Juego">${[...fixed, ...reto, ...s.games].map((k) => `<button data-k="${k}" ${k === shown ? 'aria-current="page"' : ""}>${GAMES[k].short}</button>`).join("")}</div>
       ${top.length ? `<div class="podium">${pod}</div>${rest.map((r, i) => `<div class="line ${r.me ? "meline" : ""}"><b class="pos">${i + 4}</b><div><b>${esc(r.me ? "Tú" : r.who)}</b></div><b>${fmt(r.score)}</b></div>`).join("")}` : `<p class="hint">Sin puntuaciones ${wk ? "esta semana" : "hoy"}.</p>`}
       <p class="hint prize">${icon("crown2")} ${wk ? `Recompensa del primer puesto: 1 sobre de colección (mínimo 2 jugadores).${won7 ? ` La pasada: ${esc(won7.who)}, con ${fmt(won7.score)}.` : ""}</p>` : `Recompensa del primer puesto en cada juego: 25 de polvo (mínimo 2 jugadores).${s.winners.length ? ` Ayer: ${s.winners.map((w) => `${esc(w.who)} en ${GAMES[w.game]?.short || "un juego"}`).join(", ")}.` : ""}</p>`}`;
     loadPhotos($(".rank")); $$("[data-k]").forEach((b) => (b.onclick = () => { shown = b.dataset.k; paint(); }));

@@ -67,7 +67,7 @@ body::before { background: radial-gradient(90% 38% at 50% -4%, #4a2184b0, transp
 #coinhud { position: fixed; z-index: 89; top: calc(env(safe-area-inset-top) + 78px); left: 50%; translate: -50% 0; display: flex; gap: 8px; animation: ppop .3s; }
 .spart .lvb.xl { --z: 150px; } .spico { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(circle at 40% 25%, #7b3fc4, #1f0b3c); border: 2px solid #f2cf7c; } .spico .i { width: 30px; height: 30px; }
 .suave *, .suave *::before, .suave *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-@media (min-width: 1000px) { .posters { grid-template-columns: repeat(4, 1fr); } .hpacks a { width: 150px; } .hpacks .pk { width: 104px; } }
+@media (min-width: 1000px) { .posters { grid-template-columns: repeat(3, 1fr); } .hpacks a { width: 150px; } .hpacks .pk { width: 104px; } }
 /* ── Panel ── */
 .pfind { position: relative; display: block; } .pfind .i { position: absolute; z-index: 1; left: 15px; top: 13px; color: #b9a5e0; } .pfind input { padding-left: 50px !important; min-height: 50px !important; border-radius: 17px !important; border: 2px solid #54467a !important; } .pres small { display: block; color: var(--mute); font-size: 13px; }
 .pfront { display: grid; gap: 14px; } .pfront[hidden] { display: none; } .pfront h2 { margin-top: 6px; }
@@ -92,3 +92,5 @@ body::before { background: radial-gradient(90% 38% at 50% -4%, #4a2184b0, transp
 /* Fusión y límites del día */
 .earn2 { display: grid !important; grid-template-columns: 1fr 1fr; gap: 18px; } .earn2 > div { display: grid; gap: 8px; } .earn2 p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; } .earn2 .e-bit .bar i { background: linear-gradient(90deg, #1fae78, #7dffc4); }
 .play:is([data-game=fusion], [data-game=fusiondia]) .hud { top: calc(env(safe-area-inset-top) + 18px); } .play:is([data-game=fusion], [data-game=fusiondia]) .hud b { font-size: 42px; } .play:is([data-game=fusion], [data-game=fusiondia]) .hud .hit { animation: none; }
+.play[data-game=defensa] .hud { top: calc(env(safe-area-inset-top) + 16px); } .play[data-game=defensa] .hud b { font-size: 32px; } .play[data-game=defensa] .hud .hit { animation: none; }
+.rkseg { overflow-x: auto; scrollbar-width: none; } .rkseg::-webkit-scrollbar { display: none; } .rkseg button { flex: 1 0 auto; padding: 0 13px; white-space: nowrap; }
