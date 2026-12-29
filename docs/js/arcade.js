@@ -65,8 +65,8 @@ function session(key, { refresh, route, fixed, ready, recs, me }) {
   const close = async () => { engine?.stop(); el.remove(); music.zone("menu"); if (dirty) await refresh().catch(() => {}); from?.focus?.(); route(); };
 
   function intro() {
-    el.innerHTML = `<div class="gm"><div class="gm-art">${cover(key)}</div><h1>${g.name}</h1><p>${g.how}</p><p class="gm-tag">${fixed ? "Otorga polvo y puntúa en la clasificación semanal" : "Otorga polvo y puntúa en la clasificación diaria"}</p>${recs ? `<p class="recs">${recs}</p>` : ""}${STARS.has(key) ? `<div class="heropick" hidden></div>` : ""}<button class="btn big" data-go>${icon("play")} Empezar</button><button class="link" data-x>Volver</button></div>`;
-    if (g.own) import("./ztarders.js").then((m) => m.loadHeads()).catch(() => {}); $("[data-go]", el).onclick = start; $("[data-x]", el).onclick = close; $("[data-go]", el).focus({ preventScroll: true });
+    el.innerHTML = `<div class="gm"><div class="gm-art">${cover(key)}</div><h1>${g.name}</h1><p>${g.how}</p><p class="gm-tag">${fixed ? "Otorga polvo y puntúa en la clasificación semanal" : "Otorga polvo y puntúa en la clasificación diaria"}</p>${recs ? `<p class="recs">${recs}</p>` : ""}${STARS.has(key) ? `<div class="heropick" hidden></div>` : ""}${g.own ? `<label class="tick zt-sw"><input type="checkbox" role="switch" data-caras ${localStorage.getItem("zcaras") === "0" ? "" : "checked"}>Zombis con las caras de las cartas</label>` : ""}<button class="btn big" data-go>${icon("play")} Empezar</button><button class="link" data-x>Volver</button></div>`;
+    if (g.own) import("./ztarders.js").then((m) => m.loadHeads()).catch(() => {}); $("[data-caras]", el)?.addEventListener("change", (e) => { try { localStorage.setItem("zcaras", e.target.checked ? "1" : "0"); } catch {} }); $("[data-go]", el).onclick = start; $("[data-x]", el).onclick = close; $("[data-go]", el).focus({ preventScroll: true });
     ready.then(() => {
       const h = $(".heropick", el); if (!h || deck.length < 2) return;
       h.innerHTML = `<p>Juegas con</p><div role="group" aria-label="Elige tu carta">${deck.map((c) => `<button data-h="${c.id}" aria-label="${esc(c.name)}" aria-pressed="${c.id === hero}">${cardHTML(c)}</button>`).join("")}</div>`; h.hidden = false; loadPhotos(h);
@@ -79,7 +79,7 @@ function session(key, { refresh, route, fixed, ready, recs, me }) {
     // Sin conexión se puede jugar igual, pero no se guarda
     run = rpc("start_game", { p_game: key }).catch(() => null);
     el.innerHTML = `<canvas tabindex="0" aria-label="${g.name}"></canvas><div class="hud"><b data-s>0</b></div><button class="x" data-x aria-label="Salir del juego">${icon("close")}</button>`;
-    if (g.own) { el.innerHTML = `<div class="load"></div>`; const m = await import("./ztarders.js"); if (!el.isConnected) return; engine = m.ztarders(el, { who: me.display_name, onOver: over }); return; }
+    if (g.own) { el.innerHTML = `<div class="load"></div>`; const m = await import("./ztarders.js"); if (!el.isConnected) return; engine = m.ztarders(el, { who: me.display_name, pet: me.look?.mascota?.s, runId: () => run, onOver: over }); return; }
     const n = $("[data-s]", el), cv = $("canvas", el); cv.focus({ preventScroll: true });
     engine = play(cv, key, { onScore(v) { n.textContent = v; n.classList.remove("hit"); void n.offsetWidth; n.classList.add("hit"); }, onOver: over });
     $("[data-x]", el).onclick = close;

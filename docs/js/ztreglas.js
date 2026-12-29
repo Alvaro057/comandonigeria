@@ -28,33 +28,34 @@ export const FURN = [
 
 // ── Armas ── d daño, r segundos entre tiros, m cargador, s reserva, l recarga, p perdigones, a abanico, g alcance, t atraviesa
 export const GUNS = {
-  pistola: { n: "Pistola", up: "Doña Pistola", d: 30, r: 0.21, m: 10, s: 90, l: 1, p: 1, a: 0.04, g: 380 },
-  recortada: { n: "La Repartidora", up: "La Repartehostias", d: 32, r: 0.68, m: 6, s: 48, l: 1.5, p: 7, a: 0.3, g: 210, cost: 500 },
-  subfusil: { n: "El Crupier", up: "El Crupier Mayor", d: 25, r: 0.08, m: 32, s: 224, l: 1.4, p: 1, a: 0.09, g: 340, cost: 1000 },
-  fusil: { n: "El Farol", up: "Farol del Bueno", d: 44, r: 0.12, m: 30, s: 210, l: 1.7, p: 1, a: 0.045, g: 430, cost: 1200 },
-  barredora: { n: "La Barredora", up: "La Desahuciadora", d: 30, r: 0.3, m: 10, s: 70, l: 2, p: 7, a: 0.28, g: 230, cost: 1500 },
-  as: { n: "El As", up: "As en la Manga", d: 340, r: 0.72, m: 6, s: 54, l: 1.9, p: 1, a: 0.01, g: 620, t: 5, cost: 1500 },
-  ases: { n: "Pareja de Ases", up: "Póker de Ases", d: 48, r: 0.1, m: 24, s: 192, l: 1.6, p: 1, a: 0.07, g: 360, box: 3 },
-  casa: { n: "La Casa Gana", up: "La Banca Siempre Gana", d: 46, r: 0.075, m: 100, s: 300, l: 3.2, p: 1, a: 0.08, g: 420, box: 2 },
-  baraja: { n: "Baraja Afilada", up: "Baraja Marcada", d: 85, r: 0.2, m: 40, s: 200, l: 1.5, p: 3, a: 0.2, g: 360, t: 3, card: true, box: 2 },
-  fichas: { n: "Lanzafichas", up: "Lluvia de Millones", d: 330, r: 0.62, m: 6, s: 42, l: 2.2, p: 1, a: 0.03, g: 380, boom: 78, box: 2 },
-  rayo: { n: "Rayo de Neón", up: "Apagón General", d: 520, r: 0.5, m: 16, s: 96, l: 2, p: 1, a: 0, g: 330, chain: 6, box: 1 },
+  pistola: { n: "Pistola", up: "Verdugo", d: 30, r: 0.21, m: 10, s: 90, l: 1, p: 1, a: 0.04, g: 380 },
+  recortada: { n: "Escopeta", up: "Destripadora", d: 32, r: 0.68, m: 6, s: 48, l: 1.5, p: 7, a: 0.3, g: 210, cost: 500 },
+  subfusil: { n: "Subfusil", up: "Avispero", d: 25, r: 0.08, m: 32, s: 224, l: 1.4, p: 1, a: 0.09, g: 340, cost: 1000 },
+  fusil: { n: "Fusil de asalto", up: "Ejecutor", d: 44, r: 0.12, m: 30, s: 210, l: 1.7, p: 1, a: 0.045, g: 430, cost: 1200 },
+  barredora: { n: "Escopeta automática", up: "Carnicera", d: 30, r: 0.3, m: 10, s: 70, l: 2, p: 7, a: 0.28, g: 230, cost: 1500 },
+  as: { n: "Francotirador", up: "Juicio Final", d: 340, r: 0.72, m: 6, s: 54, l: 1.9, p: 1, a: 0.01, g: 620, t: 5, cost: 1500 },
+  ases: { n: "Pistolas dobles", up: "Gemelas Malditas", d: 48, r: 0.1, m: 24, s: 192, l: 1.6, p: 1, a: 0.07, g: 360, box: 3 },
+  casa: { n: "Ametralladora", up: "Segadora", d: 46, r: 0.075, m: 100, s: 300, l: 3.2, p: 1, a: 0.08, g: 420, box: 2 },
+  baraja: { n: "Lanzacuchillas", up: "Guillotina", d: 85, r: 0.2, m: 40, s: 200, l: 1.5, p: 3, a: 0.2, g: 360, t: 3, card: true, box: 2 },
+  fichas: { n: "Lanzagranadas", up: "Artillero", d: 330, r: 0.62, m: 6, s: 42, l: 2.2, p: 1, a: 0.03, g: 380, boom: 78, box: 2 },
+  rayo: { n: "Arma de rayos", up: "Ira Eléctrica", d: 520, r: 0.5, m: 16, s: 96, l: 2, p: 1, a: 0, g: 330, chain: 6, box: 1 },
 };
 export const PERKS = {
-  vida: { n: "Tinto de verano", x: "Más vida", cost: 2500, c: "#ff4a6a" }, recarga: { n: "Café doble", x: "Recargas el doble de rápido", cost: 2000, c: "#ff9a3c" }, correr: { n: "Bebida energética", x: "Corres más", cost: 2000, c: "#5cff8a" },
-  gatillo: { n: "Carajillo", x: "Disparas más rápido", cost: 2500, c: "#ffd24a" }, caldo: { n: "Caldo de la abuela", x: "Te levantas una vez", cost: 1500, c: "#5cc8ff" },
+  vida: { n: "Coloso", x: "Más del doble de salud", cost: 2500, c: "#ff4a6a" }, recarga: { n: "Manos Rápidas", x: "Recargas el doble de rápido", cost: 2000, c: "#ff9a3c" }, correr: { n: "Adrenalina", x: "Corres más", cost: 2000, c: "#5cff8a" },
+  gatillo: { n: "Doble Cadencia", x: "Disparas más rápido", cost: 2500, c: "#ffd24a" }, caldo: { n: "Segunda Vida", x: "Te levantas una vez", cost: 1500, c: "#5cc8ff" },
 };
 // Lo que se puede tocar en el casino
 export const SPOTS = [
   { k: "gun", id: "recortada", x: 17, y: 32, room: 0 }, { k: "gun", id: "subfusil", x: 0, y: 36, room: 1 }, { k: "gun", id: "fusil", x: 49, y: 36, room: 2 }, { k: "gun", id: "barredora", x: 28, y: 16, room: 3 }, { k: "gun", id: "as", x: 49, y: 17, room: 5 },
   { k: "perk", id: "caldo", x: 31, y: 33, room: 0, solid: 1 }, { k: "perk", id: "recarga", x: 1, y: 27, room: 1, solid: 1 }, { k: "perk", id: "correr", x: 48, y: 27, room: 2, solid: 1 }, { k: "perk", id: "vida", x: 31, y: 17, room: 3, solid: 1 }, { k: "perk", id: "gatillo", x: 1, y: 9, room: 4, solid: 1 },
   { k: "trap", i: 0, d: 2, x: 22, y: 32, room: 3 }, { k: "trap", i: 1, d: 7, x: 16, y: 20, room: 3 }, { k: "bench", x: 1, y: 18, room: 4, solid: 1 },
+  { k: "suit", i: 0, x: 28, y: 32, room: 0 }, { k: "suit", i: 1, x: 4, y: 26, room: 1 }, { k: "suit", i: 2, x: 16, y: 26, room: 3 }, { k: "suit", i: 3, x: 0, y: 11, room: 4 }, { k: "safe", x: 19, y: 11, room: 6 },
   { k: "power", x: 18, y: 16, room: 3 }, { k: "up", x: 24, y: 7, w: 2, room: 6, solid: 1 },
   { k: "box", x: 13, y: 43, w: 2, room: 1, solid: 1 }, { k: "box", x: 35, y: 43, w: 2, room: 2, solid: 1 }, { k: "box", x: 13, y: 25, w: 2, room: 4, solid: 1 }, { k: "box", x: 35, y: 25, w: 2, room: 5, solid: 1 }, { k: "box", x: 24, y: 31, w: 2, room: 3, off: 1 },
 ].filter((s) => !s.off);
-export const BOX = 950, UP = 5000, BOARDS = 5, TRAP = 1000, PARTS = ["Ruleta", "Motor", "Cañón"];
-export const DROPS = { rojo: ["Todo al rojo", "Cada tiro elimina", 20], doble: ["Doble o nada", "Puntos dobles", 25], jackpot: ["¡Jackpot!", "Todos fuera", 0], barra: ["Barra libre", "Munición al máximo", 0], rebaja: ["Invita la casa", "La máquina cuesta 10", 25] };
-export const HANDS = [[10, "Escalera real"], [8, "Repóker"], [7, "Póker"], [6, "Full"], [5, "Color"], [4, "Escalera"], [3, "Trío"], [2, "Pareja"]];
+export const WELL = [25 * T, 24.5 * T], WHEEL = [37 * T + 33, 30 * T + 32], SOULS = 15;   // la fuente y la ruleta del secreto
+export const BOX = 950, UP = 5000, BOARDS = 5, TRAP = 1000, PARTS = ["Trípode", "Motor", "Cañón"];
+export const DROPS = { rojo: ["Muerte instantánea", "", 20], doble: ["Puntos dobles", "", 25], jackpot: ["Bomba nuclear", "", 0], barra: ["Munición máxima", "", 0], rebaja: ["Liquidación", "", 25] };
 export const FOE = { normal: { hp: 1, sp: 1, r: 12, pts: 10, pay: 60, hit: 30 }, portero: { hp: 3.4, sp: 0.72, r: 17, pts: 30, pay: 120, hit: 45 }, cobrador: { hp: 0.42, sp: 1.5, r: 10, pts: 12, pay: 70, hit: 20 }, crupier: { hp: 1.3, sp: 0.8, r: 12, pts: 20, pay: 90, hit: 28 }, jefe: { hp: 9, sp: 0.78, r: 26, pts: 250, pay: 500, hit: 45 } };
 export const hpOf = (r) => (r < 10 ? 80 + (r - 1) * 58 : 544 * 1.1 ** (r - 9)), countOf = (r) => Math.min(80, Math.round(5 + r * 2.4 + r * r * 0.13));
 
@@ -68,11 +69,14 @@ export function world(on) {
   const S = {
     G, t: 0, round: 0, left: 0, wait: 2.2, next: 0, money: 500, score: 0, kills: 0, open: new Set([0]), doors: DOORS.map((d) => ({ ...d, open: false })), wins: WINDOWS.map((w) => ({ ...w, b: BOARDS, cd: 0 })), power: false, foes: [], shots: [], drops: [], bombs: [], cards: [], eff: {}, near: null,
     box: { at: boxes[R() < 0.5 ? 0 : 1], st: "idle", t: 0, uses: 0, gun: null }, forge: null, dropN: 0, combo: 0, comboT: 0, best: 0, over: false, down: 0, fixed: 0,
-    traps: [{ t: 0, cd: 0 }, { t: 0, cd: 0 }], parts: [], built: false, taken: 0, tur: null, special: false,
+    traps: [{ t: 0, cd: 0 }, { t: 0, cd: 0 }], parts: [], built: false, taken: 0, egg: { step: 0, order: [0, 1, 2, 3].sort(() => R() - 0.5), hit: 0, souls: 0, code: [0, 0, 0].map(() => (R() * 10) | 0), wrong: 0 }, shoes: [], lucky: null, wet: false, tur: null, special: false,
     me: { tur: 0, x: 25 * T, y: 38 * T, vx: 0, vy: 0, a: -Math.PI / 2, hp: 100, max: 100, hurt: 99, safe: 0, guns: [gun("pistola")], i: 0, cd: 0, load: 0, nades: 2, nadeCd: 0, perks: new Set(), fist: 0, walk: 0 },
   };
   const me = S.me; function gun(id, up) { const q = GUNS[id], k = up ? 1.5 : 1; return { id, up: !!up, m: Math.round(q.m * k), s: Math.round(q.s * k) }; }
   for (const room of [1, 3, 4]) { const r = ROOMS[room]; for (let i = 0; i < 200; i++) { const x = r.x + 1 + ((R() * (r.w - 2)) | 0), y = r.y + 2 + ((R() * (r.h - 4)) | 0); if (at(x, y)) continue; S.parts.push({ n: S.parts.length, room, x: (x + 0.5) * T, y: (y + 0.5) * T, got: false }); break; } }
+  // Secretos: tres alpargatas perdidas y una tragaperras que da premio
+  for (const room of [0, 1, 4]) { const r = ROOMS[room]; for (let i = 0; i < 300; i++) { const x = r.x + ((R() * r.w) | 0), y = r.y + ((R() * r.h) | 0), edge = x === r.x || x === r.x + r.w - 1 || y === r.y + r.h - 1; if (!edge || at(x, y)) continue; S.shoes.push({ room, x: (x + 0.5) * T, y: (y + 0.5) * T, got: false }); break; } }
+  { const l = FURN.filter((f) => f.k === "tragaperras"), f = l[(R() * l.length) | 0]; S.lucky = { x: f.x + ((R() * f.w) | 0), y: f.y, done: false }; }
   const full = (g) => ({ m: Math.round(GUNS[g.id].m * (g.up ? 1.5 : 1)), s: Math.round(GUNS[g.id].s * (g.up ? 1.5 : 1)) });
   S.full = full; S.gun = () => me.guns[me.i];
 
@@ -107,12 +111,15 @@ export function world(on) {
     if (z.hp <= 0) kill(z, crit, o);
   }
   function kill(z, crit, o) {
-    const q = FOE[z.kind]; z.dead = true; S.kills++; S.score += q.pts; pay(q.pay + (crit ? 40 : 0), z.x, z.y, true); S.combo = S.comboT > 0 ? S.combo + 1 : 1; S.comboT = 1.5; fire("kill", z, crit, o);
-    const h = HANDS.find(([n]) => n === S.combo) || (S.combo > 10 && S.combo % 5 === 0 ? [S.combo, `Escalera real ×${S.combo}`] : null); if (h) { S.best = Math.max(S.best, S.combo); if (S.combo > 2) S.score += 10; pay(15 * S.combo, z.x, z.y - 20); fire("combo", S.combo, h[1]); }
+    const q = FOE[z.kind]; z.dead = true; S.kills++; if (z.banca) win(); else if (S.egg.step === 1 && S.open.has(2) && hyp(z.x - WHEEL[0], z.y - WHEEL[1]) < 175) { S.egg.souls++; fire("soul", z, S.egg.souls); if (S.egg.souls >= SOULS) { S.egg.step = 2; fire("numbers", S.egg.code); } } S.score += q.pts; pay(q.pay + (crit ? 40 : 0), z.x, z.y, true); S.combo = S.comboT > 0 ? S.combo + 1 : 1; S.comboT = 1.5; fire("kill", z, crit, o);
+    S.best = Math.max(S.best, S.combo); if (S.combo > 2) { S.score += 10; pay(15 * S.combo, z.x, z.y - 20); } fire("combo", S.combo);
     if (z.kind === "jefe") drop(z.x, z.y, "barra"); else if (z.st === "in" && S.dropN < 4 && R() < 0.032 + (S.kills % 40 === 39 ? 1 : 0)) { S.dropN++; const l = Object.keys(DROPS).filter((k) => k !== "rebaja" || S.round > 3); drop(z.x, z.y, l[(R() * l.length) | 0]); }
   }
   const drop = (x, y, k) => { S.drops.push({ x, y, k, t: 22 }); fire("drop", k, x, y); };
-  function blast(x, y, r, d, o = {}) { fire("boom", x, y, r, o); for (const z of S.foes) { const l = hyp(z.x - x, z.y - y); if (l < r + z.r) hurtFoe(z, d * (1 - 0.5 * Math.min(1, l / r)), { area: true, push: [((z.x - x) / (l || 1)) * 120, ((z.y - y) / (l || 1)) * 120] }); } }
+  // El golpe a la banca: el último paso del secreto
+  function win() { const e = S.egg; e.step = 5; S.score += 3000; for (const g of me.guns) g.up = true; me.guns.forEach((g) => Object.assign(g, full(g))); for (const k in PERKS) me.perks.add(k); me.max = me.hp = 220; for (const z of S.foes) if (z.kind !== "jefe") { z.dead = true; S.kills++; fire("kill", z, false, { nuke: true }); } drop(WELL[0], WELL[1] + 90, "jackpot"); fire("won"); }
+  S.tryCode = (c) => { const e = S.egg; if (e.step !== 2) return false; if (c.join() === e.code.join()) { e.step = 3; S.score += 200; fire("chip"); return true; } e.wrong++; fire("alarm"); for (let i = 0; i < 4; i++) spawn("cobrador"); return false; };
+  function blast(x, y, r, d, o = {}) { fire("boom", x, y, r, o); if (!S.wet && S.open.has(3) && !o.nova && hyp(x - WELL[0], y - WELL[1]) < 75) { S.wet = true; const l = ["rojo", "doble", "barra", "jackpot"]; drop(WELL[0], WELL[1] + 80, l[(R() * 4) | 0]); fire("wish"); } for (const z of S.foes) { const l = hyp(z.x - x, z.y - y); if (l < r + z.r) hurtFoe(z, d * (1 - 0.5 * Math.min(1, l / r)), { area: true, push: [((z.x - x) / (l || 1)) * 120, ((z.y - y) / (l || 1)) * 120] }); } }
   function wound(n, z) {
     if (S.over || S.down || me.safe > 0) return; me.hp -= n; me.hurt = 0; me.safe = 0.6; fire("wound", n, z); if (me.hp > 0) return;
     if (me.perks.has("caldo")) { me.perks.clear(); me.max = 100; me.hp = 100; me.safe = 3; fire("revive"); blast(me.x, me.y, 190, 1e5, { nova: true }); return; }
@@ -130,6 +137,7 @@ export function world(on) {
     }
     if (z.st === "climb") { const p = clamp(1 - z.t / 0.55, 0, 1), tx = (w.x + 0.5 - w.dx) * T, ty = (w.y + 0.5 - w.dy) * T; z.x = z.fx + (tx - z.fx) * p; z.y = z.fy + (ty - z.fy) * p; z.up = Math.sin(p * Math.PI) * 10; if (p >= 1) { z.st = "in"; z.up = 0; } return; }
     const dx = me.x - z.x, dy = me.y - z.y, d = hyp(dx, dy) || 1; let sp = z.sp, mx = 0, my = 0;
+    if (z.banca && (z.help -= dt) <= 0) { z.help = 7; for (let i = 0; i < 3 && S.foes.length < 26; i++) spawn("cobrador"); fire("help"); }
     if (z.kind === "jefe") {   // carga en línea recta después de avisar
       z.act -= dt; if (z.mode === "aim") { if (z.act <= 0) { z.mode = "dash"; z.act = 0.75; fire("charge", z); } sp = 0; } else if (z.mode === "dash") { slide(z, z.cx * 330 * dt, z.cy * 330 * dt, z.r - 8); if (hyp(me.x - z.x, me.y - z.y) < z.r + 14) wound(q.hit, z); if (z.act <= 0) { z.mode = null; z.act = 4.5 + R() * 2; } return; } else if (z.act <= 0 && d < 330 && sees(z.x, z.y, me.x, me.y, 1)) { z.mode = "aim"; z.act = 1; z.cx = dx / d; z.cy = dy / d; fire("aim", z); }
     }
@@ -161,22 +169,26 @@ export function world(on) {
   const spend = (n) => { if (S.money < n) { fire("poor", n); return false; } S.money -= n; fire("spend", n); return true; };
   function options() {   // qué tiene cerca: { txt, cost, go }
     const hot = (x, y, w = 1) => hyp(clamp(me.x, x * T, (x + w) * T) - me.x, clamp(me.y, y * T, (y + 1) * T) - me.y), L = [];
-    S.doors.forEach((d) => { if (d.open) return; const m = Math.min(...d.t.map(([x, y]) => hot(x, y))); if (m > 40) return; const to = ROOMS[S.open.has(d.a) && !S.open.has(d.b) ? d.b : S.open.has(d.b) && !S.open.has(d.a) ? d.a : d.b].name; L.push({ m, key: `d${d.a}${d.b}`, txt: d.power && !S.power ? "Hace falta la luz" : S.open.has(d.a) && S.open.has(d.b) ? "Abrir atajo" : `Abrir ${to}`, cost: d.power && !S.power ? 0 : d.cost, no: d.power && !S.power, go() { if (!spend(d.cost)) return; d.open = true; S.open.add(d.a).add(d.b); for (const [x, y] of d.t) G[y * COLS + x] = 0; stale = true; S.score += 20; fire("door", d); } }); });
+    S.doors.forEach((d) => { if (d.open) return; const m = Math.min(...d.t.map(([x, y]) => hot(x, y))); if (m > 40) return; const to = ROOMS[S.open.has(d.a) && !S.open.has(d.b) ? d.b : S.open.has(d.b) && !S.open.has(d.a) ? d.a : d.b].name; L.push({ m, key: `d${d.a}${d.b}`, txt: d.power && !S.power ? "Hay que dar la corriente" : S.open.has(d.a) && S.open.has(d.b) ? "Abrir atajo" : `Abrir ${to}`, cost: d.power && !S.power ? 0 : d.cost, no: d.power && !S.power, go() { if (!spend(d.cost)) return; d.open = true; S.open.add(d.a).add(d.b); for (const [x, y] of d.t) G[y * COLS + x] = 0; stale = true; S.score += 20; fire("door", d); } }); });
     for (const s of SPOTS) {
       if (!S.open.has(s.room)) continue; const m = hot(s.x, s.y, s.w); if (m > 42) continue;
       if (s.k === "gun") { const g = me.guns.find((g) => g.id === s.id), q = GUNS[s.id], c = g ? (g.up ? 2500 : Math.round(q.cost / 2)) : q.cost, f = g && full(g); L.push({ m, key: s.id, txt: g ? (g.s >= f.s ? "Munición completa" : "Comprar munición") : `Comprar ${q.n}`, cost: g && g.s >= f.s ? 0 : c, no: g && g.s >= f.s, go() { if (spend(c)) give(s.id); } }); }
-      if (s.k === "perk") { const p = PERKS[s.id], has = me.perks.has(s.id); L.push({ m, key: s.id, txt: has ? `Ya llevas ${p.n}` : S.power || s.id === "caldo" ? p.n : "Hace falta la luz", sub: has ? "" : S.power || s.id === "caldo" ? p.x : "", cost: has || !(S.power || s.id === "caldo") ? 0 : p.cost, no: has || !(S.power || s.id === "caldo"), go() { if (!spend(p.cost)) return; me.perks.add(s.id); if (s.id === "vida") me.max = me.hp = 220; fire("perk", s.id, s); } }); }
-      if (s.k === "trap" && S.doors[s.d].open) { const v = S.traps[s.i]; L.push({ m, key: `tr${s.i}`, txt: !S.power ? "Hace falta la luz" : v.t > 0 ? "Trampa en marcha" : v.cd > 0 ? `Enfriando, ${Math.ceil(v.cd)} s` : "Trampa eléctrica", sub: S.power && v.t <= 0 && v.cd <= 0 ? "Fríe lo que cruce la puerta" : "", cost: S.power && v.t <= 0 && v.cd <= 0 ? TRAP : 0, no: !S.power || v.t > 0 || v.cd > 0, go() { if (!spend(TRAP)) return; v.t = 22; v.cd = 0; fire("trap", s); } }); }
+      if (s.k === "perk") { const p = PERKS[s.id], has = me.perks.has(s.id); L.push({ m, key: s.id, txt: has ? `Ya llevas ${p.n}` : S.power || s.id === "caldo" ? p.n : "Hay que dar la corriente", sub: has ? "" : S.power || s.id === "caldo" ? p.x : "", cost: has || !(S.power || s.id === "caldo") ? 0 : p.cost, no: has || !(S.power || s.id === "caldo"), go() { if (!spend(p.cost)) return; me.perks.add(s.id); if (s.id === "vida") me.max = me.hp = 220; fire("perk", s.id, s); } }); }
+      if (s.k === "trap" && S.doors[s.d].open) { const v = S.traps[s.i]; L.push({ m, key: `tr${s.i}`, txt: !S.power ? "Hay que dar la corriente" : v.t > 0 ? "Trampa en marcha" : v.cd > 0 ? `Enfriando, ${Math.ceil(v.cd)} s` : "Trampa eléctrica", sub: "", cost: S.power && v.t <= 0 && v.cd <= 0 ? TRAP : 0, no: !S.power || v.t > 0 || v.cd > 0, go() { if (!spend(TRAP)) return; v.t = 22; v.cd = 0; fire("trap", s); } }); }
+      if (s.k === "suit" && S.power && S.egg.step === 0 && !S.egg.order.slice(0, S.egg.hit).includes(s.i)) L.push({ m, key: `s${s.i}`, txt: "Tocar el símbolo", cost: 0, go() { const e = S.egg; if (e.order[e.hit] === s.i) { e.hit++; fire("suit", s, e.hit); if (e.hit === 4) { e.step = 1; S.score += 100; fire("clue"); } } else { e.hit = 0; fire("reset"); } } });
+      if (s.k === "safe" && S.egg.step === 2) L.push({ m, key: "safe", txt: "Marcar la combinación", cost: 0, go() { fire("keypad"); } });
       if (s.k === "bench") { const n = S.parts.filter((p) => p.got).length; L.push(S.built ? { m, key: "tur", txt: me.tur || S.tur ? "Ya tienes la torreta" : S.taken === S.round ? "Otra en la próxima ronda" : "Coger torreta", cost: 0, no: !!(me.tur || S.tur || S.taken === S.round), go() { me.tur = 1; S.taken = S.round; fire("turret", 0); } } : { m, key: "bench", txt: n < 3 ? `Piezas de la torreta: ${n} de 3` : "Montar la torreta", sub: n < 3 ? "Están por las salas" : "", cost: 0, no: n < 3, go() { S.built = true; me.tur = 1; S.taken = S.round; S.score += 100; fire("turret", 1); } }); }
-      if (s.k === "power" && !S.power) L.push({ m, key: "luz", txt: "Dar la luz", cost: 0, go() { S.power = true; S.score += 50; fire("power"); } });
-      if (s.k === "box" && S.box.at === s) { const b = S.box; if (b.st === "idle") { const c = S.eff.rebaja > 0 ? 10 : BOX; L.push({ m, key: "box", txt: "Tirar de la palanca", cost: c, go() { if (!spend(c)) return; b.st = "roll"; b.t = 2.6; b.uses++; const joker = S.eff.rebaja > 0 ? false : b.uses > 3 && R() < 0.28, own = me.guns.map((g) => g.id), pool = Object.entries(GUNS).filter(([id]) => id !== "pistola" && !own.includes(id)).flatMap(([id, q]) => Array(q.box || (q.cost > 900 ? 2 : 1)).fill(id)); b.gun = joker ? null : pool[(R() * pool.length) | 0]; fire("roll", b); } }); } else if (b.st === "ready") L.push({ m, key: "take", txt: `Coger ${GUNS[b.gun].n}`, cost: 0, go() { give(b.gun); b.st = "idle"; } }); }
-      if (s.k === "up") { const g = S.gun(), f = S.forge; if (f) { if (f.t <= 0) L.push({ m, key: "gotup", txt: `Coger ${GUNS[f.id].up}`, cost: 0, go() { const n = gun(f.id, true); if (me.guns.length < 2) { me.guns.push(n); me.i = me.guns.length - 1; } else me.guns[me.i] = n; me.load = 0; S.forge = null; fire("gun", f.id, true); } }); } else L.push({ m, key: "up", txt: g.up ? "Esta arma ya es de oro" : `Bañar en oro: ${GUNS[g.id].n}`, cost: g.up ? 0 : UP, no: g.up, go() { if (!spend(UP)) return; S.forge = { id: g.id, t: 3 }; me.guns.splice(me.i, 1); me.i = 0; if (!me.guns.length) me.guns.push(gun("pistola")); fire("forge", g.id); } }); }
+      if (s.k === "power" && !S.power) L.push({ m, key: "luz", txt: "Activar la corriente", cost: 0, go() { S.power = true; S.score += 50; fire("power"); } });
+      if (s.k === "box" && S.box.at === s) { const b = S.box; if (b.st === "idle") { const c = S.eff.rebaja > 0 ? 10 : BOX; L.push({ m, key: "box", txt: "Caja misteriosa", cost: c, go() { if (!spend(c)) return; b.st = "roll"; b.t = 2.6; b.uses++; const joker = S.eff.rebaja > 0 ? false : b.uses > 3 && R() < 0.28, own = me.guns.map((g) => g.id), pool = Object.entries(GUNS).filter(([id]) => id !== "pistola" && !own.includes(id)).flatMap(([id, q]) => Array(q.box || (q.cost > 900 ? 2 : 1)).fill(id)); b.gun = joker ? null : pool[(R() * pool.length) | 0]; fire("roll", b); } }); } else if (b.st === "ready") L.push({ m, key: "take", txt: `Coger ${GUNS[b.gun].n}`, cost: 0, go() { give(b.gun); b.st = "idle"; } }); }
+      if (s.k === "up") { const g = S.gun(), f = S.forge; if (f) { if (f.t <= 0) L.push({ m, key: "gotup", txt: `Coger ${GUNS[f.id].up}`, cost: 0, go() { const n = gun(f.id, true); if (me.guns.length < 2) { me.guns.push(n); me.i = me.guns.length - 1; } else me.guns[me.i] = n; me.load = 0; S.forge = null; fire("gun", f.id, true); } }); } else L.push({ m, key: "up", txt: g.up ? "Arma ya mejorada" : `Mejorar ${GUNS[g.id].n}`, cost: g.up ? 0 : UP, no: g.up, go() { if (!spend(UP)) return; S.forge = { id: g.id, t: 3 }; me.guns.splice(me.i, 1); me.i = 0; if (!me.guns.length) me.guns.push(gun("pistola")); fire("forge", g.id); } }); }
     }
+    { const u = S.lucky, m = hyp((u.x + 0.5) * T - me.x, (u.y + 0.5) * T - me.y); if (!u.done && S.open.has(1) && m < 44) L.push({ m: m - 20, key: "777", txt: "Meter una moneda", cost: 10, go() { if (!spend(10)) return; u.done = true; pay(777, me.x, me.y, true); fire("lucky", u); } }); }
+    if (S.egg.step === 3 && S.open.has(3) && Math.abs(me.x - WELL[0]) < 100 && Math.abs(me.y - WELL[1]) < 84) L.push({ m: 0, key: "bet", txt: "Entregar la Ficha Maestra", sub: "No hay vuelta atrás", cost: 0, go() { S.egg.step = 4; fire("bet"); const hp = Math.round(hpOf(S.round) * 36); S.foes.push({ kind: "jefe", banca: true, x: 25 * T, y: 19.5 * T, hp, max: hp, sp: 58, r: 32, st: "rise", t: 0, cd: 0, hit: 0, face: 0, wob: 0, dir: 1, act: 4, vx: 0, vy: 0, help: 6 }); } });
     return L.sort((a, b) => a.m - b.m)[0] || null;
   }
   S.act = () => { const o = options(); if (!o || S.over) return; if (o.no) return fire("deny"); o.go(); S.near = options(); };
 
-  function take(d) { fire("take", d.k, d.x, d.y); const [, , s] = DROPS[d.k]; if (s) S.eff[d.k] = s; if (d.k === "barra") { for (const g of me.guns) Object.assign(g, full(g)); me.nades = 4; me.load = 0; } if (d.k === "jackpot") { S.combo = -99; for (const z of [...S.foes]) if (z.kind === "jefe") hurtFoe(z, z.max * 0.35, { area: true, quiet: true }); else { z.dead = true; S.kills++; S.score += FOE[z.kind].pts; fire("kill", z, false, { nuke: true }); } S.combo = 0; pay(400, me.x, me.y - 30, true); } }
+  function take(d) { fire("take", d.k, d.x, d.y); const [, , s] = DROPS[d.k]; if (s) S.eff[d.k] = s; if (d.k === "barra") { for (const g of me.guns) Object.assign(g, full(g)); me.nades = 4; me.load = 0; } if (d.k === "jackpot") { S.combo = -99; for (const z of [...S.foes]) if (z.kind === "jefe") hurtFoe(z, z.max * (z.banca ? 0.1 : 0.35), { area: true, quiet: true }); else { z.dead = true; S.kills++; S.score += FOE[z.kind].pts; fire("kill", z, false, { nuke: true }); } S.combo = 0; pay(400, me.x, me.y - 30, true); } }
 
   S.place = () => { if (!me.tur || S.over) return; me.tur = 0; S.tur = { x: me.x, y: me.y, t: 45, a: me.a, cd: 0 }; fire("placed"); };
 
@@ -203,6 +215,7 @@ export function world(on) {
     if (S.forge && S.forge.t > 0 && (S.forge.t -= dt) <= 0) fire("forged", S.forge.id);
     for (const z of S.foes) foe(z, dt);
     for (const p of S.parts) if (!p.got && S.open.has(p.room) && hyp(p.x - me.x, p.y - me.y) < 24) { p.got = true; fire("part", p, S.parts.filter((o) => o.got).length); }
+    for (const p of S.shoes) if (!p.got && S.open.has(p.room) && hyp(p.x - me.x, p.y - me.y) < 23) { p.got = true; const n = S.shoes.filter((o) => o.got).length; fire("shoe", p, n); if (n === 3) S.score += 100; }
     S.traps.forEach((v, i) => { if (v.t > 0) { v.t -= dt; if (v.t <= 0) v.cd = 25; const d = DOORS[SPOTS.find((s) => s.k === "trap" && s.i === i).d], inn = (o) => d.t.some(([x, y]) => o.x > x * T - 8 && o.x < (x + 1) * T + 8 && o.y > y * T - 8 && o.y < (y + 1) * T + 8); for (const z of S.foes) if (!z.dead && z.st === "in" && inn(z)) hurtFoe(z, z.kind === "jefe" ? z.max * dt * 0.12 : 1e6, { area: true, quiet: true, volt: true }); if (inn(me)) wound(30, me); } else if (v.cd > 0) v.cd -= dt; });
     if (S.tur) { const u = S.tur; u.t -= dt; u.cd -= dt; let b = null, bd = 240; for (const z of S.foes) { if (z.dead || z.st === "rise") continue; const d = hyp(z.x - u.x, z.y - u.y); if (d < bd && sees(u.x, u.y, z.x, z.y)) { bd = d; b = z; } } if (b) { u.a = Math.atan2(b.y - 6 - u.y, b.x - u.x); if (u.cd <= 0) { u.cd = 0.13; S.shots.push({ x: u.x + Math.cos(u.a) * 18, y: u.y - 8 + Math.sin(u.a) * 18, vx: Math.cos(u.a) * 680, vy: Math.sin(u.a) * 680, l: 0.4, d: 30 + S.round * 7, t: 1, seen: null }); fire("tshot"); } } if (u.t <= 0) { S.tur = null; fire("turend", u.x, u.y); } }
     // Balas
