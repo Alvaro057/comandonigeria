@@ -72,7 +72,7 @@ export function defensa(k, kit, day) {
   const panel = (g) => {
     // Oleada y velocidad
     const ok = !S.w || S.paid, left = S.queue.length + S.foes.length; btn(g, NEXT, ok, ["#ffd968", "#e08a12"]); if (ok) { const c = "#2a1604"; if (!S.w) txt(g, "Empezar", 126, 510, 18, c); else { txt(g, `Siguiente oleada`, 22, 510, 17, c, "left"); txt(g, `+${Math.ceil(S.rest / 60)}`, 200, 510, 17, c, "right"); coinAt(g, 216, 504, 8); } } else txt(g, left === 1 ? "Queda 1 enemigo" : `Quedan ${left} enemigos`, 126, 510, 16, "#cdbfe6", "center", 500);
-    btn(g, SPEED, fast === 2, ["#46d6ff", "#1f7fd0"]); txt(g, `Velocidad ×${fast}`, 302, 510, 14);
+    btn(g, SPEED, fast > 1, fast === 5 ? ["#ff8a5c", "#d8345f"] : ["#46d6ff", "#1f7fd0"]); txt(g, `Velocidad ×${fast}`, 302, 510, 14);
     // Abajo: las cartas, o la torre tocada
     
     if (sel) { const q = TOWERS[sel.k], cost = upCost(sel), full = sel.lv >= MAXLV; g.fillStyle = "#170d2b"; rr(g, 5, BY, W - 10, 104, 16); g.fill(); g.strokeStyle = COL[sel.k]; g.lineWidth = 2; g.stroke(); tower(g, { ...sel, a: 0, kick: 0 }, 56, BY + 44); txt(g, `Nivel ${sel.lv}`, 56, BY + 86, 14, GOLD); txt(g, q.name, 112, BY + 26, 18, "#fff", "left"); txt(g, q.what, 346, BY + 25, 13, "#cdbfe6", "right", 400);
@@ -87,14 +87,14 @@ export function defensa(k, kit, day) {
   return {
     hover: true, debug: () => ({ S, pick, sel, dead }), build: (i, c, r) => S.build(i, c, r), next: call,
     tap(x, y) {
-      if (dead) return; if (inside(x, y, NEXT)) return call(); if (inside(x, y, SPEED)) { fast = fast === 1 ? 2 : 1; sound.slide(); return; }
+      if (dead) return; if (inside(x, y, NEXT)) return call(); if (inside(x, y, SPEED)) { fast = { 1: 2, 2: 5, 5: 1 }[fast]; sound.slide(); return; }
       if (y >= BY) { if (sel) { if (inside(x, y, UPB)) better(); else if (inside(x, y, SELL)) sell(); else sel = null; return; } const i = TOWERS.findIndex((_, j) => inside(x, y, CARD(j))); if (i < 0) return; if (S.cash < price(S, i)) return poor(); drag = { i, x, y, was: pick === i }; pick = i; sound.slide(); return; }
       const q = cell(x, y); if (!q) return; const tw = S.at(...q); if (tw) { sel = sel === tw ? null : tw; pick = ghost = null; sound.slide(); return; } sel = null; if (pick !== null) ghost = q;
     },
     move(x, y) { if (dead || pick === null) return; if (drag) { if (Math.hypot(x - drag.x, y - drag.y) > 14) drag.on = true; ghost = drag.on ? cell(x, y - 30) : null; } else ghost = cell(x, y); },
     release() { if (dead) return; if (drag) { if (drag.on) { put(ghost); pick = null; } else if (drag.was) pick = null; drag = null; ghost = null; } else if (ghost && pick !== null) { put(ghost); ghost = null; } },
     space: call,
-    arrows(code, on) { if (!on || dead) return; const n = /^(?:Digit|Numpad)([1-5])$/.exec(code); if (n) { sel = null; const i = n[1] - 1; pick = pick === i ? null : S.cash < price(S, i) ? (poor(), null) : i; } else if (code === "KeyM") better(); else if (code === "KeyV") sell(); else if (code === "KeyX") fast = 3 - fast; },
+    arrows(code, on) { if (!on || dead) return; const n = /^(?:Digit|Numpad)([1-5])$/.exec(code); if (n) { sel = null; const i = n[1] - 1; pick = pick === i ? null : S.cash < price(S, i) ? (poor(), null) : i; } else if (code === "KeyM") better(); else if (code === "KeyV") sell(); else if (code === "KeyX") fast = { 1: 2, 2: 5, 5: 1 }[fast]; },
     update() {
       t++; for (let i = 0; i < fast; i++) S.step(); for (const f of fxs) f.l -= f.k === "boom" || f.k === "put" ? 0.05 : 0.09; fxs = fxs.filter((f) => f.l > 0); for (const p of tips) { p.y -= 0.6; p.l -= 0.025; } tips = tips.filter((p) => p.l > 0); if (banner && --banner.l <= 0) banner = null; nope = Math.max(0, nope - 0.06); base = Math.max(0, base - 0.04); coin = lerp(coin, S.cash, 0.25);
       if (dead) { dead++; if (dead % 9 === 0 && dead < 80) { k.burst(EX + (R() - 0.5) * 60, EY + (R() - 0.5) * 50, ["#ff4560", GOLD, "#ff9a5c"][dead % 3], 22, 10); sound.noise(0.16, 380, 0.16, { to: 110, type: "lowpass" }); } if (dead === 100) k.over(); }

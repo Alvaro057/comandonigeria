@@ -54,6 +54,8 @@ export function stomp(host, { buf, secs, notes, diff, bpm }) {
     const lag = ac.outputLatency || ac.baseLatency || 0, now = () => ac.currentTime - t0 - lag - offset.get() / 1000;
     // Pista en perspectiva: k = 0 en la alpargata, k = 1 al fondo
     const DEEP = 3.4, deep = (k) => 1 / Math.max(0.35, 1 + k * DEEP), PX = (x, s) => W / 2 + (x - W / 2) * s, PY = (s) => HY + (LINE - HY) * s, mid = (l) => 45 + l * LANE;
+    // Desde dónde cuenta el compás: donde más notas caen a pulso
+    const beat = 60 / bpm, first = list.slice(0, 400), ph = first.slice(0, 60).map((n) => n.t % beat).map((p) => [first.reduce((k, n) => { const d = (((n.t - p) % beat) + beat) % beat; return k + (Math.min(d, beat - d) < 0.025); }, 0), p]).sort((a, b) => b[0] - a[0])[0]?.[1] || 0;
     const say = (w, c) => (word = { w, c, l: 1 }), nS = $("[data-s]", host), bar = $(".pline i", host), light = (im, x, y, r, a = 1) => { g.globalAlpha = a; g.drawImage(im, x - r, y - r, r * 2, r * 2); };
     const burst = (l, q, ci = l) => { lit[l] = q === 1 ? 1 : 0.7; const x = mid(l); waves.push({ x, l: 1, c: ci, k: q === 1 ? 1.25 : 0.9 }); if (q === 1) waves.push({ x, l: 1.25, c: 5, k: 0.8 }); if (still) return; const n = q === 1 ? 20 : 10; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.3, v = 3 + Math.random() * (q === 1 ? 10 : 6); sparks.push({ x, y: LINE, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: NEON[ci] || UP, l: 1, w: 1 + Math.random() * 2 }); } if (sparks.length > 220) sparks.splice(0, sparks.length - 220); };
     const miss = (l) => { if (combo >= 10) shake = still ? 0 : 1; combo = 0; run2 = 0; bad[l] = 1; say("Fallo", "#ff5a6a"); };
@@ -75,14 +77,14 @@ export function stomp(host, { buf, secs, notes, diff, bpm }) {
     (function loop() {
       if (!alive) return; if (!cv.isConnected) return end(null); requestAnimationFrame(loop); const t = now(), n1 = performance.now(), dt = Math.min(3, (n1 - last) / 16.7); last = n1;
       while (i0 < list.length && (list[i0].s || list[i0].t < t - 0.15)) { if (!list[i0].s) { list[i0].s = 2; miss(list[i0].l); } i0++; }
-      const x2 = t < hot, edge = x2 ? UP : "#a94bff", m = cv.width / W, e = CLOSE(), beat = 60 / bpm, bt = Math.max(0, 1 - ((((t / beat) % 1) + 1) % 1) * 1.7), jx = shake > 0.02 ? Math.sin(n1 / 18) * shake * 5 : 0; shake *= 0.86; g.setTransform(m, 0, 0, m, jx * m, 0);
+      const x2 = t < hot, edge = x2 ? UP : "#a94bff", m = cv.width / W, e = CLOSE(), bt = Math.max(0, 1 - (((((t - ph) / beat) % 1) + 1) % 1) * 1.7), jx = shake > 0.02 ? Math.sin(n1 / 18) * shake * 5 : 0; shake *= 0.86; g.setTransform(m, 0, 0, m, jx * m, 0);
       g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.fillStyle = "#000"; g.fillRect(-9, 0, W + 18, VH);
       // Al fondo, las barras siguen la canción
       ear.getByteFrequencyData(bins); g.globalCompositeOperation = "lighter"; light(A.glow[x2 ? 4 : 0], W / 2, PY(FAR), 150 + bt * 22, 0.32 + bt * 0.14); const base = PY(FAR); for (let i = 0; i < 22; i++) { const v = bins[1 + i] / 255, h = 3 + v * v * (base - 62), c = x2 ? UP : NEON[i % 11 < 4 ? 0 : i % 11 < 8 ? 2 : 1]; for (const s of [-1, 1]) { const x = W / 2 + s * (4 + i * 8); g.globalAlpha = 0.26 + v * 0.5; g.fillStyle = c; g.fillRect(x - 2.4, base - h, 4.8, h); g.globalAlpha = 0.9; g.fillStyle = "#fff"; g.fillRect(x - 2.4, base - h - 1.5, 4.8, 1.5); } }
       g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
       // Pista
       if (!sky) { sky = g.createLinearGradient(0, base, 0, LINE); sky.addColorStop(0, "#000000"); sky.addColorStop(0.5, "#0a0a10"); sky.addColorStop(1, "#14141c"); } strip(0, W, FAR, e); g.fillStyle = sky; g.fill();
-      for (let b = Math.ceil((t - 0.5) / beat); b * beat < t + fall; b++) { const s = deep((b * beat - t) / fall); if (s > e) continue; g.globalAlpha = Math.min(1, (s - FAR) * 4) * (b % 4 ? 0.16 : 0.5); g.fillStyle = b % 4 ? "#fff" : edge; g.fillRect(PX(0, s), PY(s), W * s, (b % 4 ? 1.2 : 2.4) * s); }
+      for (let b = Math.ceil((t - 0.5 - ph) / beat); b * beat + ph < t + fall; b++) { const s = deep((b * beat + ph - t) / fall); if (s > e) continue; g.globalAlpha = Math.min(1, (s - FAR) * 4) * (b % 4 ? 0.16 : 0.5); g.fillStyle = b % 4 ? "#fff" : edge; g.fillRect(PX(0, s), PY(s), W * s, (b % 4 ? 1.2 : 2.4) * s); }
       g.globalCompositeOperation = "lighter";
       for (let l = 0; l < 4; l++) { const c = x2 ? UP : NEON[l], p = Math.max(press[l] * 0.45, lit[l]); if (p > 0.02) { g.globalAlpha = p; strip(l * LANE, (l + 1) * LANE, FAR, 1.02); g.fillStyle = fade(c, "00", "a0"); g.fill(); strip(l * LANE + 30, (l + 1) * LANE - 30, FAR, 1.02); g.fillStyle = fade("#ffffff", "00", lit[l] > 0.3 ? "70" : "18"); g.fill(); } }
       for (let l = 1; l < 4; l++) rail(l * LANE, "#ffffff", 0.8, 0.2); for (const x of [1, W - 1]) { rail(x, edge, 7 + bt * 5, 0.16); rail(x, edge, 3.2, 0.6); rail(x, "#fff", 1, 0.95); }
