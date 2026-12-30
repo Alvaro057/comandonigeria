@@ -6,9 +6,11 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzz";
+export const EDITION = "1.1-zzzzz";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzzz", "todos", "Juego nuevo: Torreverso. Defiende el último reloj con dioses y cavernícolas: 12 niveles, 12 torres, 6 fusiones y dos jefes"],
+  ["1.1-zzzzz", "todos", "Torreverso: modo infinito con clasificación semanal, y partidas en equipo de 2 a 4 tanto en los niveles como en el infinito"],
   ["1.1-zzzz", "todos", "Pisa Alpargatas en ordenador: puedes elegir el tamaño de la pista, también jugando con las teclas + y −, y los puntos salen grandes en la esquina"],
   ["1.1-zzzy", "todos", "Pisa Alpargatas: en ordenador se ve bastante más grande, y en todas partes hay menos destellos y brillos"],
   ["1.1-zzzx", "todos", "Pisa Alpargatas en ordenador: el escenario llena toda la pantalla, con el público a los lados saltando al ritmo"],
