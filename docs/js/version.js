@@ -6,9 +6,11 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzzzl";
+export const EDITION = "1.1-zzzzzm";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzzzm","todos","Ztarders: modo nuevo, La Horda. Uno lleva a los zombis, elige dónde salen y puede meterse en uno. Los demás ganan si encuentran las 3 llaves y escapan. Con amigos o contra el juego, en todos los mapas."],
+  ["1.1-zzzzzm","todos","Ztarders en equipo: la dificultad y el precio de puertas y trampas se adaptan a cuántos sois."],
   ["1.1-zzzzzl","todos","Ztarders, partidas más largas: cada 5 rondas eliges una mejora entre tres y cada 10 el mapa cambia (agua, apagones, fuego, muros que caen)."],
   ["1.1-zzzzzl","todos","Ztarders: rondas con objetivo, capitanes con corona, descanso cada 10 rondas y puertas del fondo más caras."],
   ["1.1-zzzzzl","todos","Ztarders: si completas el secreto de un mapa, puedes intentar escapar. Es opcional y tiene premio."],

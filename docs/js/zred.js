@@ -53,7 +53,7 @@ export function sala(v, look, on) {
     get playing() { return playing; }, set playing(x) { playing = x; if (!x) poll(); }, set turn(fn) { turn = fn; },
     hear(fn) { take = fn; }, send(u, o) { return L.get(u)?.send(o); }, all(o) { for (const l of L.values()) l.send(o); },
     // Empezar: con los que estén conectados
-    start() { const team = [me, ...v.all.filter((p) => p.id !== me && S.up(p.id)).map((p) => p.id)].slice(0, 4).map((u) => ({ id: u, name: v.all.find((p) => p.id === u).who, look: looks[u] || {} })); playing = true; info = { team, map: v.map, hard: v.hard, k: Date.now() }; S.all({ go: info }); return info; },
+    start() { const team = [me, ...v.all.filter((p) => p.id !== me && S.up(p.id)).map((p) => p.id)].slice(0, 4).map((u) => ({ id: u, name: v.all.find((p) => p.id === u).who, look: looks[u] || {} })); playing = true; info = { team, map: v.map, hard: v.hard, k: Date.now(), ...(S.extra?.(team) || {}) }; S.all({ go: info }); return info; },
     quit() { S.gone = true; rpc("zt_salir", { p_room: id }).catch(() => {}); },
     leave() { if (off) return; S.all({ adios: 1 }); off = true; clearTimeout(timer); clearInterval(hello); for (const l of L.values()) l.close(); S.quit(); } };
   poll(); return S;
