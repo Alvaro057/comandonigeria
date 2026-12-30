@@ -6,6 +6,8 @@ import { paint as paintBack } from "./fondos.js";
 const base = () => new Promise((ok, no) => { const r = indexedDB.open("micancion", 1); r.onupgradeneeded = () => r.result.createObjectStore("c"); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => no(new Error("Este navegador no deja guardar la canción.")); });
 const hace = async (modo, f) => { const d = await base(); try { return await new Promise((ok, no) => { const t = d.transaction("c", modo), q = f(t.objectStore("c")); t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => no(new Error("No hay sitio en el dispositivo para guardar la canción.")); }); } finally { d.close(); } };
 const lee = (u) => hace("readonly", (s) => s.get(u)).catch(() => null), guarda = (u, v) => hace("readwrite", (s) => s.put(v, u));
+// El MP3 que hay en este dispositivo, si es el que está puesto
+export async function miMp3(me) { const [S, L] = await Promise.all([rpc("mi_cancion"), lee(me.username || me.display_name)]); return S.c && L?.huella === S.c.huella ? { n: S.c.nombre, blob: L.blob } : null; }
 let sonido = null;   // [huella, audio ya listo]
 
 export async function miCancion(box, me, { refresh, dif, vuelve }) {
