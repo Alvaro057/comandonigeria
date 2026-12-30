@@ -17,6 +17,7 @@ import { seasonStyles, SEASONS } from "./temporadas.js";
 seasonStyles();
 import { tilt, needsMotionPermission, askMotion } from "./tilt.js";
 import "./pc.js";
+import { cuenta } from "./ratos.js"; cuenta();
 import { canPush, pushOn, enablePush, disablePush, isApp, isIOS } from "./push.js";
 
 const app = $("#app"), nav = $("#nav");

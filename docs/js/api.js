@@ -41,7 +41,7 @@ const MSG = {
   TOO_MANY_IDEAS: "Ya tienes 3 colecciones pendientes de revisar.",
   BAD_PHOTO: "Esa foto no se ha podido guardar. Vuelve a probar.",
   BAD_SCORE: "Puntuación no válida.",
-  BAD_RUN: "Partida caducada: no se ha guardado.",
+  BAD_SONG: "Esa canción no vale.", BAD_RUN: "Partida caducada: no se ha guardado.",
   NO_BONUS: "Sin sobres de colección disponibles.",
   NO_TRADE: "Intercambio no disponible.",
   TRADE_GONE: "Alguno de los dos ya no tiene una de esas cartas.",
