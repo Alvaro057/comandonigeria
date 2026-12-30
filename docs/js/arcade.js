@@ -18,7 +18,7 @@ export function byLove(keys, pop, day) {
   const n = (k) => (k === ESTRENO && Date.now() < HASTA ? 1e6 : o.w[k]); return [...keys].sort((a, b) => n(b) - n(a));
 }
 // Los cuatro grandes: van los primeros y en tarjeta ancha
-const GRANDES = { ztarders: "Tres mapas de zombis, solo o en equipo", pisa: "Tus canciones, en solitario o en versus", tatami: "Combates con tus cartas", coches: "Huida, carreras y Cochebol" };
+const GRANDES = { ztarders: "Tres mapas de zombis, solo o en equipo", pisa: "Tus canciones, en solitario o en versus", tatami: "Combates con tus cartas", coches: "Huye por Madrid o corre en 7 circuitos" };
 // Tarjeta de Inicio
 export async function homeCard() {
   const put = (k, html) => document.querySelector(`[data-po="${k}"]`)?.insertAdjacentHTML("afterbegin", html); put("coches", cover("coches")); put("asedio", cover("asedio")); put("fusion", cover("fusion")); put("defensa", cover("torreverso")); put("ztarders", cover("ztarders")); put("pisa", pisaArt()); if (document.querySelector('[data-po="tatami"]')) put("tatami", tatamiArt());
