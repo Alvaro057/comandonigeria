@@ -17,8 +17,8 @@ create or replace function public.co_inicio() returns json language sql stable s
     'tiempos', (select coalesce(json_agg(json_build_object('who', p.display_name, 'me', p.id = auth.uid(), 'v', x.valor, 'c', x.coche, 'z', x.circuito) order by x.valor), '[]') from (select distinct on (circuito, user_id) circuito, user_id, valor, coche from private.co_marcas where modo = 'carrera' order by circuito, user_id, valor) x join public.profiles p on p.id = x.user_id),
     'salas', (select coalesce(json_agg(json_build_object('id', r.id, 'map', r.map, 'who', p.display_name, 'n', (select count(*) from private.zt_in i where i.room = r.id and i.state = 'in' and i.at > now() - interval '25 seconds')) order by r.created_at desc), '[]') from private.zt_rooms r join public.profiles p on p.id = r.host join private.zt_in h on h.room = r.id and h.user_id = r.host and h.state = 'in' and h.at > now() - interval '25 seconds' where r.map like 'co:%' and r.status = 'open' and r.host <> auth.uid()),
     'vuelve', (select json_build_object('id', r.id, 'map', r.map) from private.zt_in i join private.zt_rooms r on r.id = i.room where i.user_id = auth.uid() and i.played and r.status = 'live' and r.map = 'co:huida' and exists (select 1 from private.zt_in o where o.room = r.id and o.user_id <> auth.uid() and o.state = 'in' and o.played and o.at > now() - interval '12 seconds') order by r.started_at desc limit 1)) end; $f$;
-drop function if exists public.co_empieza(text, text);
-create or replace function public.co_empieza(p_modo text, p_coche text, p_circuito text default 'ciudad') returns uuid language plpgsql security definer set search_path to '' as $f$
+-- Se queda también la de dos datos, que es la que llaman las versiones de antes
+create or replace function public.co_empieza(p_modo text, p_coche text, p_circuito text) returns uuid language plpgsql security definer set search_path to '' as $f$
 declare i uuid;
 begin
   if not private.is_member() then raise exception 'NO_MEMBER'; end if;
