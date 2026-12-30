@@ -6,9 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzzzp";
+export const EDITION = "1.1-zzzzzq";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzzzq","todos","Pisa Alpargatas tiene tres modos nuevos. Reto del día: la misma canción y las mismas reglas raras para todos, con un solo intento y bits para los tres primeros. Sin fallos: canciones seguidas hasta que falles. Duelo: uno contra uno, y con tus rachas le lanzas jugarretas al rival."],
   ["1.1-zzzzzp", "todos", "En los coches, tus amigos ya ven lo que llevas en el techo y tu estela del turbo"],
   ["1.1-zzzzzp", "admin", "Ya se puede poner a cualquier adorno un precio de hasta 9.999 bits"],
   ["1.1-zzzzzo", "todos", "Más de 200 artículos nuevos en las tiendas: siete coches, once camuflajes, diez trajes, seis campos de chapas, alpargatas, mascotas, títulos y mucho más. Y una sección «Para ahorrar» con piezas de lujo"],
