@@ -22,8 +22,8 @@ export const asesino = (m, map) => (!m ? "" : m.tren ? "El tren" : m.cold ? "El 
 const reloj = (s) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h} h ${m} min` : m ? `${m} min` : `${Math.max(1, Math.round(s))} s`; };
 
 export function finHTML(f) {
-  const top = Object.entries(f.tally || {}).sort((a, b) => b[1] - a[1])[0], who = f.muerto ? asesino(f.mato, f.map) : "", L = f.muerto ? FRASE[f.map] : FRASE.fuera;
-  return `<div class="zf-esc"><canvas data-esc aria-hidden="true"></canvas><h1>${f.muerto ? "Has muerto" : "Te retiras"}</h1></div>
+  const top = Object.entries(f.tally || {}).sort((a, b) => b[1] - a[1])[0], who = f.muerto ? asesino(f.mato, f.map) : "", L = f.muerto ? FRASE[f.map] : f.huido ? ["Nadie va a creerte.", "No mires atrás.", "Se acabó. Por ahora.", "Fuera estaba amaneciendo."] : FRASE.fuera;
+  return `<div class="zf-esc"><canvas data-esc aria-hidden="true"></canvas><h1>${f.muerto ? "Has muerto" : f.huido ? "Has escapado" : "Te retiras"}</h1></div>
     <p class="zf-eq">${L[(f.round * 7 + f.kills) % L.length]}</p>
     <div class="zf-ronda"><span>${f.hard ? "Pesadilla, ronda" : "Ronda"}</span><b>${f.roman}</b></div>
     <dl class="zf-num"><div><dt>Puntos</dt><dd class="total">0</dd></div><div><dt>Zombis</dt><dd>${fmt(f.kills)}</dd></div><div><dt>Mejor racha</dt><dd>${f.best}</dd></div><div><dt>Tiempo</dt><dd>${reloj(f.secs)}</dd></div></dl>

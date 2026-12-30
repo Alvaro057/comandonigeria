@@ -6,9 +6,12 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzzzk";
+export const EDITION = "1.1-zzzzzl";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzzzl","todos","Ztarders, partidas más largas: cada 5 rondas eliges una mejora entre tres y cada 10 el mapa cambia (agua, apagones, fuego, muros que caen)."],
+  ["1.1-zzzzzl","todos","Ztarders: rondas con objetivo, capitanes con corona, descanso cada 10 rondas y puertas del fondo más caras."],
+  ["1.1-zzzzzl","todos","Ztarders: si completas el secreto de un mapa, puedes intentar escapar. Es opcional y tiene premio."],
   ["1.1-zzzzzk","todos","Ztarders: mapa nuevo, La Pinacoteca. Un museo de noche con 13 salas, cuadros que se cruzan, enemigos y jefes propios, un arma especial y un secreto largo. Gratis para todos."],
   ["1.1-zzzzzj","todos","Ztarders: mapa nuevo, El Penal del Levante. Un presidio en un islote con su faro, 12 salas, enemigos y jefes propios, un arma que se forja y un secreto largo. Gratis para todos."],
   ["1.1-zzzzzj","todos","Ztarders: pantalla más limpia durante la partida y una mejora nueva que repara todas las ventanas."],
