@@ -39,7 +39,24 @@ function propio(g, p, rnd) {
   if (p === 11) { for (let i = 0; i < 18; i++) { const x = X + rnd() * 34 * T, y = Y + rnd() * 20 * T; g.globalAlpha = 0.35; el(g, x, y, 26 + rnd() * 40, 10 + rnd() * 16, "#1c2836"); g.globalAlpha = 0.25; el(g, x - 6, y - 4, 14 + rnd() * 14, 3, "#8ab0d0"); g.globalAlpha = 1; } g.strokeStyle = ORO; g.lineWidth = 4; g.beginPath(); g.arc(cx, Y + 9 * T, 92, 0, PI2); g.stroke(); g.lineWidth = 2; g.beginPath(); g.arc(cx, Y + 9 * T, 82, 0, PI2); g.stroke(); txt(g, "V", cx, Y + 9 * T, `${ORO}90`, "400 90px Marcellus, serif"); }
   if (p === CABINA) { const w = 12 * T, h = 6 * T; tira(X + 10, Y + 10, w - 20, h - 20, "#6a1a20"); txt(g, "V", X + w / 2, Y + h / 2, `${ORO}a0`, "400 60px Marcellus, serif"); }
 }
+// Las escaleras: la 1 y la 2 suben, con los peldaños cada vez más altos; la 0 y la 3 bajan por un hueco con barandilla
+function escalera(g, X, Y, i) {
+  const N = 7, W = 96 / N, obra = i === 3, sotano = i === 1, izq = i === 2, mad = obra ? [128, 122, 114] : sotano ? [122, 104, 84] : [140, 92, 54], tono = (k, a = 1) => `rgba(${mad.map((c) => Math.max(0, Math.min(255, Math.round(c * k)))).join()},${a})`, hierro = obra || sotano ? "#6a6e74" : ORO, alf = "#8a2228";
+  const poste = (x, y, h) => { g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - h); g.stroke(); g.strokeStyle = hierro; g.lineWidth = 2.6; g.stroke(); }, pasamanos = (l) => { linea(g, INK, 7, ...l); linea(g, hierro, 4, ...l); };
+  if (i === 0 || i === 3) {
+    box(g, X - 5, Y - 3, 106, 72, 3, tono(0.55), INK, 2.4); g.save(); g.beginPath(); g.rect(X, Y + 2, 96, 62); g.clip(); g.fillStyle = "#0b0807"; g.fillRect(X, Y, 96, 70); g.fillStyle = tono(0.34); g.fillRect(X, Y, 96, 30);
+    for (let q = 0; q < N; q++) { const x = X + q * W, y = Y + 5 + q * 6.5, k = 1.12 - q * 0.15; g.fillStyle = tono(k); g.fillRect(x, y, W, 60); if (!obra) { g.fillStyle = `rgba(138,34,40,${Math.max(0, 1 - q * 0.15)})`; g.fillRect(x, y + 13, W, 30); } g.fillStyle = `rgba(255,240,210,${0.4 * k})`; g.fillRect(x, y, 2, 60); g.fillStyle = "#000b"; g.fillRect(x + W - 4, y, 4, 60); g.fillStyle = "#0006"; g.fillRect(x, y - 3, W, 3); }
+    const s = g.createLinearGradient(X + 30, 0, X + 96, 0); s.addColorStop(0, "#0000"); s.addColorStop(1, "#000d"); g.fillStyle = s; g.fillRect(X, Y, 96, 70); g.restore();
+    for (const x of [2, 34, 66, 98]) poste(X + x, Y, 24); pasamanos([[X + 2, Y - 24], [X + 98, Y - 24]]); pasamanos([[X + 98, Y - 24], [X + 98, Y + 42]]); for (const x of [2, 34, 66, 98]) poste(X + x, Y + 67, 24); pasamanos([[X + 2, Y + 43], [X + 98, Y + 43]]); return;
+  }
+  const px = (q) => (izq ? X + 96 - (q + 1) * W : X + q * W), H = 8, ex = (u) => (izq ? X + 96 - u : X + u); g.fillStyle = "#0007"; g.fillRect(X - 4, Y + 58, 104, 12);
+  pasamanos([[ex(6), Y - 14], [ex(94), Y - 14 - (N - 1) * H]]); for (const q of [0, 3, 6]) poste(ex(6 + q * W), Y + 12 - q * H, 26);
+  for (let q = 0; q < N; q++) { const x = px(q), y = Y + 12 - q * H, k = 0.86 + q * 0.06; g.fillStyle = INK; g.fillRect(x - 1, y - 2, W + 2, Y + 66 - y); g.fillStyle = tono(k); g.fillRect(x, y, W, 40); if (!sotano) { g.fillStyle = alf; g.fillRect(x, y + 9, W, 22); g.fillStyle = "#c8a05080"; g.fillRect(x, y + 9, W, 1.6); g.fillRect(x, y + 29.4, W, 1.6); } g.fillStyle = "#fff4dc70"; g.fillRect(izq ? x + W - 2.4 : x, y, 2.4, 40); g.fillStyle = "#0007"; g.fillRect(izq ? x : x + W - 3.5, y, 3.5, 40); g.fillStyle = tono(0.5); g.fillRect(x, y + 40, W, Y + 64 - y - 40); g.fillStyle = "#0005"; g.fillRect(x, y + 40, W, 4); if (q) { g.fillStyle = tono(0.32); g.fillRect(x + W / 2 - 1, y + 46, 2, Math.max(0, Y + 62 - y - 46)); } }
+  { const s = g.createLinearGradient(ex(58), 0, ex(97), 0); s.addColorStop(0, "#0000"); s.addColorStop(1, "#000c"); g.fillStyle = s; g.fillRect(X, Y - 44, 96, 109); }
+  for (const q of [0, 2, 4, 6]) poste(ex(6 + q * W), Y + 52 - q * H, 26); pasamanos([[ex(6), Y + 26], [ex(94), Y + 26 - (N - 1) * H]]); ball(g, ex(6), Y + 24, 5.4, INK); ball(g, ex(6), Y + 24, 3.8, hierro);
+}
 function mueble(g, f, rnd) {
+  if (f.k === "hueco") return;
   const X = f.x * T, Y = f.y * T, W = f.w * T, H = f.h * T, mx = X + W / 2, my = Y + H / 2, k = f.k, som = () => { g.fillStyle = "#0007"; g.beginPath(); g.roundRect(X + 4, Y + 6, W, H, 6); g.fill(); };
   if (!["columna", "planta", "redonda", "velador", "globo", "antena", "piano"].includes(k)) som();
   if (k === "columna") { el(g, mx + 6, my + 14, 23, 11, "#0008"); const o = f.p === 10; box(g, X - 3, Y + 18, 38, 13, 2, o ? "#3a3448" : "#6e5a34", INK, 1.8); box(g, X + 2, Y - 42, 28, 64, 4, o ? "#5a5468" : "#8a3036", INK, 2); g.fillStyle = "#ffffff18"; g.fillRect(X + 6, Y - 38, 4, 58); g.fillStyle = "#0004"; g.fillRect(X + 21, Y - 38, 7, 58); box(g, X - 4, Y - 51, 40, 12, 2, o ? "#7a7490" : ORO, INK, 1.6); g.fillStyle = o ? "#7a7490" : ORO; g.fillRect(X + 2, Y + 8, 28, 4); }
@@ -112,7 +129,7 @@ export function pintarHotel(Q, M, p) {
       if (s.k === "up") { box(g, X - 2, Y - 14, 68, 46, 4, "#2a1a30", ORO, 3); box(g, X + 7, Y - 8, 50, 24, 12, "#140c1c", "#b08aff", 1.8); glow(g, X + 32, Y + 4, 28, "#b08aff", 0.8); ball(g, X + 32, Y + 4, 5, "#e0d0ff"); }
       if (s.k === "bench") { box(g, X + 1, Y + 1, T - 2, T - 3, 3, "#5a4630", "#a88a5a", 2); box(g, X + 5, Y + 6, 10, 5, 1, "#c8902a"); box(g, X + 17, Y + 8, 11, 4, 1, "#c8d0dc"); }
       if (s.k === "power") { box(g, X + 2, Y - 18, 28, 44, 3, "#4a5056", "#c8a860", 2.2); for (let q = 0; q < 6; q++) box(g, X + 7 + (q % 3) * 7, Y - 12 + ((q / 3) | 0) * 15, 4, 10, 1, q % 2 ? "#c83a2a" : "#1a1c20"); }
-      if (s.k === "escalera") { const baja = s.i === 0 || s.i === 3; box(g, X - 3, Y - 6, 70, 42, 3, "#1a100a", ORO, 2.4); for (let q = 0; q < 6; q++) { g.fillStyle = `rgb(${[110, 74, 44].map((c) => Math.round(c * (baja ? 1 - q * 0.15 : 0.35 + q * 0.13))).join()})`; g.fillRect(X + 1 + q * 10.4, Y - 2, 9.8, 34); } }
+      if (s.k === "escalera") escalera(g, X, s.i < 2 ? Y - T : Y, s.i);
       if (s.k === "libro") { box(g, X + 2, Y - 2, 28, 19, 2, "#6a1c20", INK, 1.6); box(g, X + 4, Y, 11.5, 15, 1, "#f0e8d4"); box(g, X + 16.5, Y, 11.5, 15, 1, "#f6efdc"); for (let q = 0; q < 4; q++) { g.fillStyle = "#6a5a48"; g.fillRect(X + 6, Y + 3 + q * 3, 7, 0.9); g.fillRect(X + 18.5, Y + 3 + q * 3, 7, 0.9); } }
       if (s.k === "campanilla") { el(g, X + 16, Y + 12, 11, 5, "#3a2414"); sh(g, `M${X + 6} ${Y + 11}Q${X + 7} ${Y} ${X + 16} ${Y - 1}Q${X + 25} ${Y} ${X + 26} ${Y + 11}Z`, "#e8c060", INK, 1.8); ball(g, X + 16, Y - 2, 2.4, "#fff0b0"); }
       if (s.k === "timbre") { box(g, X + 5, Y + 3, 22, 22, 11, "#c8a050", INK, 2); ball(g, X + 16, Y + 14, 6, "#fff0c0"); ball(g, X + 16, Y + 14, 2.6, INK); box(g, X + 9, Y + 26, 14, 5, 1, "#f0e8d4"); }

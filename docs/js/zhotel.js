@@ -13,18 +13,20 @@ const mueble = (p, l) => { const [X, Y] = org(p); for (const [k, x, y, w, h, tal
 const pon = (p, room, k, x, y, o = {}) => { const [X, Y] = org(p); SPOTS.push({ k, x: X + x, y: Y + y, room, ...o }); };
 const arma = (p, room, id, x, y) => pon(p, room, "gun", x, y, { id }), vend = (p, room, id, x, y) => pon(p, room, "perk", x, y, { id, solid: 1 }), caja = (p, room, x, y) => pon(p, room, "box", x, y, { w: 2, solid: 1 });
 const asc = (p, room) => pon(p, room, "ascensor", 16, -1, { w: 2, p });
+// Escaleras: ocupan 3 por 2 casillas y no se pisan. SALES, dónde apareces al usarlas
+const escal = (p, room, x, y, i) => { pon(p, room, "escalera", x, y, { i, w: 3 }); mueble(p, [["hueco", x, i < 2 ? y - 1 : y, 3, 2]]); }, SALES = [[1.5, 1.7], [1.5, 1.7], [3.7, 1], [-0.7, 1]];
 
 // ── 2 · Donde empiezas ──
 const V = sala(1, 7, 0, 20, 20), VI = sala(1, 0, 0, 6, 20, { cerr: 1 }), VD = sala(1, 28, 0, 6, 20, { cerr: 1 });
 const P0 = puerta(1, V, VI, 750, 6, 9, 1); puerta(1, V, VD, 750, 27, 9, 1);
 vent(1, V, [[10, 20, 0, 1], [22, 20, 0, 1]]); vent(1, VI, [[-1, 5, -1, 0], [2, 20, 0, 1]]); vent(1, VD, [[34, 5, 1, 0], [31, 20, 0, 1]]);
 mueble(1, [["mostrador", 9, 3, 5, 2], ["columna", 9, 8, 1, 1, 1], ["columna", 24, 8, 1, 1, 1], ["columna", 9, 15, 1, 1, 1], ["columna", 24, 15, 1, 1, 1], ["divan", 11, 11, 4, 1], ["divan", 19, 11, 4, 1], ["planta", 7, 0, 1, 1, 1], ["planta", 26, 0, 1, 1, 1], ["planta", 7, 19, 1, 1, 1], ["planta", 26, 19, 1, 1, 1], ["velador", 21, 3, 2, 2], ["maletas", 1, 2, 4, 1], ["maletas", 0, 12, 2, 1], ["estante", 0, 7, 2, 1, 1], ["maletas", 3, 15, 3, 1], ["escritorio", 29, 13, 3, 2], ["archivo", 28, 0, 3, 1, 1], ["archivo", 32, 9, 2, 1, 1]]);
-asc(1, V); pon(1, V, "libro", 11, 4); pon(1, V, "campanilla", 13, 4); pon(1, V, "escalera", 25, 4, { i: 0, w: 2 }); arma(1, V, "recortada", 14, -1); arma(1, VI, "subfusil", 4, -1); vend(1, V, "caldo", 26, 12); caja(1, V, 8, 18); pon(1, V, "vitrina", 21, -1); pon(1, VD, "bench", 33, 13, { solid: 1 });
+asc(1, V); pon(1, V, "libro", 11, 4); pon(1, V, "campanilla", 13, 4); escal(1, V, 24, 4, 0); arma(1, V, "recortada", 14, -1); arma(1, VI, "subfusil", 4, -1); vend(1, V, "caldo", 26, 12); caja(1, V, 8, 18); pon(1, V, "vitrina", 21, -1); pon(1, VD, "bench", 33, 13, { solid: 1 });
 // ── 1 · Sótano ──
 const SA = sala(0, 0, 0, 21, 20), SB = sala(0, 22, 0, 12, 20, { cerr: 1 }); const P1 = puerta(0, SA, SB, 1000, 21, 9, 1);
 vent(0, SA, [[-1, 4, -1, 0], [-1, 15, -1, 0], [6, 20, 0, 1]]); vent(0, SB, [[34, 6, 1, 0], [27, 20, 0, 1]]); hoyo(0, SA, [[12, 16]]); hoyo(0, SB, [[24, 3]]);
 mueble(0, [["caldera", 2, 3, 4, 4, 1], ["caldera", 2, 12, 4, 4, 1], ["tubo", 7, 9, 6, 1, 1], ["tubo", 15, 6, 1, 4, 1], ["carbon", 8, 17, 3, 2], ["cajas", 17, 17, 3, 2, 1], ["lavadora", 23, 6, 2, 2, 1], ["lavadora", 26, 6, 2, 2, 1], ["lavadora", 29, 6, 2, 2, 1], ["mesa", 25, 13, 5, 2], ["cesto", 31, 16, 2, 2], ["estante", 23, 0, 4, 1, 1]]);
-asc(0, SA); pon(0, SA, "escalera", 19, 3, { i: 1, w: 2 }); pon(0, SB, "power", 31, 0, { solid: 1 }); arma(0, SB, "fusil", 29, -1); [[7, 2], [7, 14], [18, 12]].forEach(([x, y], i) => pon(0, SA, "valvula", x, y, { i, solid: 1 }));
+asc(0, SA); escal(0, SA, 18, 3, 1); pon(0, SB, "power", 31, 0, { solid: 1 }); arma(0, SB, "fusil", 29, -1); [[7, 2], [7, 14], [18, 12]].forEach(([x, y], i) => pon(0, SA, "valvula", x, y, { i, solid: 1 }));
 // ── 3 · Restaurante y cocinas ──
 const CO = sala(2, 0, 0, 22, 20), CK = sala(2, 23, 0, 11, 20, { cerr: 1 }); const P2 = puerta(2, CO, CK, 1250, 22, 12, 1);
 vent(2, CO, [[-1, 5, -1, 0], [-1, 14, -1, 0], [8, 20, 0, 1], [18, 20, 0, 1]]); vent(2, CK, [[34, 15, 1, 0], [28, 20, 0, 1]]); hoyo(2, CO, [[2, 9]]); hoyo(2, CK, [[32, 9]]);
@@ -56,11 +58,11 @@ asc(7, TE); pon(7, TE, "up", 16, 18, { w: 2, solid: 1 }); vend(7, TE, "botin", 0
 // ── 9 · Biblioteca, con pasadizos ──
 const BI = sala(8, 0, 0, 34, 20); vent(8, BI, [[-1, 10, -1, 0], [34, 10, 1, 0], [9, 20, 0, 1], [25, 20, 0, 1]]); hoyo(8, BI, [[2, 3], [31, 3], [17, 16]]);
 mueble(8, [["libros", 4, 4, 6, 1, 1], ["libros", 24, 4, 6, 1, 1], ["libros", 4, 8, 6, 1, 1], ["libros", 24, 8, 6, 1, 1], ["libros", 4, 12, 6, 1, 1], ["libros", 24, 12, 6, 1, 1], ["libros", 4, 16, 6, 1, 1], ["libros", 24, 16, 6, 1, 1], ["libros", 13, 5, 1, 4, 1], ["libros", 20, 5, 1, 4, 1], ["escritorio", 15, 8, 4, 2], ["escritorio", 12, 13, 3, 2], ["escritorio", 19, 13, 3, 2], ["globo", 17, 18, 1, 1, 1]]);
-asc(8, BI); [[6, 4], [27, 4], [6, 8], [27, 8], [6, 12], [27, 12], [6, 16], [27, 16]].forEach(([x, y], i) => pon(8, BI, "tomo", x, y, { i })); pon(8, BI, "pasadizo", 1, -1, { i: 0, w: 2 }); pon(8, BI, "pasadizo", 30, -1, { i: 1, w: 2 }); pon(8, BI, "escalera", 0, 18, { i: 2, w: 2 }); vend(8, BI, "mula", 33, 18); arma(8, BI, "bengalas", 20, -1);
+asc(8, BI); [[6, 4], [27, 4], [6, 8], [27, 8], [6, 12], [27, 12], [6, 16], [27, 16]].forEach(([x, y], i) => pon(8, BI, "tomo", x, y, { i })); pon(8, BI, "pasadizo", 1, -1, { i: 0, w: 2 }); pon(8, BI, "pasadizo", 30, -1, { i: 1, w: 2 }); escal(8, BI, 0, 18, 2); vend(8, BI, "mula", 33, 18); arma(8, BI, "bengalas", 20, -1);
 // ── 10 · En obras ──
 const OB = sala(9, 0, 0, 34, 20); vent(9, OB, [[-1, 5, -1, 0], [34, 14, 1, 0], [8, 20, 0, 1], [27, 20, 0, 1]]); hoyo(9, OB, [[2, 12], [31, 5]]);
 mueble(9, [["andamio", 4, 3, 4, 1, 1], ["andamio", 25, 3, 4, 1, 1], ["andamio", 4, 15, 4, 1, 1], ["andamio", 25, 15, 4, 1, 1], ["sacos", 11, 1, 2, 1], ["sacos", 21, 17, 3, 1], ["ladrillos", 1, 8, 2, 2], ["ladrillos", 31, 9, 2, 2], ["hormigonera", 11, 17, 2, 2, 1]]);
-asc(9, OB); pon(9, OB, "escalera", 32, 18, { i: 3, w: 2 }); caja(9, OB, 0, 0); arma(9, OB, "extintor", 14, 20);
+asc(9, OB); escal(9, OB, 31, 18, 3); caja(9, OB, 0, 0); arma(9, OB, "extintor", 14, 20);
 export const BALDOSAS = [[9, 6], [14, 6], [19, 6], [24, 7], [7, 10], [12, 10], [17, 10], [22, 10], [27, 11], [10, 14], [15, 14], [20, 14]].map(([x, y]) => [(org(9)[0] + x) * T, (org(9)[1] + y) * T]), LADO = 88;
 // ── 11 · La que no sale en los botones ── la entrada, del revés
 const ON = sala(10, 7, 0, 20, 20, { negra: 1 }); vent(10, ON, [[6, 4, -1, 0], [6, 15, -1, 0], [27, 4, 1, 0], [27, 15, 1, 0], [11, 20, 0, 1], [21, 20, 0, 1]]); hoyo(10, ON, [[17, 10]]);
@@ -154,7 +156,7 @@ function hooks(S, A) {
           else if (e.asc === 1) op("Está bajando", `Aguanta ${Math.ceil(e.baja)} segundos`, () => {}, { no: true });
           else if (e.step === 11 && e.lle === me.n && s.p === 9) op("Poner el contrapeso", `${e.pn} de ${PESOS}`, () => { const o = e.pes.find((o) => o.en === me.n); if (!o) return; o.got = 1; o.en = -1; me.oro = 0; e.lle = -1; e.pn++; fire("contrapeso", e.pn); if (e.pn >= PESOS) bien("pesos"); });
           else op(e.esp ? "Te esperan dentro" : "Ascensor", "Entra andando", () => {}, { no: true, m: m + 60 }); }
-        if (s.k === "escalera") { const o = M.SPOTS.find((q) => q.k === "escalera" && q.i === (s.i ^ 1)), p = ROOMS[o.room].p, si = e.ab[p]; if (!si && p > 1) continue; op(si ? (p > ROOMS[s.room].p ? "Subir por la escalera" : "Bajar por la escalera") : "Abrir la escalera", "", () => { if (!e.ab[p]) { if (!A.spend(PRECIO[0])) return; abrePlanta(p); fire("plantaNueva", p); return; } if (e.lle === me.n) return fire("deny"); A.mueve(me, (o.x + 1) * T, (o.i > 1 ? o.y - 0.7 : o.y + 2) * T); me.safe = 1.5; fire("escalon"); }, { cost: si ? 0 : PRECIO[0] }); }
+        if (s.k === "escalera") { const o = M.SPOTS.find((q) => q.k === "escalera" && q.i === (s.i ^ 1)), p = ROOMS[o.room].p, si = e.ab[p]; if (!si && p > 1) continue; op(si ? (p > ROOMS[s.room].p ? "Subir por la escalera" : "Bajar por la escalera") : "Abrir la escalera", "", () => { if (!e.ab[p]) { if (!A.spend(PRECIO[0])) return; abrePlanta(p); fire("plantaNueva", p); return; } if (e.lle === me.n) return fire("deny"); A.mueve(me, (o.x + SALES[o.i][0]) * T, (o.y + SALES[o.i][1]) * T); me.safe = 1.5; fire("escalon"); }, { cost: si ? 0 : PRECIO[0] }); }
         if (s.k === "vitrina" && me.candel && !me.guns.some((g) => g.id === "candelabro")) op(S.round < 5 ? "Tu candelabro" : "Coger tu candelabro", S.round < 5 ? "Desde la ronda 5" : "", () => A.give("candelabro"), { no: S.round < 5 });
         if (s.k === "libro" && e.step >= 1 && e.step < 3) op("Leer el libro de huéspedes", "", () => { fire("libro", e.hab.map(deHab).join(", ")); if (e.step === 1) bien("libro"); });
         if (s.k === "hab") { const d = S.doors.find((d) => d.cuarto === s.i), j = e.hab.indexOf(s.i); if (e.step === 2 && (j < 0 || j >= e.lla)) op(`Llamar a la ${deHab(s.i)}`, "", () => { if (S.t - ult < 1.2) return; ult = S.t; abrePuerta(d); if (e.hab[e.lla] === s.i) { e.lla++; fire("habOk", s, HORAS[e.hor[e.lla - 1]]); if (e.lla >= 4) bien("puertas"); } else { e.lla = 0; mal("En esa no había que llamar"); } }); else if (e.step >= 2 && e.step <= 3 && j >= 0) op(`Mirar el reloj de la ${deHab(s.i)}`, "", () => fire("habOk", s, HORAS[e.hor[j]])); }

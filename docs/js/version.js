@@ -6,9 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzzzt";
+export const EDITION = "1.1-zzzzzu";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzzzu", "todos", "Gran Hotel Valcárcel: escaleras nuevas, más grandes y con barandilla"],
   ["1.1-zzzzzt", "todos", "Ztarders: 14 armas nuevas en la caja misteriosa, como la motosierra, el lanzallamas o los dardos que ponen a un zombi de tu lado. Las últimas que han salido no se repiten"],
   ["1.1-zzzzzt", "todos", "Ztarders: elige si disparas tú o en automático antes de empezar. Si disparas tú, aciertas más críticos. En ordenador, el Clásico empieza con el ratón"],
   ["1.1-zzzzzt", "todos", "Gran Hotel Valcárcel: al ascensor se entra andando y la planta se elige dentro"],
