@@ -7,7 +7,7 @@ export const sb = window.supabase.createClient(URL_, KEY, { auth: { detectSessio
 const MSG = {
   NO_MEMBER: "Tu cuenta ya no pertenece al grupo. Solicita otra invitación.",
   NO_PACKS: "Sin sobres del Comando disponibles.",
-  CHANGE_WEEK: "Ya has hecho los 5 cambios de esta semana. El lunes tienes otros 5.",
+  CHANGE_DAY: "Ya has hecho los 5 cambios de hoy. Mañana tienes otros 5.",
   BUY_LIMIT: "Límite diario de compras alcanzado.",
   CLAIMED: "Recompensa ya reclamada hoy.",
   BAD_WISH: "Escribe entre 5 y 300 letras.",
