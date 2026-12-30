@@ -6,9 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzzzb";
+export const EDITION = "1.1-zzzzzc";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzzzc", "todos", "Pisa Alpargatas va mucho más fluido, sobre todo con el x2 encendido"],
   ["1.1-zzzzzb", "todos", "Carreras de noche: control nuevo en el móvil con volante para el pulgar, menú nuevo y portada nueva"],
   ["1.1-zzzzzb", "todos", "Cochebol: 1 contra 1, 2 contra 2 o juntos contra los bots, y eliges si los bots son fáciles, normales o difíciles"],
   ["1.1-zzzzzb", "todos", "Juegos: Ztarders, Pisa Alpargatas, El Tatami y Carreras de noche salen los primeros y en grande"],
