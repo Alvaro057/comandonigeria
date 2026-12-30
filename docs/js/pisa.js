@@ -362,7 +362,7 @@ export async function pisa(app, me, { refresh, route, head, arg }) {
     loadPhotos(app); wireHear(app);
     $$("[data-carp]", app).forEach((x) => (x.ontoggle = () => { const k = x.dataset.carp; if (x.open === abiertas.includes(k)) return; abiertas = x.open ? [...abiertas, k] : abiertas.filter((q) => q !== k); try { localStorage.setItem("pisa-carpetas", JSON.stringify(abiertas)); } catch {} }));
     $$(".dseg [data-d]", app).forEach((b) => (b.onclick = () => { keepDiff(b.dataset.d); hush(); paint(); }));
-    wireSongs(); liveRow($("[data-live]", app), me, { refresh, route }); import("./micancion.js").then((m) => m.miCancion($("[data-mia]", app), me, { refresh: async () => (me = await refresh()), dif: () => diff, vuelve: () => show() })).catch(console.error);
+    wireSongs(); liveRow($("[data-live]", app), me, { refresh, route }); import("./micancion.js").then((m) => m.miCancion($("[data-mia]", app), me, { refresh: async () => (me = await refresh()), dif: () => diff, vuelve: () => show(), route })).catch(console.error);
     $("[data-versus]")?.addEventListener("click", () => versus(null));
     $("[data-tune]").onclick = tune; $("[data-med]")?.addEventListener("click", medida); if ($("[data-keys]")) $("[data-keys]").onclick = () => assign(paint);
   };
