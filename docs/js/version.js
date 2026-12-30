@@ -6,9 +6,12 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzzzi";
+export const EDITION = "1.1-zzzzzj";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzzzj","todos","Ztarders: mapa nuevo, El Penal del Levante. Un presidio en un islote con su faro, 12 salas, enemigos y jefes propios, un arma que se forja y un secreto largo. Gratis para todos."],
+  ["1.1-zzzzzj","todos","Ztarders: pantalla más limpia durante la partida y una mejora nueva que repara todas las ventanas."],
+  ["1.1-zzzzzj","todos","Arreglado: las notas del Metro ya se guardan todas."],
   ["1.1-zzzzzi", "todos", "Pisa Alpargatas: juega tu propia canción en equipo, de 2 a 4. Tu móvil se la pasa a tus amigos, empezáis a la vez y sumáis puntos juntos"],
   ["1.1-zzzzzh", "todos", "Fútbol Chapa a lo grande: modo Carrera con 10 divisiones y 50 equipos, clasificación y ascensos"],
   ["1.1-zzzzzh", "todos", "Fútbol Chapa: 5 copas con su propia regla y 60 retos. Con las estrellas entrenas a tu equipo"],
