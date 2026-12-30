@@ -808,3 +808,4 @@ label[hidden] { display: none; }
 /* Tienda por pestañas */
 .stabs { position: sticky; top: calc(env(safe-area-inset-top) + 6px); z-index: 6; margin: 12px 0 16px; box-shadow: 0 8px 18px #000a; } .stabs button { position: relative; padding: 0 4px; font-size: 15px; } .sview { display: grid; gap: 20px; } .sview > * { margin-top: 0 !important; margin-bottom: 0 !important; min-width: 0; } .crart.one > div { transform: none !important; left: 24px; top: 0; width: 80px; }
 @media (min-width: 1000px) { .stabs { max-width: 560px; } .sview[data-v=ofertas] { grid-template-columns: 1fr 1fr; align-items: start; } .sview[data-v=ofertas] > :is(#t-pase, .giftb, .hint, section:not([id])) { grid-column: 1 / -1; } .sview[data-v=ofertas] .firstb { grid-column: 1 / -1; } .sview[data-v=ofertas] .packs2 { grid-template-columns: 1fr 1fr; } }
+.smp.sfoto { padding: 0; overflow: hidden; background: #16213c; } .smp.sfoto img { width: 100%; height: 100%; object-fit: cover; display: block; }

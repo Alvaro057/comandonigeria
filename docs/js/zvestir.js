@@ -18,6 +18,7 @@ Object.assign(TRAJE, {
 // ── Cascos y sombreros ── d: qué va en la cabeza; cara: si además tapa la cara
 const ala = (X, c, z, R) => { const { g, at } = X, b = at(0, 0, z); g.fillStyle = c; g.strokeStyle = K; g.lineWidth = 1; g.beginPath(); g.ellipse(b[0], b[1], R, R * 0.6, 0, 0, PI2); g.fill(); g.stroke(); };
 export const GORROS = {
+  reyes: { n: "Corona de rey perdido", s: 1, d: (X) => { dome(X, "#8a1626", 1.6, 6.2); corona(X, "#ffd45c", "#2aa858"); } },
   lana: { n: "Gorro de lana", p: 100, d: (X) => { dome(X, "#5a3a7a", 1.6, 6.200, "#8a6ab0", 2.800); X.dot(X.at(-1, 0, 8.500), 2.200, "#e8e0f0"); } },
   obra: { n: "Casco de obra", p: 120, d: (X) => { dome(X, "#f0c020", 1.800, 6.800, "#c89410", 1.800); visor(X, "#c89410", 1.800, 3.500); } },
   minero: { n: "Casco de minero", p: 150, d: (X) => { dome(X, "#8a6a3a", 1.800, 6.700, "#5a4220", 2); if (X.see(5, 0, 5)) { const p = X.at(5.800, 0, 5); X.g.globalAlpha = 0.35; X.dot(p, 5, "#fff0b0", 0); X.g.globalAlpha = 1; X.dot(p, 2.200, "#fff8d8"); } } },
