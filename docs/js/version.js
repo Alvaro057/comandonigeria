@@ -6,9 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzy";
+export const EDITION = "1.1-zzzz";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzz", "todos", "Pisa Alpargatas en ordenador: puedes elegir el tamaño de la pista, también jugando con las teclas + y −, y los puntos salen grandes en la esquina"],
   ["1.1-zzzy", "todos", "Pisa Alpargatas: en ordenador se ve bastante más grande, y en todas partes hay menos destellos y brillos"],
   ["1.1-zzzx", "todos", "Pisa Alpargatas en ordenador: el escenario llena toda la pantalla, con el público a los lados saltando al ritmo"],
   ["1.1-zzzw", "todos", "Ztarders: en rondas altas ya no sobran los puntos. Las rachas y los impactos pagan hasta un tope y lo de usar y tirar va subiendo de precio"],
