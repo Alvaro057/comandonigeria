@@ -32,7 +32,7 @@ function link(room, guest, first, mail, got, n = 0) {
 // La sala: quién está, y el hilo con cada uno. Si quien la lleva se cae, el servidor nombra a otro y los hilos se rehacen con él
 export function sala(v, look, on) {
   const id = v.id, me = v.me, L = new Map(), looks = { [me]: look }, askedAt = new Map(); let host = v.host, boss = v.boss, out = [], last = 0, off = false, timer = 0, playing = false, fails = 0, take = null, turn = null, info = null, fast = 0;
-  const heard = (u) => (o) => { if (o.hola) { looks[u] = o.hola; if (host && playing && info?.team.some((p) => p.id === u)) S.send(u, { go: info }); on.change?.(); } if (o.go) { if (playing && o.go.k === info?.k) return; playing = true; info = o.go; on.go?.(o.go); return; } if (o.adios) { on.bye?.(u); if (!host && !playing) return on.gone?.(); if (playing) hurry(); } take?.(u, o); };
+  const heard = (u) => (o) => { if (o.hola) { looks[u] = o.hola; if (o.ropa && !host) for (const k in o.ropa) if (k !== me && k !== u) looks[k] = o.ropa[k]; if (host && playing && info?.team.some((p) => p.id === u)) S.send(u, { go: info }); on.change?.(); } if (o.go) { if (playing && o.go.k === info?.k) return; playing = true; info = o.go; on.go?.(o.go); return; } if (o.adios) { on.bye?.(u); if (!host && !playing) return on.gone?.(); if (playing) hurry(); } take?.(u, o); };
   const open = (u) => { L.get(u)?.close(); const l = link(id, host ? u : me, host, (data) => { out.push({ to: u, data: { ...data, b: boss } }); hurry(); }, heard(u), boss.slice(0, 8)); L.set(u, l); return l; };
   const hey = () => { const n = now(); if (host || n - (askedAt.get(boss) ?? -1e9) < 7000) return; askedAt.set(boss, n); out.push({ to: boss, data: { k: "hey", b: boss } }); hurry(); };   // «vuelve a llamarme»
   const hurry = () => { fast = now() + 20000; clearTimeout(timer); timer = setTimeout(poll, 150); };
@@ -48,7 +48,7 @@ export function sala(v, look, on) {
     } catch (e) { out = mine.concat(out); if (!off && (e.code === "ZT_GONE" || ++fails > 8) && !playing) return on.gone?.(); }
     if (!off && !S.gone) { clearTimeout(timer); timer = setTimeout(poll, out.length ? 200 : playing && now() > fast ? 4000 : 1300); }
   }
-  const hello = setInterval(() => { if (playing) { const l = !host && L.get(boss); if (l && l.quiet > 4500) { fast = now() + 5000; if (l.quiet > 6000) hey(); } return; } for (const l of L.values()) if (l.up) l.send({ hola: look }); if (!host && v.status === "live" && !L.get(boss)?.up) hey(); on.change?.(); }, 500);
+  const hello = setInterval(() => { if (playing) { const l = !host && L.get(boss); if (l && l.quiet > 4500) { fast = now() + 5000; if (l.quiet > 6000) hey(); } return; } for (const l of L.values()) if (l.up) l.send({ hola: look, ropa: host ? looks : undefined }); if (!host && v.status === "live" && !L.get(boss)?.up) hey(); on.change?.(); }, 500);
   const S = { v, id, me, looks, up: (u) => u === me || !!(L.get(u)?.up && (!host || looks[u])), link: (u) => L.get(u), poll, get host() { return host; }, get boss() { return boss; },
     get playing() { return playing; }, set playing(x) { playing = x; if (!x) poll(); }, set turn(fn) { turn = fn; },
     hear(fn) { take = fn; }, send(u, o) { return L.get(u)?.send(o); }, all(o) { for (const l of L.values()) l.send(o); },
