@@ -1,12 +1,12 @@
 // Guía de la primera partida: avisos cortos, de uno en uno y cuando vienen a cuento. Se puede saltar
 const KEY = "zt-guia", hecha = () => { try { return localStorage.getItem(KEY) === "1"; } catch { return true; } };
 export const repetir = () => { try { localStorage.setItem(KEY, "0"); } catch {} }, saltar = () => { try { localStorage.setItem(KEY, "1"); } catch {} };
-export function guia(el, S, { touch, nueva }) {
+export function guia(el, S, { touch, nueva, mano }) {
   if (hecha() || (!nueva && localStorage.getItem(KEY) !== "0")) return null;
   const me = S.me, x0 = me.x, y0 = me.y, M = S.M, d = document.createElement("div"); d.className = "zt-guia"; d.setAttribute("role", "status"); el.append(d); let at = 0, at0 = 0, t = 0, since = 0, held = 0;
   const P = [
     [() => true, touch ? "Mueve el pulgar izquierdo para andar" : "Muévete con WASD", () => Math.hypot(me.x - x0, me.y - y0) > 90],
-    [() => S.foes.length, touch ? "Disparas solo al más cercano. Con el pulgar derecho apuntas tú" : "Disparas solo al más cercano. Con el ratón apuntas tú", () => S.kills > 1],
+    [() => S.foes.length, mano ? (touch ? "Apunta y dispara con el pulgar derecho" : "Apunta con el ratón y dispara con clic") : touch ? "Disparas solo al más cercano. Con el pulgar derecho apuntas tú" : "Disparas solo al más cercano. Con el ratón apuntas tú", () => S.kills > 1],
     [() => S.wins.some((w) => w.b < 5 && S.open.has(w.room)), "Ponte junto a una ventana rota para taparla. Te da puntos", () => me.fixed > 0 || t > 14],
     [() => S.money >= 750, "Acércate a una puerta y ábrela para llegar a más salas", () => S.open.size > 1],
     [() => S.money >= 950 && S.open.has(S.box.at.room), `${M.txt.box}: pagas y te toca un arma al azar`, () => S.box.uses > 0 || t > 16],

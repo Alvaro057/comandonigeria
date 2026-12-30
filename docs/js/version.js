@@ -6,9 +6,12 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzzzs";
+export const EDITION = "1.1-zzzzzt";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzzzt", "todos", "Ztarders: 14 armas nuevas en la caja misteriosa, como la motosierra, el lanzallamas o los dardos que ponen a un zombi de tu lado. Las últimas que han salido no se repiten"],
+  ["1.1-zzzzzt", "todos", "Ztarders: elige si disparas tú o en automático antes de empezar. Si disparas tú, aciertas más críticos. En ordenador, el Clásico empieza con el ratón"],
+  ["1.1-zzzzzt", "todos", "Gran Hotel Valcárcel: al ascensor se entra andando y la planta se elige dentro"],
   ["1.1-zzzzzs","todos","Ztarders: mapa nuevo, el Gran Hotel Valcárcel. Doce plantas que se suben en ascensor, enemigos y jefes propios, un arma especial y el secreto más largo hasta ahora. Gratis para todos."],
   ["1.1-zzzzzr","todos","Ztarders tiene la dificultad Clásico, abierta desde el principio y con su propia clasificación: caes con dos golpes y los zombis no dejan de crecer. Además, las salas cerradas ya no se ven hasta que las abres."],
   ["1.1-zzzzzq","todos","Pisa Alpargatas tiene tres modos nuevos. Reto del día: la misma canción y las mismas reglas raras para todos, con un solo intento y bits para los tres primeros. Sin fallos: canciones seguidas hasta que falles. Duelo: uno contra uno, y con tus rachas le lanzas jugarretas al rival."],

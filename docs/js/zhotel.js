@@ -97,18 +97,32 @@ function hooks(S, A) {
   const mal = (t) => { fire("hmal", t); ataque(6); }, bien = (k, ...a) => { const e = E(); e.step++; glory(250); fire("hpaso", k, ...a); };
   const abrePuerta = (d) => { if (d.open) return; d.open = true; S.open.add(d.a).add(d.b); for (const [x, y] of d.t) S.G[y * S.M.COLS + x] = 0; S.cambia(); fire("door", d); };
   const abrePlanta = (p) => { E().ab[p] = 1; S.M.abre(S); S.cambia(); };
-  const enZona = (p, f) => { const [x, y] = org(f); return donde(p) === f && hyp(p.x - (x + 17) * T, p.y - (y + 1.4) * T) < 128; };
+  // Al ascensor se entra andando por su puerta y se sale igual. Parado, los de la planta entran detrás
+  const enCab = (p) => donde(p) === CABINA; let quieto = 0, entran = 0, avisa = 0;
+  const pie = () => { const [x, y] = org(E().en); return [(x + 17) * T, (y + 0.4) * T]; }, perroA = (x, y) => { if (S.can?.st === "sigue") { S.can.x = x; S.can.y = y; } };
+  const estorba = () => (S.foes.some((z) => z.kind === "jefe" && !z.dead) ? "Con eso ahí fuera no se cierran las puertas" : S.job ? "Acaba antes lo que tienes entre manos" : "");
+  const sal = (p) => { const [x, y] = org(E().en); A.mueve(p, (x + 17) * T + (R() - 0.5) * 30, (y + 1.6) * T); p.safe = 1; if (p === live()[0]) perroA(p.x, p.y + 14); A.as(p, () => fire("saleAsc")); };
+  function puerta2(l, dt) {
+    const e = E(), [cx, cy] = org(CABINA); avisa -= dt; entran -= dt;
+    for (const p of l) { const f = donde(p), my = p.inp?.my || 0;
+      if (f === CABINA) { if (p.y > (cy + 6) * T - 17 && my > 0.25 && Math.abs(p.x - (cx + 6) * T) < 62) sal(p); continue; } if (f < 0) continue; const [x, y] = org(f); if (my > -0.25 || p.y > y * T + 17 || Math.abs(p.x - (x + 17) * T) > 36 || e.lle === p.n) continue;
+      const no = estorba(); if (no) { if (avisa <= 0) { avisa = 2.5; A.as(p, () => fire("hno", no)); } continue; }
+      if (!l.some(enCab)) { e.en = f; quieto = 0; } A.mueve(p, (cx + 6) * T + (R() - 0.5) * 40, (cy + 4.7) * T); p.safe = 1; if (p === l[0]) perroA(p.x, p.y - 20); A.as(p, () => fire("entraAsc")); }
+    const den = l.filter(enCab); if (!den.length) return; quieto += dt;
+    const no = S.foes.some((z) => z.kind === "jefe" && !z.dead) ? estorba() : quieto > 40 ? "No puede quedarse parado tanto rato" : ""; if (no) { quieto = 0; e.esp = null; for (const p of den) { sal(p); A.as(p, () => fire("hno", no)); } return; }
+    if (entran <= 0 && S.foes.filter((z) => donde(z) === CABINA).length < 8) { const [x, y] = pie(), z = S.foes.find((z) => !z.dead && !z.ali && z.st === "in" && z.kind !== "jefe" && !z.presa && !z.huye && donde(z) === e.en && hyp(z.x - x, z.y - y) < 48); if (z) { entran = 0.45; z.x = (cx + 6) * T + (R() - 0.5) * 50; z.y = (cy + 5.3) * T; z.pl = CABINA; z.re = 0; z.cd = 0.7; } }
+  }
   // ── El ascensor ── se llevan a todos. Lo que queda en la planta vuelve a la cola de la ronda
   const sitio = (p, i, n) => { const [x, y] = org(p); return p === CABINA ? [(x + 4 + i * 1.4) * T, (y + 3.4) * T] : [(x + 17 + (i - (n - 1) / 2) * 1.1) * T, (y + 1.6) * T]; };
-  const mudar = (p) => { const l = S.ps.filter((q) => !q.off && q.out !== 2); l.forEach((q, i) => A.mueve(q, ...sitio(p, i, l.length))); if (S.can?.st === "sigue") { const [x, y] = sitio(p, 0, 1); S.can.x = x; S.can.y = y + 14; } S.shots = []; S.pools = []; S.cards = []; };
+  const mudar = (p) => { const l = S.ps.filter((q) => !q.off && q.out !== 2 && !(p === CABINA && enCab(q))); l.forEach((q, i) => A.mueve(q, ...sitio(p, i, l.length))); if (S.can?.st === "sigue") { const [x, y] = sitio(p, 0, 1); S.can.x = x; S.can.y = y + 14; } S.shots = []; S.pools = []; S.cards = []; };
   function sube(a, o = {}) {
-    const e = E(), de = e.en, [ox, oy] = org(de), [cx, cy] = org(CABINA); let cuela = 2 + many();
+    const e = E(), de = e.en, [ox, oy] = org(de), [cx, cy] = org(CABINA); let cuela = 2 + many(); for (const z of S.foes) if (!z.dead && z.kind !== "jefe" && donde(z) === CABINA) { z.dentro = 1; cuela--; }
     // Los que estén pegados a la puerta al cerrarse se cuelan
-    for (const z of S.foes.filter((z) => !z.dead && z.st === "in" && z.kind !== "jefe" && !z.presa && !z.huye).sort((a, b) => hyp(a.x - (ox + 17) * T, a.y - (oy + 1) * T) - hyp(b.x - (ox + 17) * T, b.y - (oy + 1) * T))) { if (cuela <= 0 || hyp(z.x - (ox + 17) * T, z.y - (oy + 1) * T) > 200) break; cuela--; z.dentro = 1; z.pl = CABINA; z.x = (cx + (cuela % 2 ? 1 : 10.6) + R() * 0.4) * T; z.y = (cy + 1 + R() * 4) * T; z.cd = 0.8; z.re = 0; }
+    for (const z of S.foes.filter((z) => !z.dead && !z.dentro && !z.ali && z.st === "in" && z.kind !== "jefe" && !z.presa && !z.huye).sort((a, b) => hyp(a.x - (ox + 17) * T, a.y - (oy + 1) * T) - hyp(b.x - (ox + 17) * T, b.y - (oy + 1) * T))) { if (cuela <= 0 || hyp(z.x - (ox + 17) * T, z.y - (oy + 1) * T) > 200) break; cuela--; z.dentro = 1; z.pl = CABINA; z.x = (cx + (cuela % 2 ? 1 : 10.6) + R() * 0.4) * T; z.y = (cy + 1 + R() * 4) * T; z.cd = 0.8; z.re = 0; }
     const van = S.foes.filter((z) => z.dentro).length; for (const z of S.foes) if (!z.dead && !z.dentro && z.kind !== "jefe" && !z.presa) { z.dead = true; if (!o.fin) S.left++; } S.foes = S.foes.filter((z) => !z.dead); nV++;
     const d = Math.abs(a - de); e.via = { de, a, t: o.fin ? 32 : 3.4 + d * 0.55, m: o.fin ? 2 : nV > 2 && d > 1 && S.left > 4 && R() < 0.34 ? 1 : 0, x: 0 }; e.via.x = e.via.t; e.via.g = !o.fin && !e.via.m && S.left > 2 && R() < 0.5 ? 1 + ((R() * 2) | 0) : 0; e.esp = null; mudar(CABINA); S.open.add(CB); sp = 1; golpe = 4; fire("viajeA", de, a); if (van) fire("colado", van);
   }
-  function llega() { const e = E(), v = e.via; e.via = null; S.open.delete(CB); const [ox, oy] = org(v.a); S.foes.forEach((z, i) => { if (z.kind === "jefe") return; z.dentro = 0; z.pl = v.a; z.st = "in"; z.t = 0; z.w = undefined; z.cd = 1; z.re = 0; z.x = (ox + 17 + (i % 2 ? 1 : -1) * (3 + (i % 3) * 0.8)) * T; z.y = (oy + 1.6 + (i % 4) * 0.5) * T; }); e.en = v.a; espera = 12; mudar(v.a); for (const p of live()) p.safe = 2.5; fire("llegaA", v.a); if (v.m === 2) director(v.a); }
+  function llega() { const e = E(), v = e.via; e.via = null; const [ox, oy] = org(v.a); S.foes.forEach((z, i) => { if (z.kind === "jefe") return; z.dentro = 0; z.pl = v.a; z.st = "in"; z.t = 0; z.w = undefined; z.cd = 1; z.re = 0; z.x = (ox + 17 + (i % 2 ? 1 : -1) * (3 + (i % 3) * 0.8)) * T; z.y = (oy + 1.6 + (i % 4) * 0.5) * T; }); e.en = v.a; espera = 5; mudar(v.a); for (const p of live()) p.safe = 2.5; fire("llegaA", v.a); if (v.m === 2) director(v.a); }
   function director(p) { const e = E(), [x, y] = org(p), hp = Math.round(A.hpOf(S.round) * 60 * (0.4 + many() * 0.6)); A.foe({ kind: "jefe", boss: "director", banca: true, x: (x + 17) * T, y: (y + 11) * T, hp: Math.round(hp * [1, 0.66, 0.33][e.fase]), max: hp, sp: 62 + e.fase * 8, r: 30, help: 9, act: 3 }); fire("bet"); rayo = 4; }
   function gober() { const [x, y] = org(6), hp = Math.round(A.hpOf(S.round) * 26 * (0.4 + many() * 0.6)); A.foe({ kind: "jefe", boss: "gobernanta", gob: 1, x: (x + 17) * T, y: (y + 10) * T, hp, max: hp, sp: 66, r: 27, act: 3 }); fire("gober"); }
   const nuevaCam = (cero) => { const e = E(); e.cam = cero || R() < 0.42 ? 0 : 1 + ((R() * NCAMB) | 0); };
@@ -117,13 +131,13 @@ function hooks(S, A) {
   return {
     // Lo que manda el panel del ascensor: ["ir", planta], ["abre", planta] o ["cod", "1234"]
     orden(me, a) {
-      const e = E(); if (!Array.isArray(a) || e.asc < 2 || e.via || !enZona(me, donde(me))) return; const [k, v] = a;
-      if (k === "ir") { const p = v | 0; if (!e.ab[p] || p === donde(me) || espera > 0) return fire("deny"); if (S.job) return fire("hno", "Acaba antes lo que tienes entre manos"); if (S.foes.some((z) => z.kind === "jefe")) return fire("hno", "Con eso ahí fuera no se cierran las puertas"); e.en = donde(me); e.esp = { a: p, t: 14 }; fire("llama", p); }
+      const e = E(); if (!Array.isArray(a) || e.asc < 2 || e.via || !enCab(me)) return; const [k, v] = a;
+      if (k === "ir") { const p = v | 0; if (!e.ab[p] || p === e.en) return fire("deny"); if (espera > 0) return fire("hno", "Acaba de parar. Espera un momento"); const no = estorba(); if (no) return fire("hno", no); e.esp = { a: p, t: 20 }; fire("llama", p); }
       if (k === "abre") { const p = v | 0; if (e.ab[p] || p < 2 || p > 9 || !e.ab[p - 1] || !e.llv[p]) return fire("deny"); if (!A.spend(PRECIO[p])) return; abrePlanta(p); e.kf = 0; glory(100); fire("plantaNueva", p); }
       if (k === "cod" && e.step === 12) { if (String(v) === e.cod.join("")) { abrePlanta(10); bien("codigo"); } else mal("El botón no se enciende"); }
     },
     resume() { const e = E(); e.via = null; e.esp = null; e.en = 1; e.lle = -1; e.bai = 0; e.tn = 0; e.tim = []; if (e.asc === 1) e.asc = 0; e.fase = 0; for (const o of e.pes) o.en = -1; e.hoy = BALDOSAS.map(() => 0); S.M.abre(S); S.cambia(); },
-    pausa: () => !!E().via,
+    pausa: () => !!E().via, pie: (p) => (E().asc === 2 && !E().via && enCab(p) ? pie() : null), enPlanta: () => E().en,
     kill(z) {
       const e = E(); if (z.banca && e.fase >= 2) { for (const p of S.ps) if (!p.off) A.as(p, () => A.give("candelabro")); return; } if (z.gob) { bien("gober"); return; } const f = ROOMS[S.roomAt(z.x, z.y)]?.p; if (f == null || f === CABINA) return;
       // La llave de la planta siguiente la lleva alguien de la última abierta
@@ -132,14 +146,14 @@ function hooks(S, A) {
       if (e.step === 13) { const s = S.M.SPOTS.find((s) => s.k === "vela" && e.vel[s.i] < A.meta(VELA) && hyp((s.x + 0.5) * T - z.x, (s.y + 0.5) * T - z.y) < 132); if (s) { e.vel[s.i]++; fire("alma", z, s.i, (s.x + 0.5) * T, s.y * T); if (e.vel[s.i] === A.meta(VELA)) fire("prende", s); if (e.vel.every((n) => n >= A.meta(VELA))) { abrePlanta(11); bien("once"); } } }
     },
     options(L, me, hot) {
-      const e = E(), M = S.M; if (e.via) return;
+      const e = E(), M = S.M; if (e.via) return; if (enCab(me)) { L.push({ m: 5, key: "panel", txt: "Elegir planta", sub: e.esp ? "Falta gente dentro" : "", cost: 0, go: () => fire("botonera") }); return; }
       for (const s of M.SPOTS) {
         if (!S.open.has(s.room)) { if (s.k !== "hab") continue; } const m = hot(s.x, s.y, s.w || 1); if (m > (s.k === "ascensor" ? 84 : 42)) continue; const op = (txt, sub, go, o = {}) => L.push({ m: m - 10, key: `${s.k}${s.i ?? ""}`, txt, sub, cost: 0, go, ...o });
         if (s.k === "ascensor") { const n = e.fus.filter((f) => f.got).length;
           if (e.asc === 0) { if (n < 3) op("El ascensor no responde", `Faltan fusibles: ${n} de 3`, () => {}, { no: true }); else if (!S.power) op("Los fusibles están, la corriente no", "El cuadro de luz está abajo", () => {}, { no: true }); else op("Poner los fusibles", "Hará mucho ruido al bajar", () => { e.asc = 1; e.baja = 60; sp = 1; fire("arranca"); }); }
           else if (e.asc === 1) op("Está bajando", `Aguanta ${Math.ceil(e.baja)} segundos`, () => {}, { no: true });
           else if (e.step === 11 && e.lle === me.n && s.p === 9) op("Poner el contrapeso", `${e.pn} de ${PESOS}`, () => { const o = e.pes.find((o) => o.en === me.n); if (!o) return; o.got = 1; o.en = -1; me.oro = 0; e.lle = -1; e.pn++; fire("contrapeso", e.pn); if (e.pn >= PESOS) bien("pesos"); });
-          else op("Botones del ascensor", e.esp ? "Falta gente en la puerta" : "", () => fire("botonera")); }
+          else op(e.esp ? "Te esperan dentro" : "Ascensor", "Entra andando", () => {}, { no: true, m: m + 60 }); }
         if (s.k === "escalera") { const o = M.SPOTS.find((q) => q.k === "escalera" && q.i === (s.i ^ 1)), p = ROOMS[o.room].p, si = e.ab[p]; if (!si && p > 1) continue; op(si ? (p > ROOMS[s.room].p ? "Subir por la escalera" : "Bajar por la escalera") : "Abrir la escalera", "", () => { if (!e.ab[p]) { if (!A.spend(PRECIO[0])) return; abrePlanta(p); fire("plantaNueva", p); return; } if (e.lle === me.n) return fire("deny"); A.mueve(me, (o.x + 1) * T, (o.i > 1 ? o.y - 0.7 : o.y + 2) * T); me.safe = 1.5; fire("escalon"); }, { cost: si ? 0 : PRECIO[0] }); }
         if (s.k === "vitrina" && me.candel && !me.guns.some((g) => g.id === "candelabro")) op(S.round < 5 ? "Tu candelabro" : "Coger tu candelabro", S.round < 5 ? "Desde la ronda 5" : "", () => A.give("candelabro"), { no: S.round < 5 });
         if (s.k === "libro" && e.step >= 1 && e.step < 3) op("Leer el libro de huéspedes", "", () => { fire("libro", e.hab.map(deHab).join(", ")); if (e.step === 1) bien("libro"); });
@@ -164,16 +178,16 @@ function hooks(S, A) {
       for (const f of e.fus) if (!f.got && S.open.has(f.room)) { const p = l.find((p) => hyp(p.x - f.x, p.y - f.y) < 25); if (p) A.as(p, () => { f.got = 1; fire("fusible", f, e.fus.filter((q) => q.got).length); }); }
       if (e.key) { const k = e.key, p = l.find((p) => hyp(p.x - k.x, p.y - k.y) < 27); if (p) A.as(p, () => { e.llv[k.p] = 1; e.key = null; fire("llavePlanta", k.x, k.y, k.p); }); }
       // Baja el ascensor por primera vez: ruido y todos encima
-      if (e.asc === 1) { e.baja = Math.round((e.baja - dt) * 100) / 100; if ((sp -= dt) <= 0) { sp = 1.25 / (0.6 + many() * 0.4); if (S.foes.length < 20 + many() * 3) spawn(R() < 0.25 ? S.M.fast : "normal"); } if (e.baja <= 0) { e.asc = 2; e.baja = 0; bien("ascensor"); } }
+      if (e.asc === 1) { e.baja = Math.round((e.baja - dt) * 100) / 100; if ((sp -= dt) <= 0) { sp = 1.25 / (0.6 + many() * 0.4); if (S.foes.length < 20 + many() * 3) spawn(R() < 0.25 ? S.M.fast : "normal"); } if (e.baja <= 0) { e.asc = 2; e.baja = 0; S.M.abre(S); S.cambia(); bien("ascensor"); } }
       // Esperando a que estéis todos en la puerta
-      if (e.esp) { e.esp.t = Math.round((e.esp.t - dt) * 100) / 100; const f = e.en, vivos = S.ps.filter((p) => !p.off && p.out !== 2); if (vivos.every((p) => !p.out && enZona(p, f))) { if (e.lle >= 0) suelta(); sube(e.esp.a); } else if (e.esp.t <= 0) { e.esp = null; fire("hno", "El ascensor no espera más"); } }
+      if (e.esp) { e.esp.t = Math.round((e.esp.t - dt) * 100) / 100; const vivos = S.ps.filter((p) => !p.off && p.out !== 2); if (vivos.every((p) => !p.out && enCab(p))) { if (e.lle >= 0) suelta(); sube(e.esp.a); } else if (e.esp.t <= 0) { e.esp = null; fire("hno", "El ascensor no espera más"); } }
       if (e.via) { const v = e.via; v.t = Math.max(0, v.t - dt);
         if (v.m === 1 && v.t < v.x * 0.5) { v.m = 3; const n = Math.min(S.left, 5 + many() * 2); S.left -= n; v.n = n; sp = 0.8; fire("parado"); }
         if (v.m === 3) { v.t = Math.max(v.t, v.x * 0.48); if (v.n > 0 && (sp -= dt) <= 0) { sp = 0.7; v.n--; spawn(R() < 0.3 ? S.M.fast : "normal"); } if (!v.n && !S.foes.some((z) => !z.dead)) { v.m = 4; fire("sigue"); } }
         if (v.m === 2) { if ((sp -= dt) <= 0) { sp = 1.7 / (0.7 + many() * 0.3); if (S.foes.length < 9 + many() * 3) spawn(R() < 0.35 ? S.M.fast : "normal"); } if ((golpe -= dt) <= 0 && v.t > 2) { golpe = 2.6; const p = l[(R() * l.length) | 0]; S.pools.push({ x: p.x + (R() - 0.5) * 40, y: p.y + (R() - 0.5) * 30, r: 50, arm: 1.05, t: 0.1, k: 2 }); fire("techo", p.x, p.y); } }
         if (v.g > 0 && v.t < v.x * 0.72 && (sp -= dt) <= 0) { sp = 0.9; v.g--; S.left--; spawn(R() < 0.4 ? S.M.fast : "normal"); fire("trampilla"); }
         if (v.t <= 0) llega(); return; }
-      e.en = donde(l[0]) >= 0 ? donde(l[0]) : e.en;
+      if (!l.some(enCab)) e.en = donde(l[0]) >= 0 ? donde(l[0]) : e.en; if (e.asc === 2) puerta2(l, dt);
       // Las puertas de la quinta se abren solas
       if (hay(4) && S.wait <= 0 && (cuarto -= dt) <= 0) { cuarto = 16 + R() * 14; const c = S.doors.filter((d) => d.cuarto != null && !d.open); if (c.length) { const d = c[(R() * c.length) | 0]; abrePuerta(d); fire("crujido", d.t[0][0] * T, d.t[0][1] * T); } }
       for (const [k, i] of cola) if (S.t >= k) fire("timbre", i, 1); cola = cola.filter(([k]) => S.t < k);
@@ -187,14 +201,14 @@ function hooks(S, A) {
       // Arriba hay tormenta: el rayo avisa antes de caer
       const jefe = S.foes.find((z) => z.banca && !z.dead); if (hay(11) && (rayo -= dt) <= 0) { rayo = jefe ? (e.fase === 2 ? 2.1 : 3.6) : 7; const p = l[(R() * l.length) | 0]; for (let i = 0; i < (jefe && e.fase === 2 ? 3 : 1); i++) S.pools.push({ x: p.x + (i ? (R() - 0.5) * 220 : p.inp.mx * 30), y: p.y + (i ? (R() - 0.5) * 160 : p.inp.my * 30), r: 46, arm: 1.15, t: 0.1, k: 2 }); fire("trueno", p.x, p.y); }
       // El Director se va con dos tercios y con uno: al ascensor, y a por él a otra planta
-      if (jefe && e.fase < 2 && jefe.hp < jefe.max * (e.fase ? 0.33 : 0.66)) { e.fase++; jefe.dead = true; S.foes = S.foes.filter((z) => !z.dead); e.en = donde(l[0]); fire("huyeDir", e.fase); for (const p of S.ps) if (p.out === 1 && !p.off) { p.out = 0; p.hp = 40; } sube(e.fase === 1 ? 3 : 11, { fin: 1 }); }
+      if (jefe && e.fase < 2 && jefe.hp < jefe.max * (e.fase ? 0.33 : 0.66)) { e.fase++; jefe.dead = true; S.foes = S.foes.filter((z) => !z.dead); if (!enCab(l[0])) e.en = donde(l[0]); fire("huyeDir", e.fase); for (const p of S.ps) if (p.out === 1 && !p.off) { p.out = 0; p.hp = 40; } sube(e.fase === 1 ? 3 : 11, { fin: 1 }); }
     },
   };
 }
 export const HOTEL = {
   id: "hotel", COLS: 146, ROWS: 150, ROOMS, DOORS, WINDOWS, HOLES, FURN, SPOTS, start: [org(1)[0] + 17, org(1)[1] + 13], WELL: [(org(11)[0] + 17) * T, (org(11)[1] + 9) * T], WHEEL: [0, 0], SOULS: 0, steps: 15, maxQ: 1.5, prize: [(org(11)[0] + 17) * T, (org(11)[1] + 9) * T], hooks, pisos: true, zona,
   // Abre de golpe las salas de las plantas que ya tienen botón, menos las que van tras una puerta
-  abre(S) { ROOMS.forEach((r, i) => { if (r.p !== CABINA && S.egg.ab[r.p] && !r.cerr) S.open.add(i); }); if (S.egg.via) S.open.add(CB); else S.open.delete(CB); },
+  abre(S) { ROOMS.forEach((r, i) => { if (r.p !== CABINA && S.egg.ab[r.p] && !r.cerr) S.open.add(i); }); if (S.egg.via || S.egg.asc === 2) S.open.add(CB); else S.open.delete(CB); },
   focos: ROOMS.flatMap((r) => { if (r.p === 11 || r.p === 10 || r.agua) return []; const n = Math.max(1, Math.round(r.w / 9)), k0 = r.negra ? 0.5 : 1; return Array.from({ length: n }, (_, k) => [(r.x + (k + 0.5) * (r.w / n)) * T, (r.y + (r.h < 8 ? 0.5 : k % 2 ? 0.74 : 0.28) * r.h) * T, 170 * k0, r.p === CABINA ? 0 : 1]); }),
   TURN: ["conserje", "cantante", "chef", "maitre", "electricista"], TWISTS: ["apagon", "niebla", "estampida"], dog: "perro", fast: "botones", heavy: "mozo", shooter: "camarera",
   out: [AZ], partRooms: [SB, CO, H1], shoeRooms: [V, BA, BI], tonicWord: "bebida",

@@ -10,3 +10,6 @@ export function mixWire(box, after) {
   box.querySelectorAll("[data-mix]").forEach((i) => { const k = i.dataset.mix; i.oninput = () => { i.nextElementSibling.textContent = `${i.value} %`; try { localStorage.setItem(`zs-${k}`, i.value); } catch {} after?.(k); };
     i.onchange = () => { sound.trim(level("fx")); if (k === "fx" && !suena?.("fusil", { gap: 60 })) { sound.noise(0.05, 1900, 0.2, { to: 420, type: "lowpass" }); sound.sweep(240, 80, 0.05, 0.12); sound.noise(0.13, 520, 0.42, { to: 110, type: "lowpass", at: 0.12 }); } if (k === "voz") import("./zvoces.js").then((m) => m.loadVoices().then(() => m.voice("inicio"))); if (!document.querySelector(".play .zt-low")) setTimeout(() => sound.trim(1), 2500); }; });
 }
+// Disparo automático o a mano. El Clásico lleva su propio ajuste: en ordenador empieza con el ratón y en móvil, en automático. Con v lo cambia
+export const dedo = () => matchMedia("(pointer: coarse)").matches;
+export const tiro = (clas, v) => { const k = clas ? "zauto-c" : "zauto"; try { if (v === undefined) { const x = localStorage.getItem(k); return x === null ? !clas || dedo() : x === "1"; } localStorage.setItem(k, v ? "1" : "0"); } catch {} return !clas || dedo(); };
