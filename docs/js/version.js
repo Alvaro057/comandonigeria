@@ -6,9 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzzz5";
+export const EDITION = "1.1-zzzzz6";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzzz6", "todos", "Carreras de noche: en la carrera hay cajas moradas con armas: aceite, obras, multas, paella y un toro. También rampas, rebufo y miniturbo"],
   ["1.1-zzzzz5", "todos", "Carreras de noche: el encargo ya no tapa la pantalla y las explicaciones salen mientras juegas"],
   ["1.1-zzzzz4", "todos", "Juego nuevo: Carreras de noche. Huye de la policía por Madrid, haz encargos y corre en el circuito"],
   ["1.1-zzzzz4", "todos", "Cinco coches, dos de ellos se compran con bits: Macarra y el Coche robado de Azo"],
