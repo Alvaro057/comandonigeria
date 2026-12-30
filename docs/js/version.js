@@ -6,9 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzzzq";
+export const EDITION = "1.1-zzzzzr";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzzzr","todos","Ztarders tiene la dificultad Clásico, abierta desde el principio y con su propia clasificación: caes con dos golpes y los zombis no dejan de crecer. Además, las salas cerradas ya no se ven hasta que las abres."],
   ["1.1-zzzzzq","todos","Pisa Alpargatas tiene tres modos nuevos. Reto del día: la misma canción y las mismas reglas raras para todos, con un solo intento y bits para los tres primeros. Sin fallos: canciones seguidas hasta que falles. Duelo: uno contra uno, y con tus rachas le lanzas jugarretas al rival."],
   ["1.1-zzzzzp", "todos", "En los coches, tus amigos ya ven lo que llevas en el techo y tu estela del turbo"],
   ["1.1-zzzzzp", "admin", "Ya se puede poner a cualquier adorno un precio de hasta 9.999 bits"],

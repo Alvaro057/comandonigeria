@@ -68,7 +68,7 @@ export async function arcade(app, me, { head, refresh, route }) {
 
 // Abrir un juego desde su propia pantalla, sin portada
 export const launch = (key, x) => session(key, { fixed: true, ready: Promise.resolve(), recs: "", now: true, ...x });
-function session(key, { refresh, route, fixed, ready, recs, me, now, net, map = "casino", hard = false, saved = null, nueva = false, horda = -1, bots = false }) {
+function session(key, { refresh, route, fixed, ready, recs, me, now, net, map = "casino", hard = false, clas = false, saved = null, nueva = false, horda = -1, bots = false }) {
   const g = GAMES[key], el = document.createElement("div"), from = document.activeElement;
   el.className = "play"; el.dataset.game = key; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", g.name);
   $("#overlay").append(el); let run, engine, dirty = false; music.zone(key.startsWith("fusion") ? "calma" : "juego");
@@ -87,9 +87,9 @@ function session(key, { refresh, route, fixed, ready, recs, me, now, net, map = 
   async function start() {
     engine?.stop(); await Promise.race([ready, new Promise((r) => setTimeout(r, 1500))]);
     // Sin conexión se puede jugar igual, pero no se guarda
-    const mio = horda >= 0 && (net ? net.mine === horda : true); let rh = null; if (horda >= 0) rh = rpc("zt_horda_on", { p_map: map, p_rol: mio ? "horda" : "vivo", p_solo: !net }).catch(() => null); run = horda >= 0 ? Promise.resolve(null) : (net ? rpc("zt_partida", { p_room: net.room.id }) : saved ? rpc("zt_sigue", { p_run: saved.run }) : g.own ? rpc("zt_empieza", { p_map: map, p_hard: hard }) : rpc("start_game", { p_game: key })).catch(() => null);
+    const mio = horda >= 0 && (net ? net.mine === horda : true); let rh = null; if (horda >= 0) rh = rpc("zt_horda_on", { p_map: map, p_rol: mio ? "horda" : "vivo", p_solo: !net }).catch(() => null); run = horda >= 0 ? Promise.resolve(null) : (net ? rpc("zt_partida", { p_room: net.room.id }) : saved ? rpc("zt_sigue", { p_run: saved.run }) : g.own ? rpc("zt_empieza", { p_map: map, p_hard: hard, p_clas: clas }) : rpc("start_game", { p_game: key })).catch(() => null);
     el.innerHTML = `<canvas tabindex="0" aria-label="${g.name}"></canvas><div class="hud"><b data-s>0</b></div><button class="x" data-x aria-label="Salir del juego">${icon("close")}</button>`;
-    if (g.own) { el.innerHTML = `<div class="load"></div>`; const m = await import("./ztarders.js"); if (!el.isConnected) return; engine = m.ztarders(el, { who: me.display_name, pet: me.look?.mascota?.s, look: me.look, runId: Object.assign(() => run, { horda: rh }), onOver: over, horda, bots, onOut: close, net, map, hard, saved, nueva }); saved = null; nueva = false; return; }
+    if (g.own) { el.innerHTML = `<div class="load"></div>`; const m = await import("./ztarders.js"); if (!el.isConnected) return; engine = m.ztarders(el, { who: me.display_name, pet: me.look?.mascota?.s, look: me.look, runId: Object.assign(() => run, { horda: rh }), onOver: over, horda, bots, onOut: close, net, map, hard, clas, saved, nueva }); saved = null; nueva = false; return; }
     const n = $("[data-s]", el), cv = $("canvas", el); cv.focus({ preventScroll: true });
     engine = play(cv, key, { onScore(v) { n.textContent = v; n.classList.remove("hit"); void n.offsetWidth; n.classList.add("hit"); }, onOver: over });
     $("[data-x]", el).onclick = close;
