@@ -1,6 +1,6 @@
 // Retos de Ztarders: domina un arma con 100 bajas y gana su acabado propio
 import { rpc } from "./api.js";
-export const META = 100, NOMBRE = { pistola: "Plata grabada", recortada: "Brasas", subfusil: "Panal", fusil: "Escamas de dragón", barredora: "Circuito", as: "Constelación", ases: "Baraja marcada", casa: "Oro viejo", baraja: "Filo de sangre", fichas: "Peligro", rayo: "Plasma", carbon: "Carbón encendido", ballesta: "Menta y fresa", arpon: "Escama de atún", bolas: "Hielo antiguo", extintor: "Escarcha", remachadora: "Remaches", bengalas: "Señal de peligro" };
+export const META = 100, NOMBRE = { pistola: "Plata grabada", recortada: "Brasas", subfusil: "Panal", fusil: "Escamas de dragón", barredora: "Circuito", as: "Constelación", ases: "Baraja marcada", casa: "Oro viejo", baraja: "Filo de sangre", fichas: "Peligro", rayo: "Plasma", carbon: "Carbón encendido", ballesta: "Menta y fresa", arpon: "Escama de atún", pincel: "Óleo fresco", bolas: "Hielo antiguo", extintor: "Escarcha", remachadora: "Remaches", bengalas: "Señal de peligro" };
 let asked = null, now = {};
 const read = (r) => (now = Object.fromEntries(Object.keys(NOMBRE).map((k) => { const x = r?.[k] || { n: 0, on: true }; return [k, { n: x.n, on: x.on, done: x.n >= META }]; })));
 export const retos = (fresh) => { if (fresh) asked = null; return (asked ||= rpc("zt_retos").then(read).catch((e) => { asked = null; throw e; })); };

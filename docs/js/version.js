@@ -6,9 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzzzj";
+export const EDITION = "1.1-zzzzzk";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzzzk","todos","Ztarders: mapa nuevo, La Pinacoteca. Un museo de noche con 13 salas, cuadros que se cruzan, enemigos y jefes propios, un arma especial y un secreto largo. Gratis para todos."],
   ["1.1-zzzzzj","todos","Ztarders: mapa nuevo, El Penal del Levante. Un presidio en un islote con su faro, 12 salas, enemigos y jefes propios, un arma que se forja y un secreto largo. Gratis para todos."],
   ["1.1-zzzzzj","todos","Ztarders: pantalla más limpia durante la partida y una mejora nueva que repara todas las ventanas."],
   ["1.1-zzzzzj","todos","Arreglado: las notas del Metro ya se guardan todas."],
