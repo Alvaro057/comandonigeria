@@ -6,9 +6,11 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzv";
+export const EDITION = "1.1-zzzw";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzw", "todos", "Ztarders: en rondas altas ya no sobran los puntos. Las rachas y los impactos pagan hasta un tope y lo de usar y tirar va subiendo de precio"],
+  ["1.1-zzzw", "todos", "Ztarders: Entrenamiento en el puesto de contrabando, un 10 % más de daño cada vez y sin límite"],
   ["1.1-zzzv", "todos", "Ztarders va más ligero: en rondas altas ya no se llena la memoria del móvil, y si va justo baja la calidad solo"],
   ["1.1-zzzv", "todos", "Ztarders: encargos por teléfono que mejoran a todo el equipo, armas hasta nivel 5, huecos para más ventajas y zombis blindados, explosivos y rabiosos en rondas altas"],
   ["1.1-zzzv", "todos", "El secreto del casino ahora es mucho más largo"],
