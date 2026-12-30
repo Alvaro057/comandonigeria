@@ -6,9 +6,11 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzzz9";
+export const EDITION = "1.1-zzzzza";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzzza", "todos", "Pisa Alpargatas: las canciones están ordenadas en tres carpetas: Colecciones, Pases de temporada y Gratis"],
+  ["1.1-zzzzza", "admin", "Los pases de febrero a diciembre ya traen 10 premios más cada uno: dos coches, cuatro objetos de Cochebol y cuatro de Ztarders. Al crear el pase entran solos"],
   ["1.1-zzzzz9", "todos", "Pase de Reyes: 12 premios nuevos en el Pase Premium. Tres coches, cinco objetos para Cochebol y cuatro para Ztarders"],
   ["1.1-zzzzz8", "todos", "Carreras de noche: modo nuevo, Cochebol. Fútbol con coches de dos contra dos, con saltos, volteretas y turbo para volar. Contra el juego o con amigos"],
   ["1.1-zzzzz7", "todos", "Carreras de noche con amigos: huid juntos de la policía de 2 a 4, rescataos, o corred unos contra otros"],
