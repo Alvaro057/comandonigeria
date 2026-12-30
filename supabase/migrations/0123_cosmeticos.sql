@@ -178,7 +178,7 @@ select v.k, v.s, v.n, v.p, true, v.e from (values
     ('frame', 'vivogalaxia', 'Galaxia', 480, true),
     ('frame', 'vivoaurora', 'Aurora', 600, true),
     ('frame', 'vivoplata', 'Plata viva', 900, true),
-    ('frame', 'vivoeclipse', 'Eclipse', 1500, true),
+    ('frame', 'vivoeclipse', 'Eclipse vivo', 1500, true),
     ('frame', 'vivodiamante', 'Diamante', 3000, true),
     ('mascota', 'helado', 'Helado', 360, true),
     ('mascota', 'chorizo', 'Chorizo', 380, true),
