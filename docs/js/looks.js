@@ -12,7 +12,7 @@ import { mascotaHTML, live } from "./mascotas.js";
 import { mini, paintMini, nameStyles } from "./pisadas.js";
 seasonStyles(); nameStyles();
 
-export const KIND = { frame: "Marco de perfil", back: "Dorso de cartas", mat: "Tapete de combate", title: "Título", fx: "Efecto de perfil", banner: "Fondo de vitrina", cardframe: "Marco de cartas", glow: "Efecto de carta", golpe: "Golpes del Tatami", remate: "Remate del Tatami", pista: "Pista de Pisa Alpargatas", fondo: "Fondo animado de pista", mascota: "Mascota", zapa: "Alpargatas", nota: "Notas de pista", nombre: "Nombre con efecto", song: "Canción", zpiel: "Traje de Ztarders", zarma: "Camuflaje de Ztarders", zmuerte: "Muerte de Ztarders", zluz: "Linterna de Ztarders", zgorro: "Cabeza de Ztarders", zmoch: "Espalda de Ztarders", zgesto: "Gesto de Ztarders", zlapida: "Lápida de Ztarders", zmapa: "Mapa de Ztarders", coche: "Coche", ctecho: "Adorno de coche", cbalon: "Balón de Fútbol Chapa", cestela: "Estela de turbo", cgol: "Gol de Fútbol Chapa" };
+export const KIND = { frame: "Marco de perfil", back: "Dorso de cartas", mat: "Tapete de combate", title: "Título", fx: "Efecto de perfil", banner: "Fondo de vitrina", cardframe: "Marco de cartas", glow: "Efecto de carta", golpe: "Golpes del Tatami", remate: "Remate del Tatami", pista: "Pista de Pisa Alpargatas", fondo: "Fondo animado de pista", mascota: "Mascota", zapa: "Alpargatas", nota: "Notas de pista", nombre: "Nombre con efecto", song: "Canción", zpiel: "Traje de Ztarders", zarma: "Camuflaje de Ztarders", zmuerte: "Muerte de Ztarders", zluz: "Linterna de Ztarders", zgorro: "Cabeza de Ztarders", zmoch: "Espalda de Ztarders", zgesto: "Gesto de Ztarders", zlapida: "Lápida de Ztarders", zmapa: "Mapa de Ztarders", coche: "Coche", ctecho: "Adorno de coche", cbalon: "Balón de Fútbol Chapa", cestela: "Estela de turbo", cgol: "Gol de Fútbol Chapa", kchapa: "Aro de Fútbol Chapa", kcampo: "Campo de Fútbol Chapa", kestela: "Estela de Fútbol Chapa", kflecha: "Flecha de Fútbol Chapa" };
 export const KINDS = { frame: "Marcos de perfil", title: "Títulos", fx: "Efectos de perfil", banner: "Fondos de vitrina", back: "Dorsos de cartas", mat: "Tapetes de combate", cardframe: "Marcos de cartas", glow: "Efectos de carta", golpe: "Golpes del Tatami", remate: "Remates del Tatami", pista: "Colores de Pisa Alpargatas", fondo: "Fondos de Pisa Alpargatas", mascota: "Mascotas", zapa: "Alpargatas", nota: "Notas de Pisa Alpargatas", nombre: "Nombres con efecto", song: "Canciones" };
 const BIT = { confeti: "", notas: "", destellos: "✦", fuego: "", corazones: "♥", burbujas: "", billetes: "", nieve: "" };
 for (const k in SEASONS) BIT[k] = "";
@@ -28,8 +28,9 @@ export function dress(el, look) {
   if (f) el.insertAdjacentHTML("afterbegin", rain(f.s));
   if (look.mascota) { el.insertAdjacentHTML("beforeend", `<div class="mypet">${mascotaHTML(look.mascota.s)}</div>`); el.classList.add("haspet"); $$("[data-mas]", el).forEach(live); }
 }
-export const deCoche = (k) => ["coche", "ctecho", "cbalon", "cestela", "cgol"].includes(k), deZt = (k) => k in KIND && k[0] === "z" && !["zapa", "zmapa"].includes(k);
+export const deCoche = (k) => ["coche", "ctecho", "cestela"].includes(k), deChapa = (k) => ["cbalon", "cgol", "kchapa", "kcampo", "kestela", "kflecha"].includes(k), deZt = (k) => k in KIND && k[0] === "z" && !["zapa", "zmapa"].includes(k);
 export function sample(a, me) {
+  if (deChapa(a.kind)) return `<div class="smp sfoto"><img alt="" src="${a.kind[0] === "k" ? "chapas" : "huida"}/m/${esc(a.kind)}-${esc(a.style)}.webp"></div>`;
   if (deCoche(a.kind)) return `<div class="smp sfoto"><img alt="" src="huida/m/${esc(a.kind)}-${esc(a.style)}.webp"></div>`;
   if (deZt(a.kind)) return `<div class="smp sfoto"><img alt="" data-zm="${esc(a.kind)}|${esc(a.style)}"></div>`;
   if (a.kind === "frame") return `<div class="smp">${ava(me.display_name, "md", a.style)}</div>`;

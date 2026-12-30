@@ -6,9 +6,13 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzzzg";
+export const EDITION = "1.1-zzzzzh";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzzzh", "todos", "Fútbol Chapa a lo grande: modo Carrera con 10 divisiones y 50 equipos, clasificación y ascensos"],
+  ["1.1-zzzzzh", "todos", "Fútbol Chapa: 5 copas con su propia regla y 60 retos. Con las estrellas entrenas a tu equipo"],
+  ["1.1-zzzzzh", "todos", "Fútbol Chapa: cada campo tiene su efecto (hielo, arena, viento, muñecos, cintas) y las pantallas son nuevas"],
+  ["1.1-zzzzzh", "todos", "Fútbol Chapa ya tiene tienda: aros, campos, estelas, flechas, balones y celebraciones. El Pase Premium suma cuatro cosas más"],
   ["1.1-zzzzzg", "todos", "Carreras de noche en el ordenador: conduce con el ratón o con las teclas, como prefieras"],
   ["1.1-zzzzzg", "todos", "La radio del coche solo suena mientras conduces"],
   ["1.1-zzzzzg", "todos", "Juego nuevo: Fútbol Chapa. Pon tus cartas en las chapas y juega contra bots, uno contra uno, por parejas o juntos"],
