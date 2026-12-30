@@ -130,7 +130,7 @@ export function world(on, { team = null, mine = 0, map: M, hard = false, clas = 
   if (isCasino) { const l = FURN.filter((f) => f.k === "tragaperras"), f = l[(R() * l.length) | 0]; S.lucky = { x: f.x + ((R() * f.w) | 0), y: f.y, done: false }; }
   // ── Mejoras y actos ──
   const caro = (n) => (C ? n : sube(n, S.round)), pvp = (id) => (C && (id === "caldo" ? (net ? 1500 : 500) : CLAS.perk[id])) || PERKS[id].cost; S.pvp = pvp;
-  const entre = (n) => C ? n : Math.round((n * (1 + 0.4 * Math.max(0, many() - 1))) / 50) * 50;   // lo que usan todos sube con el equipo
+  const entre = (n) => C ? n : Math.round((n * (1 + 0.4 * Math.max(0, many() - 1))) / 50) * 50; S.entre = entre;   // lo que usan todos sube con el equipo
   const mj = (k, p = me) => p.mej[k] || 0, AC = ACTOS[M.id]; let estalla = false;
   const ofrece = (p) => { if (C) return; const l = Object.keys(MEJORAS).filter((k) => mj(k, p) < TOPE && (k !== "correa" || S.can?.st === "sigue")).sort(() => R() - 0.5).slice(0, 3); p.elige = l.length ? l : null; if (l.length) as(p, () => fire("mejoras")); };
   const elige = (i) => { const k = me.elige?.[i | 0]; if (!k) return; me.mej[k] = mj(k) + 1; me.elige = null; fire("mejorado", k, me.mej[k]); };
