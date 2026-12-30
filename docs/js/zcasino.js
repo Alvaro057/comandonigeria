@@ -34,9 +34,37 @@ const SPOTS = [
   { k: "tienda", x: 29, y: 31, w: 2, room: 3, solid: 1 }, { k: "power", x: 18, y: 16, room: 3 }, { k: "up", x: 24, y: 7, w: 2, room: 6, solid: 1 },
   { k: "box", x: 13, y: 43, w: 2, room: 1, solid: 1 }, { k: "box", x: 35, y: 43, w: 2, room: 2, solid: 1 }, { k: "box", x: 13, y: 25, w: 2, room: 4, solid: 1 }, { k: "box", x: 35, y: 25, w: 2, room: 5, solid: 1 }, { k: "box", x: 24, y: 31, w: 2, room: 3, off: 1 },
 ].filter((s) => !s.off);
-const WELL = [25 * T, 24.5 * T], WHEEL = [37 * T + 33, 30 * T + 32], SOULS = 15;   // la fuente y la ruleta del secreto
+const WELL = [25 * T, 24.5 * T], WHEEL = [37 * T + 33, 30 * T + 32], SOULS = 30;   // la fuente y la ruleta del secreto
+// ── El secreto, después de los símbolos y la ruleta ──
+export const DEUDORES = 4, MESAS = [[39 * T, 36 * T, 2], [38.5 * T, 13 * T, 5], [8 * T, 12.6 * T, 4]], GUARDIA = 28, PALANCAS = [[5, 30], [11, 30], [5, 38], [11, 38]].map(([x, y]) => [x * T, (y + 1.5) * T]), LINGOTES = 3, PILA = [20 * T, 7 * T];
+function hooks(S, A) {
+  const { fire, spawn, glory, as, live, many, R, at, hyp } = A; Object.assign(S.egg, { dig: null, deu: 0, deuR: 0, mesa: 0, prog: 0, sim: null, oro: 0, fase: 0 }); let sp = 0, sj = null;
+  const E = () => S.egg, sitio = (room) => { const q = ROOMS[room]; for (let i = 0; i < 300; i++) { const x = q.x + 1 + ((R() * (q.w - 2)) | 0), y = q.y + 1 + ((R() * (q.h - 2)) | 0); if (!at(x, y) && !at(x + 1, y)) return { x: (x + 0.5) * T, y: (y + 0.5) * T, room }; } return { x: (q.x + 2) * T, y: (q.y + 2) * T, room }; };
+  const secuencia = (n) => { E().sim = { n, seq: Array.from({ length: n }, () => (R() * 4) | 0), i: -1, k: 0 }; sj = 1.6; };
+  return {
+    resume() { const e = E(); e.deu ??= 0; e.deuR ??= 0; e.mesa ??= 0; e.prog ??= 0; e.oro ??= 0; e.fase ??= 0; if (e.step === 2 && !e.dig) e.dig = [2, 4, 5].map(sitio); if (e.step === 5) secuencia(e.sim?.n || 3); },
+    // Los números de la caja están escritos por el casino
+    numeros() { E().dig = [2, 4, 5].sort(() => R() - 0.5).map(sitio); },
+    kill(z) { const e = E(); if (z.deu && e.step === 3) { e.deu++; fire("deudor", z, e.deu); glory(100); if (e.deu >= DEUDORES) { e.step = 4; e.mesa = 0; e.prog = 0; fire("ficha5"); } } },
+    options(L, me) {
+      const e = E();
+      if (e.step === 5 && e.sim && e.sim.i >= e.sim.n) PALANCAS.forEach(([x, y], k) => { const m = hyp(me.x - x, me.y - y); if (m < 46) L.push({ m: m - 30, key: `pal${k}`, txt: "Tirar de la palanca", cost: 0, go() { const q = e.sim; fire("palanca", k); if (q.seq[q.k] !== k) { fire("fallo"); for (let i = 0; i < 5; i++) spawn(S.M.fast); return secuencia(q.n); } if (++q.k >= q.n) { if (q.n >= 5) { e.sim = null; e.step = 6; e.oro = 0; glory(200); fire("premioGordo"); } else { fire("bien", q.n - 2); secuencia(q.n + 1); } } } }); });
+      if (e.step === 6 && !me.oro && S.open.has(6) && hyp(me.x - PILA[0], me.y - PILA[1]) < 84) L.push({ m: -5, key: "oro", txt: "Cargar un lingote", sub: "Pesa mucho. Irás despacio", cost: 0, go() { me.oro = 1; fire("carga"); } });
+      if (e.step === 6 && me.oro && Math.abs(me.x - WELL[0]) < 100 && Math.abs(me.y - WELL[1]) < 84) L.push({ m: -5, key: "echa", txt: "Echar el lingote a la fuente", cost: 0, go() { me.oro = 0; e.oro++; glory(50); fire("lingote", e.oro); for (let i = 0; i < 4; i++) spawn(i ? S.M.fast : S.M.heavy); if (e.oro >= LINGOTES) { e.step = 7; for (const p of S.ps) p.oro = 0; glory(200); fire("chip"); } } });
+    },
+    step(dt) {
+      const e = E(); for (const p of S.ps) if (p.oro && (p.out || p.off || e.step !== 6)) p.oro = 0;
+      // Un deudor por ronda: aguanta mucho y lleva encima un trozo de la ficha
+      if (e.step === 3 && S.round > e.deuR && S.wait <= 0 && !S.special && S.left < S.all * 0.75) { e.deuR = S.round; const o = sitio([...S.open][(R() * S.open.size) | 0]), hp = Math.round(A.hpOf(S.round) * (9 + many() * 4)); A.foe({ kind: "portero", deu: 1, ...o, hp, max: hp, sp: 58 + Math.min(30, S.round), r: 17 }); fire("deudorViene"); }
+      if (e.step === 4) { const [x, y, room] = MESAS[e.mesa], on = S.open.has(room) && live().some((p) => hyp(p.x - x, p.y - y) < 118); e.prog = Math.max(0, e.prog + (on ? dt : -dt * 0.8)); if (on && (sp -= dt) <= 0) { sp = 1.3 / (0.6 + many() * 0.4); if (S.foes.length < 24 + many() * 2) spawn(R() < 0.3 ? S.M.fast : R() < 0.2 ? S.M.shooter : "normal"); } if (e.prog >= GUARDIA) { e.prog = 0; e.mesa++; glory(100); if (e.mesa >= MESAS.length) { e.mesa = 0; e.step = 5; fire("partidaFin"); secuencia(3); } else fire("mano", e.mesa); } }
+      if (e.step === 5 && !e.sim) secuencia(3); if (e.sim && e.sim.i < e.sim.n && sj != null && live().some((p) => S.roomAt(p.x, p.y) === 1) && (sj -= dt) <= 0) { e.sim.i++; sj = 0.75; if (e.sim.i < e.sim.n) fire("luzPal", e.sim.seq[e.sim.i]); else { e.sim.k = 0; fire("tuTurno"); } }
+      // La Banca, en tres fases: a dos tercios llama a los suyos y a un tercio apaga la luz
+      if (e.step === 8) { const z = S.foes.find((z) => z.banca && !z.dead); if (z) { const v = z.hp / z.max; if (e.fase === 0 && v < 0.66) { e.fase = 1; fire("fase", z, 1); for (const b of [S.M.TURN[1], S.M.TURN[4]]) { const hp = Math.round(A.hpOf(S.round) * 7 * (0.4 + many() * 0.6)); A.foe({ kind: "jefe", boss: b, x: z.x + (b === "viuda" ? 60 : -60), y: z.y + 30, hp, max: hp, sp: 58, r: 26 }); } } else if (e.fase === 1 && v < 0.33) { e.fase = 2; fire("fase", z, 2); S.twist = { k: "apagon", t: 9 }; z.sp *= 1.3; for (let i = 0; i < 8; i++) spawn(S.M.fast); } } }
+    },
+  };
+}
 export const CASINO = {
-  id: "casino", COLS: 50, ROWS: 46, ROOMS, DOORS, WINDOWS, HOLES, FURN, SPOTS, start: [25, 38], WELL, WHEEL, SOULS, steps: 5, maxQ: 1.75,
+  id: "casino", COLS: 50, ROWS: 46, ROOMS, DOORS, WINDOWS, HOLES, FURN, SPOTS, start: [25, 38], WELL, WHEEL, SOULS, steps: 9, hooks, maxQ: 1.75,
   TURN: ["verdugo", "viuda", "gloton", "ruletero", "electrico"], TWISTS: ["apagon", "niebla", "gas", "estampida"], dog: "perro", fast: "cobrador", heavy: "portero", shooter: "crupier", out: [],
   partRooms: [1, 3, 4], shoeRooms: [0, 1, 4], tonicWord: "bebida",
   txt: { power: "Activar la corriente", noPower: "Hay que dar la corriente", box: "Caja misteriosa", trap: "Trampa eléctrica", turret: "torreta", parts: ["Trípode", "Motor", "Cañón"], bench: "Móntala en el banco de trabajo del bar", dogs: "Han soltado a los perros", boxGone: "La caja se va", boxMoved: "La caja ha cambiado de sitio" },

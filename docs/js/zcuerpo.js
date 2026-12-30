@@ -144,15 +144,22 @@ export function traje(id) {
 }
 
 // ── Se dibuja una vez cada postura y se guarda ──
-const memo = new Map(); let pix = 0;
-export const olvida = () => { memo.clear(); pix = 0; };
+// Los lienzos se reutilizan: crear uno nuevo por cada postura llenaba la memoria del móvil en las rondas altas
+const memo = new Map(), libres = []; let pix = 0, tope = 9e6, base = 0;
+export const olvida = () => { for (const c of [...memo.values(), ...libres]) c.width = c.height = 0; memo.clear(); libres.length = 0; pix = 0; };
+export const austero = (n) => { tope = [9e6, 6e6, 4e6][n] || 9e6; };
+// Cada ronda trae a cinco de los suyos: hay variedad entre rondas y menos posturas distintas a la vez
+export const ronda = (n) => { base = n * 3; };
+const indice = (L, f) => (L.length > 5 ? (base + (f % 5)) % L.length : f % L.length);
 // De pie basta con una hoja estrecha; tumbado o arrastrándose hace falta más
 const PIE = [64, 74, 32, 62], SUELO = [104, 88, 52, 66], GRANDE = [92, 84, 46, 66]; let hechas = 0;
 export const turno = () => (hechas = 0);
 function hoja(key, q, [w, h, ox, oy], fn, old) {
-  let c = memo.get(key); if (c) { memo.delete(key); memo.set(key, c); return c; } if (old && hechas > 3) return old; hechas++;
-  c = cv(w, h, (g) => { g.translate(ox, oy); fn(g); g.globalCompositeOperation = "source-atop"; const k = g.createLinearGradient(-14, -44, 12, 4); k.addColorStop(0, "#ffe8c81c"); k.addColorStop(0.45, "#0000"); k.addColorStop(1, "#04020870"); g.fillStyle = k; g.fillRect(-ox, -oy, w, h); }, q); c.box = [w, h, ox, oy];
-  memo.set(key, c); pix += c.width * c.height; while (pix > 13e6 && memo.size > 8) { const [k, o] = memo.entries().next().value; memo.delete(k); pix -= o.width * o.height; } return c;
+  let c = memo.get(key); if (c) { memo.delete(key); memo.set(key, c); return c; } if (old?.box && hechas > 2 && memo.get(old.llave) === old) return old; hechas++;
+  const W = Math.ceil(w * q), H = Math.ceil(h * q); while (pix + W * H > tope && memo.size > 8) { const [k, o] = memo.entries().next().value; memo.delete(k); pix -= o.width * o.height; if (libres.length < 24) libres.push(o); else o.width = o.height = 0; }
+  const i = libres.findIndex((o) => o.width === W && o.height === H); c = i >= 0 ? libres.splice(i, 1)[0] : libres.length > 12 ? libres.shift() : document.createElement("canvas"); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+  const g = (c.lapiz ||= c.getContext("2d")); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.setLineDash([]); g.clearRect(0, 0, W, H); g.save(); g.scale(q, q); g.translate(ox, oy); fn(g); g.globalCompositeOperation = "source-atop"; const k = g.createLinearGradient(-14, -44, 12, 4); k.addColorStop(0, "#ffe8c81c"); k.addColorStop(0.45, "#0000"); k.addColorStop(1, "#04020870"); g.fillStyle = k; g.fillRect(-ox, -oy, w, h); g.restore();
+  c.box = [w, h, ox, oy]; c.llave = key; memo.set(key, c); pix += W * H; return c;
 }
 export const pega = (g, c, x, y, s = 1) => { const [w, h, ox, oy] = c.box; g.drawImage(c, x - ox * s, y - oy * s, w * s, h * s); };
 const D8 = PI2 / 8, D16 = PI2 / 16, F = 6;
@@ -160,10 +167,10 @@ const D8 = PI2 / 8, D16 = PI2 / 16, F = 6;
 const ROTO = [{ limp: 0, roll: 0, tilt: 0.05 }, { limp: 1, roll: 0.08, tilt: 0.2, hang: -1 }, { limp: -1, roll: -0.07, tilt: -0.16, lost: 1, lean: 0.36 }];
 // o: { kind, face, a (hacia dónde mira), wob, bite, crawl, common, cast }; old: la hoja que llevaba, por si este fotograma ya va cargado
 export function zombi(o, q, old) {
-  const L = GENTE[o.kind] || GENTE.normal, i = (o.face || 0) % L.length, P = L[i], d = ((Math.round(o.a / D8) % 8) + 8) % 8, n = ((Math.floor((o.wob / PI2) * F) % F) + F) % F, v = o.common ? ((o.face || 0) >> 4) % 3 : 0, b = o.bite > 0.02 ? 1 : 0, cast = o.cast ? 1 : 0;
+  const L = GENTE[o.kind] || GENTE.normal, i = indice(L, o.face || 0), P = L[i], d = ((Math.round(o.a / D8) % 8) + 8) % 8, n = ((Math.floor((o.wob / PI2) * F) % F) + F) % F, v = o.common ? ((o.face || 0) >> 4) % 3 : 0, b = o.bite > 0.02 ? 1 : 0, cast = o.cast ? 1 : 0;
   return hoja(`${o.kind}${i}|${d}|${n}|${v}|${b}|${o.crawl ? 1 : 0}|${cast}|${q}`, q, o.crawl ? SUELO : o.common ? PIE : GRANDE, (g) => fig(g, P, d * D8, { ph: (n / F) * PI2, mv: P.w > 8.500 ? 0.75 : 0.9, arms: cast ? "quieto" : "zombi", bite: b, crawl: o.crawl, seed: i * 7 + v + 1, ...(o.common ? ROTO[v] : {}) }), old);
 }
-export function caido(o, k, q) { const L = GENTE[o.kind] || GENTE.normal, i = (o.face || 0) % L.length, d = ((Math.round(o.a / D8) % 8) + 8) % 8, n = Math.min(5, Math.floor(k * 6)), bk = o.back ? 1 : 0; return hoja(`${o.kind}${i}|x${d}|${n}|${bk}|${q}`, q, SUELO, (g) => fig(g, L[i], d * D8, { ph: 1.200, mv: 0.5, arms: "zombi", fall: (n / 5) ** 1.500, back: !!bk, seed: i * 7 + 1 })); }
+export function caido(o, k, q) { const L = GENTE[o.kind] || GENTE.normal, i = indice(L, o.face || 0), d = ((Math.round(o.a / D8) % 8) + 8) % 8, n = Math.min(5, Math.floor(k * 6)), bk = o.back ? 1 : 0; return hoja(`${o.kind}${i}|x${d}|${n}|${bk}|${q}`, q, SUELO, (g) => fig(g, L[i], d * D8, { ph: 1.200, mv: 0.5, arms: "zombi", fall: (n / 5) ** 1.500, back: !!bk, seed: i * 7 + 1 })); }
 export const jugador = (id, a, wob, mv, q, down) => { const P = traje(id), d = ((Math.round(a / D16) % 16) + 16) % 16, n = mv ? ((Math.floor((wob / PI2) * F) % F) + F) % F : 0; return hoja(`p${id}|${d}|${n}|${mv ? 1 : 0}|${down ? 1 : 0}|${q}`, q, down ? SUELO : GRANDE, (g) => fig(g, P, d * D16, { ph: (n / F) * PI2, mv: mv ? 1 : 0, arms: "arma", fall: down ? 1 : 0, back: true })); };
 export const mano = (a) => { const ca = C(a), sa = S(a); return { x: 11 * ca - 1.500 * sa, y: (11 * sa + 1.500 * ca) * SY - 36.500 * SZ, a: Math.atan2(sa * SY, ca), k: Math.hypot(ca, sa * SY), x2: 18 * ca, y2: 18 * sa * SY - 36.500 * SZ }; };
 export { muerto, vivo, dome, visor, tubo, corona, cuernos, barba, camisa, lazo, varios, bolsillos, cruz, botones, y };

@@ -1,6 +1,6 @@
 // Los efectos se generan al vuelo. La banda sonora y el estribillo son dos archivos (audio/).
 // Cada voz va a una mezcla común con compresor (nada satura) y, en parte, a una sala con eco.
-let ac, bus, room, hiss;
+let ac, bus, room, hiss, vivos = 0;
 const R = Math.random, semi = (f, n) => f * 2 ** (n / 12);
 const SCALE = [0, 0, 3, 5, 7, 10, 12, 15];   // pentatónica de Sol menor: la misma tonalidad que la canción
 
@@ -44,8 +44,9 @@ export const sound = {
     s.connect(f).connect(g); out(g, send, pan); s.start(t, R() * 1.5); s.stop(t + dur + 0.05);
   },
   // Un trozo de un audio ya cargado
+  // Con mucho jaleo, lo flojo no suena: así el móvil no se ahoga
   play(buf, from, dur, { vol = 1, rate = 1, pan = 0, send = 0.1, cut = 0, at = 0 } = {}) {
-    if (!this.ctx()) return; const t = ac.currentTime + at, s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; s.playbackRate.value = rate; g.gain.value = vol; let n = s; if (cut) { n = filter("lowpass", cut); s.connect(n); } n.connect(g); out(g, send, pan); s.start(t, from, dur);
+    if (!this.ctx() || (vivos > 14 && vol < 0.7) || vivos > 26) return; vivos++; const t = ac.currentTime + at, s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; s.playbackRate.value = rate; g.gain.value = vol; let n = s; if (cut) { n = filter("lowpass", cut); s.connect(n); } n.connect(g); out(g, vivos > 10 ? 0 : send, pan); s.onended = () => { vivos--; g.disconnect(); }; s.start(t, from, dur);
   },
   tone(freq, at = 0, dur = 0.5, vol = 0.1, type = "triangle") {
     if (!this.ctx()) return;

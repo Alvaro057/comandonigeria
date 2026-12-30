@@ -16,6 +16,11 @@ const COSAS = {
   machete(g) { g.save(); g.rotate(-0.8); sh(g, "M-3-2H13Q17 0 14 4H-3Z", "#c8ced8", K, 1.400); sh(g, "M-3 2H14Q14 4 12 4H-3Z", "#8a929e"); box(g, -14, -2, 11, 5, 2, "#5a3a20", K, 1.300); g.restore(); },
   hacha(g) { g.save(); g.rotate(-0.8); box(g, -15, -1.500, 28, 3.400, 1.500, "#7a5028", K, 1.300); sh(g, "M6-2Q8-11 16-11 12-1 16 9 8 9 6 2Z", "#b8bec8", K, 1.400); sh(g, "M13-9Q10-1 13 8L16 9Q12-1 16-11Z", "#a01c14"); g.restore(); },
   chapa(g) { for (const [y, r] of [[-8, 0.06], [0, -0.05], [8, 0.04]]) { g.save(); g.translate(0, y); g.rotate(r); box(g, -14, -3.500, 28, 7, 1, "#7c8694", K, 1.300); g.fillStyle = "#ffffff30"; g.fillRect(-13, -2.700, 26, 1.500); for (const x of [-11, 11]) ball(g, x, 0, 1.200, "#2c323c"); g.restore(); } },
+  efecto(g) { for (const [a, c] of [[-1.57, "#ff7a2a"], [0, "#8ae0ff"], [1.57, "#b08aff"], [3.14, "#ff4a6a"]]) ball(g, Math.cos(a) * 7, Math.sin(a) * 7, 6, c); ball(g, 0, 0, 5, K); ball(g, 0, 0, 3.600, "#fff"); },
+  plaza(g) { sh(g, "M-9-14H9L6 0Q4 5 0 5-4 5-6 0Z", "#5cc8ff", K, 1.600); sh(g, "M-6-6H7L6 0Q4 5 0 5-4 5-6 0Z", "#c8f0ff"); box(g, -1.500, 5, 3, 7, 0, "#8a929e", K, 1); box(g, -6, 11, 12, 3, 1, "#8a929e", K, 1); ball(g, 10, 8, 6, K); ball(g, 10, 8, 5, "#5cff8a"); g.fillStyle = K; g.fillRect(9, 5, 2, 6); g.fillRect(7, 7, 6, 2); },
+  telefono(g) { box(g, -13, -2, 26, 15, 3, "#a81e2a", K, 1.600); sh(g, "M-15-4Q-15-13 0-13 15-13 15-4L10-3Q9-7 0-7-9-7-10-3Z", "#c82a34", K, 1.600); ball(g, 0, 5, 5.500, "#e8dcc0"); ball(g, 0, 5, 2, "#a81e2a"); },
+  paquete(g) { box(g, -12, -9, 24, 21, 2, "#a8763c", K, 1.600); g.fillStyle = "#d8b070"; g.fillRect(-2.500, -9, 5, 21); g.fillStyle = "#c8281e"; g.fillRect(-12, 0, 24, 2.500); },
+  lingote(g) { sh(g, "M-14 9L-9-6H9L14 9Z", "#f0b82a", K, 1.700); sh(g, "M-9-6H9L6-2H-6Z", "#ffe89a"); g.fillStyle = "#a8701a"; g.fillRect(-7, 3, 14, 2); },
   // El perro
   carne(g) { sh(g, "M-10 4Q-14-6-4-10 8-13 12-3 13 7 2 10-7 11-10 4Z", "#a8322a", K, 1.600); sh(g, "M-7 3Q-10-4-3-7 6-9 9-2 9 5 1 7-5 8-7 3Z", "#c8504a"); sh(g, "M-4 1Q-2-4 4-3", null, "#f0c8b8", 1.600); ball(g, 4, 1, 2.800, "#f0e4d0"); ball(g, 4, 1, 1.200, "#c8b090"); },
 };
