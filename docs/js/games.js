@@ -586,6 +586,7 @@ const ART = {
 };
 let uid = 0;
 export function cover(key) {
+  if (key === "coches") return `<img class="cover" src="huida/m/portada.webp" alt="" decoding="async">`;
   const p = `g${uid++}`, body = ART[key]().replace(/url\(#f/g, `url(#${p}f`);
   return `<svg class="cover" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>${FOIL.map(([a, b], i) => `<linearGradient id="${p}f${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`).join("")}<radialGradient id="${p}b" cy=".4"><stop offset="0" stop-color="${GAMES[key]?.tint || "#7a4ae0"}" stop-opacity=".75"/><stop offset="1" stop-color="#0c0717"/></radialGradient></defs><rect x="-200" y="-100" width="600" height="400" fill="#0c0717"/><rect x="-60" y="-60" width="320" height="320" fill="url(#${p}b)"/>${body}</svg>`;
 }
