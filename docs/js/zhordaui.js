@@ -3,7 +3,7 @@ import { $, $$ } from "./ui.js";
 import { TROPA, PODER, TOPE_E } from "./zhorda.js";
 import { zombi } from "./zcuerpo.js";
 import { cosaURL } from "./zcosas.js";
-const N = { casino: "normal", navidad: "elfo", metro: "viajero", penal: "preso", pinaco: "retratado" };
+const N = { casino: "normal", navidad: "elfo", metro: "viajero", penal: "preso", pinaco: "retratado", hotel: "huesped" };
 export function panel(el, S, { cam, vista, M, toque, suena }) {
   const me = S.me; let sel = "normal", p0 = null, zar = 0, antes = ""; el.classList.add("zt-esz");
   const foto = (k) => { try { const kind = { normal: N[M.id], rapido: M.fast, tirador: M.shooter, blindado: M.heavy, capitan: M.heavy, jefe: M.TURN[0] }[k]; if (k === "perro") return cosaURL("carne"); const c = zombi({ kind, face: 1, a: 1.2, wob: 0, bite: 0 }, 2); const b = document.createElement("canvas"); b.width = 80; b.height = 100; const x = b.getContext("2d"), q = 100 / 62; x.filter = "brightness(1.7) saturate(1.2)"; x.drawImage(c, (c.width / 2 - 27) , Math.max(0, c.height - 124), 54, 124, 14, 0, 44 * 1.0, 100); return b.toDataURL(); } catch { return cosaURL("rojo"); } };

@@ -3,8 +3,8 @@ import { calm } from "./ui.js";
 import { MAPAS, PROXIMO } from "./zmapas.js";
 import { posa, vestido, paintGun, LUCES } from "./zropa.js";
 import { mano, zombi, pega } from "./zcuerpo.js";
-const PI2 = Math.PI * 2, COMUN = { casino: "normal", navidad: "elfo", metro: "viajero", penal: "preso", pinaco: "retratado" }, ARMA = ["fusil", "recortada", "subfusil", "barredora"];
-const TONO = { casino: "#ff6a2a", navidad: "#6ad8c8", metro: "#5aa8ff", penal: "#ffe0a0", pinaco: "#b98aff" };
+const PI2 = Math.PI * 2, COMUN = { casino: "normal", navidad: "elfo", metro: "viajero", penal: "preso", pinaco: "retratado", hotel: "huesped" }, ARMA = ["fusil", "recortada", "subfusil", "barredora"];
+const TONO = { casino: "#ff6a2a", navidad: "#6ad8c8", metro: "#5aa8ff", penal: "#ffe0a0", pinaco: "#b98aff", hotel: "#ffb85a" };
 // Fondo a toda pantalla: el dibujo del mapa. Al cambiar de mapa, uno se funde con otro
 export function fondo(box, k) { if (box.dataset.k === k) return; box.dataset.k = k; const d = document.createElement("div"); d.innerHTML = (MAPAS[k] || PROXIMO).art; for (const o of box.children) { o.classList.add("fuera"); setTimeout(() => o.remove(), 700); } box.append(d); box.closest("[data-tono]")?.style.setProperty("--tono", TONO[k] || "#ff6a4a"); }
 // gente(): [{ look, vacio, horda, x (0..1), alto (0..1), a }]. Los huecos son siluetas
