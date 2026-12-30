@@ -6,9 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzzz1";
+export const EDITION = "1.1-zzzzz2";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzzz2", "todos", "Cambiar polvo por bits: ahora se puede hacer 5 veces por semana"],
   ["1.1-zzzzz1", "todos", "Ztarders: el mapa del Metro de Madrid ahora es gratis para todos"],
   ["1.1-zzzzz", "todos", "Juego nuevo: Torreverso. Defiende el último reloj con dioses y cavernícolas: 12 niveles, 12 torres, 6 fusiones y dos jefes"],
   ["1.1-zzzzz", "todos", "Torreverso: modo infinito con clasificación semanal, y partidas en equipo de 2 a 4 tanto en los niveles como en el infinito"],
