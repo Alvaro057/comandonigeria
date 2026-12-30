@@ -33,9 +33,20 @@ export const COCHES = [
   {"k": "avispa", "n": "Avispa", "v": 59, "g": 1.14, "tb": 0.9, "s": [62, 96, 58]},
   {"k": "umbria", "n": "Umbría", "v": 61, "g": 1.06, "tb": 1.05, "s": [74, 84, 74]},
   {"k": "robado", "n": "Coche robado de Azo", "v": 67, "g": 0.8, "tb": 1.3, "s": [98, 34, 96]},
+  {"k": "churreria", "n": "La Churrería", "v": 62.5, "g": 1, "tb": 1, "s": [78, 74, 70], "tienda": 1},
+  {"k": "batiscafo", "n": "Batiscafo", "v": 61.5, "g": 1.05, "tb": 1.02, "s": [74, 82, 72], "tienda": 1},
+  {"k": "escualo", "n": "Escualo", "v": 64, "g": 0.93, "tb": 1.07, "s": [84, 62, 77], "tienda": 1},
+  {"k": "piano", "n": "Piano de cola", "v": 60.5, "g": 1.1, "tb": 0.95, "s": [69, 90, 63], "tienda": 1},
+  {"k": "cohete", "n": "Cohete de feria", "v": 64, "g": 0.93, "tb": 1.07, "s": [84, 62, 77], "tienda": 1},
+  {"k": "dragonete", "n": "Dragón de hojalata", "v": 62.5, "g": 1, "tb": 1, "s": [78, 74, 70], "tienda": 1},
+  {"k": "lingote", "n": "Lingote", "v": 61.5, "g": 1.05, "tb": 1.02, "s": [74, 82, 72], "tienda": 1},
   ...PASE,
 ], COCHES_PASE = PASE;
 export const ENERO = ["regalos", "corona", "roscon", "estrella", "caramelos"];
 export const COSAS = { ctecho: { t: "En el techo", nada: "Nada", l: { regalos: "Regalos hasta arriba", corona: "Corona de Oriente" } }, cestela: { t: "Estela del turbo", nada: "La de siempre", l: { estrella: "Estela de Oriente" } } };
+// Lo de la tienda, siempre a la venta
+Object.assign(COSAS.ctecho.l, { maletas: "Maletas del pueblo", patito: "Patito de goma", cactus: "Cactus", parabolica: "Parabólica", pizza: "Pizza familiar", piragua: "Piragua", platillo: "Platillo volante", copa: "La copa", diamante: "Diamante gigante" });
+Object.assign(COSAS.cestela.l, { menta: "Menta", chicle: "Chicle", toxica: "Residuo tóxico", infierno: "Infierno", plasma: "Plasma", arcoiris: "Arcoíris", oro: "Oro líquido", diamantes: "Polvo de diamante" });
+export const HUMOS = { menta: ["#8af0d0", "#f0fffa"], chicle: ["#ff6ac0", "#ffe0f4"], toxica: ["#8aff2a", "#f0ffb0", "#3fb81a"], infierno: ["#ff2a0a", "#ffd24a", "#ff7a1a"], plasma: ["#a04aff", "#ffe0ff", "#ff5ae0", "#5ae0ff"], arcoiris: ["#ff4a4a", "#ffffff", "#ffb02a", "#ffe04a", "#4ad86a", "#3f9aff", "#a45cff"], oro: ["#ffb81a", "#fffbe0", "#ffe08a", "#e08a0c"], diamantes: ["#8ae4ff", "#ffffff", "#d8f8ff", "#5ab0ff"] };
 for (const k in TEMAS) for (const q of ["ctecho", "cestela"]) COSAS[q].l[k] = TEMAS[k].n[q];
-export const estelaDe = (k) => (!k ? null : k === "estrella" ? ["#ffd34a", "#ffffff"] : TEMAS[k]?.pal || null);
+export const estelaDe = (k) => (!k ? null : k === "estrella" ? ["#ffd34a", "#ffffff"] : HUMOS[k] || TEMAS[k]?.pal || null);

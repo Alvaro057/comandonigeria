@@ -6,9 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzzzn";
+export const EDITION = "1.1-zzzzzo";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzzzo", "todos", "Más de 200 artículos nuevos en las tiendas: siete coches, once camuflajes, diez trajes, seis campos de chapas, alpargatas, mascotas, títulos y mucho más. Y una sección «Para ahorrar» con piezas de lujo"],
   ["1.1-zzzzzn","todos","Ztarders: menú y sala de espera nuevos, a pantalla completa. El mapa de fondo y tu superviviente delante; en la sala se ve a todo el equipo con su ropa."],
   ["1.1-zzzzzm","todos","Ztarders: modo nuevo, La Horda. Uno lleva a los zombis, elige dónde salen y puede meterse en uno. Los demás ganan si encuentran las 3 llaves y escapan. Con amigos o contra el juego, en todos los mapas."],
   ["1.1-zzzzzm","todos","Ztarders en equipo: la dificultad y el precio de puertas y trampas se adaptan a cuántos sois."],

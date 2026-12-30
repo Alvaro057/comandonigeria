@@ -16,6 +16,15 @@ export const PISTAS = {
   blanco: [["#ffffff", "#c8ccdc", "#ffffff", "#c8ccdc"], "#ffffff", "#ffffff"],
   hielo: [["#8ff0ff", "#ffffff", "#5ca8ff", "#c9a8ff"], "#c8f4ff", "#ffffff"],
   oro: [["#ffd45c", "#fff0b0", "#ffb01f", "#ffe58a"], "#ffc93c", "#fff3c0"],
+  menta: [["#8af0d0", "#ffffff", "#3fc8a0", "#c8ffe8"], "#5ae0b8", "#e8fff6"],
+  ciruela: [["#c04a9a", "#ff8ad0", "#8a4ae0", "#e8b0ff"], "#a83a90", "#ffb8ec"],
+  piscina: [["#2fd8ff", "#ffffff", "#ffd24a", "#2f9aff"], "#2fc8f0", "#c8f8ff"],
+  circo: [["#ff3a4a", "#ffe04a", "#ffffff", "#3f8aff"], "#ff3a4a", "#ffe04a"],
+  arcade: [["#5aff6a", "#ff4ae0", "#ffe14a", "#4ae0ff"], "#5aff6a", "#ff8af0"],
+  plasma: [["#b04aff", "#ff5ae0", "#5ae0ff", "#ffe0ff"], "#b04aff", "#ff9af4"],
+  aurora: [["#5affc0", "#8a9aff", "#c47dff", "#a8ffe0"], "#5affc0", "#c49aff"],
+  platino: [["#f4f8ff", "#b8c4d8", "#dfe8f8", "#9aa8c4"], "#dfe8f8", "#ffffff"],
+  diamante: [["#d8f8ff", "#8ae4ff", "#ffffff", "#5ab8ff"], "#a8ecff", "#ffffff"],
 };
 // Las de cada temporada salen de sus propios colores, aclarados si hace falta para que se vean bien sobre negro
 const clear = (c) => { let v = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); for (let n = 0; n < 12 && 0.3 * v[0] + 0.59 * v[1] + 0.11 * v[2] < 105; n++) v = v.map((x) => Math.min(255, Math.round(x * 1.1 + 9))); return `#${v.map((x) => x.toString(16).padStart(2, "0")).join("")}`; };

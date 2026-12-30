@@ -3,6 +3,7 @@ import { SEASONS } from "./temporadas.js";
 import { cv, sh, ball, box, drawGun, SUITS } from "./ztarte.js";
 import { fig, traje } from "./zcuerpo.js";
 import { GORROS, PACKS, GESTOS, LAPIDAS, lapida } from "./zvestir.js";
+import { TRAJES2, CAMOS2, MUERTES2, LUCES2 } from "./zmas.js";
 
 const PI2 = Math.PI * 2, S = Math.sin, C = Math.cos;
 export const TRAJES = {
@@ -62,6 +63,7 @@ export const MUERTES = {
   infierno: { n: "Fuego infernal", s: 1, c: ["#ff4a0a", "#ffb01f", "#fff0a0", "#8a1404"], m: "#2a0c04", r: "#ff5a1a" }, ventisca: { n: "Ventisca", s: 1, c: ["#e8f6ff", "#9adfff", "#ffffff", "#4a9ac8"], m: "#1a3444", r: "#c8f0ff" }, abismo: { n: "Al abismo", s: 1, c: ["#7a2aff", "#c08aff", "#1a0830", "#ffffff"], m: "#140626", r: "#8a3aff" },
 };
 export const LUCES = { foco: { n: "Foco de galería", s: 1, c: "#fff2d8" }, faro: { n: "Lente del faro", s: 1, c: "#ffe9b0" }, ultimotren: { n: "Faro del último tren", s: 1, c: "#fff0a0" }, ambar: { n: "Farol antiguo", p: 100, c: "#ffb04a" }, turquesa: { n: "Turquesa", p: 120, c: "#5af0e0" }, violeta: { n: "Ultravioleta", p: 140, c: "#9a7aff" }, rosa: { n: "Neón rosa", p: 140, c: "#ff8ac8" }, fria: { n: "Luz fría", p: 100, c: "#b8dcff" }, verde: { n: "Visión nocturna", p: 120, c: "#7aff8a" }, roja: { n: "Luz de emergencia", p: 120, c: "#ff6a5a" }, espectral: { n: "Luz espectral", s: 1, c: "#b07aff" }, aurora: { n: "Aurora boreal", s: 1, c: "#5affc0" } };
+Object.assign(TRAJES, TRAJES2); Object.assign(CAMOS, CAMOS2); Object.assign(MUERTES, MUERTES2); Object.assign(LUCES, LUCES2);
 // Lo de cada temporada del pase: sale de sus colores y su dibujo
 const DEL_ANO = {"febrero": ["Arlequín maldito", "Rombos", "Fin de fiesta"], "marzo": ["Fallero de guardia", "Ninot quemado", "Traca final"], "abril": ["Feriante", "Traje de lunares", "Claveles rojos"], "mayo": ["Jardinero", "Patio cordobés", "Malas hierbas"], "junio": ["Saltador de hogueras", "Noche de San Juan", "Cenizas"], "julio": ["Socorrista", "Toalla de playa", "Agua salada"], "agosto": ["Rey de la pista", "Orquesta", "Purpurina de orquesta"], "septiembre": ["Vendimiador", "Uvas negras", "Vino derramado"], "octubre": ["Espantapájaros", "Truco o trato", "Ectoplasma"], "noviembre": ["Castañero", "Hojas de otoño", "Hojarasca seca"], "diciembre": ["Papá Noel jubilado", "Papel de regalo", "Nieve virgen"]}, FONDO = { febrero: ["#3a1060", "#1a0630"], marzo: ["#5a1410", "#24080a"], abril: ["#b81c34", "#5a0c18"], mayo: ["#2f7a44", "#123a20"], junio: ["#16224a", "#080c1e"], julio: ["#2a9ad0", "#0c4a70"], agosto: ["#3a1a7a", "#160838"], septiembre: ["#4a1a5a", "#1e0a28"], octubre: ["#2a1a3a", "#0e0816"], noviembre: ["#6a3a1c", "#2a140a"], diciembre: ["#a81e2a", "#4a0a12"] };
 for (const [k, [pz, pa, pm]] of Object.entries(DEL_ANO)) { const T = SEASONS[k], P = T.pal, D = new Path2D(T.p), F = FONDO[k];
