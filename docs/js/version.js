@@ -6,9 +6,13 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzzzf";
+export const EDITION = "1.1-zzzzzg";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzzzg", "todos", "Carreras de noche en el ordenador: conduce con el ratón o con las teclas, como prefieras"],
+  ["1.1-zzzzzg", "todos", "La radio del coche solo suena mientras conduces"],
+  ["1.1-zzzzzg", "todos", "Juego nuevo: Fútbol Chapa. Pon tus cartas en las chapas y juega contra bots, uno contra uno, por parejas o juntos"],
+  ["1.1-zzzzzg", "todos", "Fútbol Chapa: cuatro campos, ranking de la semana, y los balones y goles del Pase Premium"],
   ["1.1-zzzzzf", "todos", "Carreras de noche tiene radio: Comando Nigeria FM con tus canciones, también tu MP3. Toca el icono para pasar de canción y apágala en la pausa"],
   ["1.1-zzzzze", "todos", "Carreras de noche se ve ahora desde arriba y dibujado, como Ztarders. Pesa mucho menos y va fluido en el móvil"],
   ["1.1-zzzzze", "todos", "El coche ya no acelera solo: va hacia donde empujas la palanca y se para al soltarla"],
