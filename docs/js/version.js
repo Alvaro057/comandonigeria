@@ -6,9 +6,11 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzzz3";
+export const EDITION = "1.1-zzzzz4";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzzz4", "todos", "Juego nuevo: Carreras de noche. Huye de la policía por Madrid, haz encargos y corre en el circuito"],
+  ["1.1-zzzzz4", "todos", "Cinco coches, dos de ellos se compran con bits: Macarra y el Coche robado de Azo"],
   ["1.1-zzzzz3", "todos", "Cambiar polvo por bits: ahora puedes hacerlo 5 veces al día, sin el tope de 100 bits"],
   ["1.1-zzzzz1", "todos", "Ztarders: el mapa del Metro de Madrid ahora es gratis para todos"],
   ["1.1-zzzzz", "todos", "Juego nuevo: Torreverso. Defiende el último reloj con dioses y cavernícolas: 12 niveles, 12 torres, 6 fusiones y dos jefes"],

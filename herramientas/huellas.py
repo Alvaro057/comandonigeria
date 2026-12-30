@@ -7,7 +7,7 @@ for raiz, _, fs in os.walk(D):
         p = os.path.relpath(os.path.join(raiz, f), D).replace(os.sep, "/")
         if p == "sw.js" or f.startswith("."): continue
         h = hashlib.sha256(open(os.path.join(D, p), "rb").read()).hexdigest()[:10]
-        if p.startswith("audio/"): son[p] = h
+        if p.startswith(("audio/", "huida/")): son[p] = h   # se bajan al usarlos por primera vez
         elif p.split("/")[0] in ("js", "css", "fonts", "vendor") or p in ("index.html", "manifest.webmanifest", "icons/corona.svg", "icons/192.png"): app[p] = h
 s = open(os.path.join(D, "sw.js")).read(); j = lambda d: json.dumps(dict(sorted(d.items())), separators=(",", ":"))
 s, a = re.subn(r"const CARCASA = \{.*\};", lambda m: f"const CARCASA = {j(app)};", s); s, b = re.subn(r"const AUDIO = \{.*\};", lambda m: f"const AUDIO = {j(son)};", s); assert a == b == 1
