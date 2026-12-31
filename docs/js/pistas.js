@@ -25,6 +25,9 @@ export const PISTAS = {
   aurora: [["#5affc0", "#8a9aff", "#c47dff", "#a8ffe0"], "#5affc0", "#c49aff"],
   platino: [["#f4f8ff", "#b8c4d8", "#dfe8f8", "#9aa8c4"], "#dfe8f8", "#ffffff"],
   diamante: [["#d8f8ff", "#8ae4ff", "#ffffff", "#5ab8ff"], "#a8ecff", "#ffffff"],
+  // Las de los Desafíos
+  metronomo: [["#ffb52e", "#12d8c0", "#ff5a36", "#fff1d6"], "#12d8c0", "#ffd98a"],
+  doblenada: [["#ff2438", "#ffffff", "#ffffff", "#ff2438"], "#ff2438", "#ffd24a"],
 };
 // Las de cada temporada salen de sus propios colores, aclarados si hace falta para que se vean bien sobre negro
 const clear = (c) => { let v = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); for (let n = 0; n < 12 && 0.3 * v[0] + 0.59 * v[1] + 0.11 * v[2] < 105; n++) v = v.map((x) => Math.min(255, Math.round(x * 1.1 + 9))); return `#${v.map((x) => x.toString(16).padStart(2, "0")).join("")}`; };

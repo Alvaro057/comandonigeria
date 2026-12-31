@@ -6,9 +6,11 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzzzzb";
+export const EDITION = "1.1-zzzzzzc";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzzzzc", "todos", "Pisa Alpargatas: Desafíos. 50 trozos cortos de canción en cinco capítulos, con tres estrellas cada uno. Hay trampas, vidas, canciones que aceleran y una barra que se vacía"],
+  ["1.1-zzzzzzc", "todos", "Cada capítulo de Desafíos que completes te da algo que no se vende: alpargatas, colores de pista y un fondo"],
   ["1.1-zzzzzzb", "todos", "Fútbol Chapa: el bot falla más en las divisiones bajas y va afinando según subes. Al sacar de centro ya no busca siempre el gol"],
   ["1.1-zzzzzzb", "todos", "Fútbol Chapa: elige entre cinco formaciones, y el entrenamiento cuenta ahora también en los retos y el partido rápido"],
   ["1.1-zzzzzzb", "todos", "Fútbol Chapa: los 60 retos van de verdad de fácil a difícil. Tus estrellas siguen ahí"],
