@@ -6,9 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzzzw";
+export const EDITION = "1.1-zzzzzx";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzzzx", "todos", "Ztarders: ahora se pasa por debajo del marco de las puertas, que son más altas"],
   ["1.1-zzzzzw", "todos", "Ztarders: puertas nuevas en todos los mapas. Cada uno tiene las suyas, se abren de verdad y se quedan abiertas"],
   ["1.1-zzzzzv", "todos", "Ztarders: la pantalla se va poniendo roja por los bordes cuando te queda poca vida, y late si estás a un golpe de caer"],
   ["1.1-zzzzzu", "todos", "Gran Hotel Valcárcel: escaleras nuevas, más grandes y con barandilla"],
