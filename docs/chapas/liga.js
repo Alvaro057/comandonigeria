@@ -22,6 +22,8 @@ export const COPAS = [
   { n: "Copa Loca", t: "Cada ronda en un campo del Pase", d: 10, l: 2.4, r: {}, c: "#c07aff" },
 ];
 export const rivalCopa = (k, r, t) => { const d = DIVS[Math.min(9, 2 * k + 1 - (r < 2 ? 1 : 0))], q = d.eq[(r * 2 + t * 3 + k) % 5]; return { ...q, campo: k === 4 ? MES[(t * 5 + r * 3) % 12] : q.campo, l: COPAS[k].l + r * 0.16 }; };
-export const PRECIOS = [3, 6, 10, 15, 22], ENTRENA = [{ n: "Fuerza", t: "Tiras más fuerte" }, { n: "Peso", t: "Tus chapas empujan más y las mueven menos" }, { n: "Portero", t: "Tu portero es más grande" }, { n: "Puntería", t: "Ves más lejos hacia dónde sale el balón" }];
+// Lo que sube cada nivel de entrenamiento: fuerza y peso en tanto por uno, portero en radio y vista en largo de la línea
+export const MEJ = { fuerza: 0.07, peso: 0.14, portero: 0.2, vista: 6 };
+export const PRECIOS = [3, 6, 10, 15, 22], ENTRENA = [{ n: "Fuerza", t: "Tiras más fuerte", v: (k) => `+${Math.round(k * MEJ.fuerza * 100)} % de fuerza` }, { n: "Peso", t: "Tus chapas empujan más y las mueven menos", v: (k) => `+${Math.round(k * MEJ.peso * 100)} % de peso` }, { n: "Portero", t: "Tu portero es más grande", v: (k) => `+${Math.round(((k * MEJ.portero) / 3.8) * 100)} % de tamaño` }, { n: "Puntería", t: "La línea de apuntar es más larga. Desde el nivel 3 enseña también los rebotes", v: (k) => `Línea ${Math.round(((6 + k * MEJ.vista) / 6) * 10) / 10}`.replace(".", ",") + " veces más larga" }];
 // La clasificación, igual que la hace el servidor: puntos, diferencia, goles. El 0 eres tú
 export function tabla(res) { const t = [0, 1, 2, 3, 4, 5].map((e) => ({ e, j: 0, g: 0, pt: 0, f: 0, c: 0 })); for (const d of res) for (const [a, b, x, y] of d) { for (const [i, f, c] of [[a, x, y], [b, y, x]]) { const q = t[i]; q.j++; q.f += f; q.c += c; q.pt += f > c ? 3 : f === c ? 1 : 0; if (f > c) q.g++; } } return t.sort((a, b) => b.pt - a.pt || b.f - b.c - (a.f - a.c) || b.f - a.f || a.e - b.e); }

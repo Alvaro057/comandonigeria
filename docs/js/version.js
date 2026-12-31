@@ -6,9 +6,12 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzzzza";
+export const EDITION = "1.1-zzzzzzb";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzzzzb", "todos", "Fútbol Chapa: el bot falla más en las divisiones bajas y va afinando según subes. Al sacar de centro ya no busca siempre el gol"],
+  ["1.1-zzzzzzb", "todos", "Fútbol Chapa: elige entre cinco formaciones, y el entrenamiento cuenta ahora también en los retos y el partido rápido"],
+  ["1.1-zzzzzzb", "todos", "Fútbol Chapa: los 60 retos van de verdad de fácil a difícil. Tus estrellas siguen ahí"],
   ["1.1-zzzzzza", "todos", "Ztarders: lo que vais descubriendo del secreto se queda en pantalla hasta lo siguiente, y tenéis la lista entera en la pausa. Los demás avisos largos duran más"],
   ["1.1-zzzzzz", "todos", "Gran Hotel Valcárcel: arreglado el fallo que os dejaba sin dinero (salía NaN) al comprar algunas armas de la pared"],
   ["1.1-zzzzzy", "todos", "Ztarders: en Clásico aguantas tres golpes en vez de dos, y siete con Coloso"],
