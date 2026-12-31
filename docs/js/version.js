@@ -6,9 +6,10 @@ export const LOG = [
 ];
 export const VERSION = LOG[0][0];
 // Marca interna de cada tanda de cambios: el número de versión lo decide el administrador
-export const EDITION = "1.1-zzzzzx";
+export const EDITION = "1.1-zzzzzy";
 // Cada cambio, con su tanda y a quién le importa: "todos" lo ve el grupo; "admin", solo quien administra
 const CHANGES = [
+  ["1.1-zzzzzy", "todos", "Ztarders: en Clásico aguantas tres golpes en vez de dos, y siete con Coloso"],
   ["1.1-zzzzzx", "todos", "Ztarders: ahora se pasa por debajo del marco de las puertas, que son más altas"],
   ["1.1-zzzzzw", "todos", "Ztarders: puertas nuevas en todos los mapas. Cada uno tiene las suyas, se abren de verdad y se quedan abiertas"],
   ["1.1-zzzzzv", "todos", "Ztarders: la pantalla se va poniendo roja por los bordes cuando te queda poca vida, y late si estás a un golpe de caer"],
@@ -17,7 +18,7 @@ const CHANGES = [
   ["1.1-zzzzzt", "todos", "Ztarders: elige si disparas tú o en automático antes de empezar. Si disparas tú, aciertas más críticos. En ordenador, el Clásico empieza con el ratón"],
   ["1.1-zzzzzt", "todos", "Gran Hotel Valcárcel: al ascensor se entra andando y la planta se elige dentro"],
   ["1.1-zzzzzs","todos","Ztarders: mapa nuevo, el Gran Hotel Valcárcel. Doce plantas que se suben en ascensor, enemigos y jefes propios, un arma especial y el secreto más largo hasta ahora. Gratis para todos."],
-  ["1.1-zzzzzr","todos","Ztarders tiene la dificultad Clásico, abierta desde el principio y con su propia clasificación: caes con dos golpes y los zombis no dejan de crecer. Además, las salas cerradas ya no se ven hasta que las abres."],
+  ["1.1-zzzzzr","todos","Ztarders tiene la dificultad Clásico, abierta desde el principio y con su propia clasificación: caes con pocos golpes y los zombis no dejan de crecer. Además, las salas cerradas ya no se ven hasta que las abres."],
   ["1.1-zzzzzq","todos","Pisa Alpargatas tiene tres modos nuevos. Reto del día: la misma canción y las mismas reglas raras para todos, con un solo intento y bits para los tres primeros. Sin fallos: canciones seguidas hasta que falles. Duelo: uno contra uno, y con tus rachas le lanzas jugarretas al rival."],
   ["1.1-zzzzzp", "todos", "En los coches, tus amigos ya ven lo que llevas en el techo y tu estela del turbo"],
   ["1.1-zzzzzp", "admin", "Ya se puede poner a cualquier adorno un precio de hasta 9.999 bits"],
