@@ -12,8 +12,8 @@ export const GUNS = {
   fusil: { n: "Fusil de asalto", up: "Ejecutor", d: 44, r: 0.12, m: 30, s: 210, l: 1.7, p: 1, a: 0.045, g: 430, cost: 1200 },
   barredora: { n: "Escopeta automática", up: "Carnicera", d: 30, r: 0.3, m: 10, s: 70, l: 2, p: 7, a: 0.28, g: 230, cost: 1500 },
   as: { n: "Francotirador", up: "Juicio Final", d: 340, r: 0.72, m: 6, s: 54, l: 1.9, p: 1, a: 0.01, g: 620, t: 5, cost: 1500 },
-  ases: { n: "Pistolas dobles", up: "Gemelas Malditas", d: 48, r: 0.1, m: 24, s: 192, l: 1.6, p: 1, a: 0.07, g: 360, box: 3 },
-  casa: { n: "Ametralladora", up: "Segadora", d: 46, r: 0.075, m: 100, s: 300, l: 3.2, p: 1, a: 0.08, g: 420, box: 2 },
+  ases: { n: "Pistolas dobles", up: "Gemelas Malditas", cost: 1500, d: 48, r: 0.1, m: 24, s: 192, l: 1.6, p: 1, a: 0.07, g: 360, box: 3 },
+  casa: { n: "Ametralladora", up: "Segadora", cost: 2000, d: 46, r: 0.075, m: 100, s: 300, l: 3.2, p: 1, a: 0.08, g: 420, box: 2 },
   baraja: { n: "Lanzacuchillas", up: "Guillotina", d: 85, r: 0.2, m: 40, s: 200, l: 1.5, p: 3, a: 0.2, g: 360, t: 3, card: true, box: 2 },
   fichas: { n: "Lanzagranadas", up: "Artillero", d: 330, r: 0.62, m: 6, s: 42, l: 2.2, p: 1, a: 0.03, g: 380, boom: 78, box: 2 },
   rayo: { n: "Arma de rayos", up: "Ira Eléctrica", d: 520, r: 0.5, m: 16, s: 96, l: 2, p: 1, a: 0, g: 330, chain: 6, box: 1 },
@@ -21,7 +21,7 @@ export const GUNS = {
   ballesta: { n: "Ballesta de caramelo", up: "Última Dulzura", d: 390, r: 0.8, m: 5, s: 50, l: 1.7, p: 1, a: 0.01, g: 560, t: 6, cost: 1500, map: "navidad" },
   extintor: { n: "Extintor", up: "Aliento Blanco", d: 13, r: 0.13, m: 40, s: 240, l: 2, p: 3, a: 0.26, g: 165, t: 2, el: "hielo", cost: 500, map: "metro" },
   remachadora: { n: "Remachadora", up: "Hierro Candente", d: 62, r: 0.15, m: 26, s: 182, l: 1.6, p: 1, a: 0.03, g: 400, t: 3, cost: 1250, map: "metro" },
-  bengalas: { n: "Lanzabengalas", up: "Hora Punta", d: 240, r: 0.5, m: 8, s: 56, l: 2, p: 1, a: 0.03, g: 420, boom: 70, el: "fuego", box: 2, map: "metro" },
+  bengalas: { n: "Lanzabengalas", up: "Hora Punta", cost: 1750, d: 240, r: 0.5, m: 8, s: 56, l: 2, p: 1, a: 0.03, g: 420, boom: 70, el: "fuego", box: 2, map: "metro" },
   arpon: { n: "Arpón del farero", up: "Marea Negra", d: 430, r: 0.85, m: 5, s: 45, l: 1.8, p: 1, a: 0.01, g: 520, t: 7, solo: 1, map: "penal" },
   pincel: { n: "El Pincel", up: "Obra Maestra", d: 150, r: 0.34, m: 12, s: 96, l: 1.6, p: 1, a: 0.03, g: 420, boom: 52, solo: 1, map: "pinaco" },
   candelabro: { n: "Candelabro", up: "La Última Luz", d: 118, r: 0.3, m: 18, s: 126, l: 1.7, p: 3, a: 0.13, g: 330, t: 3, el: "fuego", solo: 1, map: "hotel" },
@@ -174,7 +174,7 @@ export function world(on, { team = null, mine = 0, map: M, hard = false, clas = 
     const B = kind === "jefe" ? BOSS[S.boss] : null, z = { id: ++ids, kind, boss: B ? S.boss : undefined, x: (p.x + 0.5) * T, y: (p.y + 0.5) * T, hp, max: hp, sp: speed() * q.sp * (B?.sp || 1), r: q.r, st: w ? "out" : "rise", w, pl: M.pisos ? ROOMS[p.room].p : 0, t: 0, cd: 0, hit: 0, face: (R() * 1e6) | 0, wob: R() * 7, dir: 1, act: 3 + R() * 2, vx: 0, vy: 0 };
     if (!C && kind === "normal" && S.round > 11 && R() < Math.min(0.34, (S.round - 9) * 0.02)) { z.mut = 1 + ((R() * 3) | 0); if (z.mut === 1) z.hp = z.max = hp * 3; if (z.mut === 3) z.sp = Math.min(134, z.sp * 1.55); } if (w) { z.x += w.dx * T * 1.6; z.y += w.dy * T * 1.6; z.t = 0.5; } S.foes.push(z); fire("spawn", z);
   }
-  function pay(n, x, y, big) { const v = Math.round((n * (S.eff.doble > 0 ? 2 : 1) * (me.perks.has("botin") ? 1.25 : 1)) / 5) * 5; me.money += v; fire("pay", v, x, y, big); }
+  function pay(n, x, y, big) { const v = Math.round((n * (S.eff.doble > 0 ? 2 : 1) * (me.perks.has("botin") ? 1.25 : 1)) / 5) * 5; if (!Number.isFinite(v)) return; me.money += v; fire("pay", v, x, y, big); }
   function hurtFoe(z, d, o = {}) {
     if (z.dead || z.st === "melt") return; if (z.kind === "jefe" || z.capi) d *= 1 + 0.3 * mj("caza"); if (z.ali && !o.ali) return; const crit = !o.area && R() < (me.man ? 0.08 : 0) + (GUNS[o.gun]?.cr || 0) + (C ? (me.perks.has("ojo") ? 0.45 : 0.2) : me.perks.has("ojo") ? 0.32 : 0.12) + 0.08 * mj("nervio"), dmg = (S.eff.rojo > 0 && z.kind !== "jefe" ? 1e9 : d * (S.eff.rojo > 0 ? 3 : 1)) * (crit ? (C ? 3 : 2) : 1); z.hp -= dmg; z.hit = 0.12; if (z.fila) hook.suelta?.(); if (o.gun === "pincel") { z.tinta = S.t + 7; z.ice = Math.max(z.ice || 0, z.kind === "jefe" ? 0.4 : 1.1); } if (o.push) { z.vx += o.push[0]; z.vy += o.push[1]; }
     fire("hit", z, Math.min(dmg, z.max), crit, o); if (C) { if (!o.quiet && z.hp > 0 && (o.tn == null || z.tn !== o.tn)) { z.tn = o.tn; pay(10, z.x, z.y); } } else if (!o.quiet && z.hp > 0 && (z.pag = (z.pag || 0) + 1) <= (z.kind === "jefe" ? 60 : S.round < 13 ? 9 : 5)) pay(10, z.x, z.y);   // cada zombi solo paga los primeros impactos: en rondas altas aguantan cientos
@@ -316,7 +316,7 @@ export function world(on, { team = null, mine = 0, map: M, hard = false, clas = 
 
   // ── Comprar y tocar ──
   const give = (id) => { const had = me.guns.findIndex((g) => g.id === id); if (had >= 0) { Object.assign(me.guns[had], full(me.guns[had])); me.i = had; } else if (me.guns.length < cap()) { me.guns.push(gun(id)); me.i = me.guns.length - 1; } else me.guns[me.i] = gun(id); me.load = 0; me.raf = 0; fire("gun", id); };
-  const spend = (n) => { if (me.money < n) { fire("poor", n); return false; } me.money -= n; fire("spend", n); return true; };
+  const spend = (n) => { n = Number.isFinite(n) ? n : 0; if (me.money < n) { fire("poor", n); return false; } me.money -= n; fire("spend", n); return true; };
   function options(todo) {   // qué tiene cerca: { txt, cost, go }
     const hot = (x, y, w = 1) => hyp(clamp(me.x, x * T, (x + w) * T) - me.x, clamp(me.y, y * T, (y + 1) * T) - me.y), L = [];
     S.doors.forEach((d) => { if (d.open || d.acto || d.cuarto != null) return; const m = Math.min(...d.t.map(([x, y]) => hot(x, y))); if (m > 40) return; L.push({ m, key: `d${d.a}${d.b}`, txt: d.power && !S.power ? M.txt.noPower : S.open.has(d.a) && S.open.has(d.b) ? "Abrir atajo" : "Abrir puerta", cost: d.power && !S.power ? 0 : entre(d.cost), no: d.power && !S.power, go() { if (!spend(entre(d.cost))) return; d.open = true; S.open.add(d.a).add(d.b); for (const [x, y] of d.t) G[y * COLS + x] = 0; doorN++; me.score += 20; fire("door", d); } }); });
@@ -441,7 +441,8 @@ export function world(on, { team = null, mine = 0, map: M, hard = false, clas = 
     });
   }
   // ── Un paso ──
-  S.step = (dt, inp) => {
+  S.step = (dt, inp) => { for (const p of S.ps) if (!Number.isFinite(p.money)) p.money = 500;   // por si algo se cobrara mal, que no os deje sin dinero
+   
     S.t += dt; S.me.inp = inp; for (const k in S.eff) S.eff[k] = Math.max(0, S.eff[k] - dt); if (S.over) { S.foes.forEach((z) => (z.hit -= dt)); return; }
     if (net) { S.ps.forEach((p) => p.off || fallen(p, dt)); if (!live().length) { S.over = true; return fire("dead"); } } const mob = C ? 1 : 1 + 0.65 * (many() - 1), total = () => C ? countClas(S.round, many()) : Math.min(150, Math.round(countOf(S.round) * mob * (hard ? 1.15 : 1)));
     // Rondas
